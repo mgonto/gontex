@@ -1,13 +1,16 @@
 # TestFlight builds of the fork
 
 `mgonto/gontex` ships its own iPhone build: Hex for iPhone, signed for the fork's own Apple
-Developer team, uploaded to TestFlight and given to one **external** tester group. Two ways
+Developer team, uploaded to TestFlight and given to one **external** tester group. Three ways
 get it there:
 
 - **Xcode Cloud**, Apple's build service, on every push to `dev`. Its workflow lives in App
   Store Connect, not in the repository; the repository's part is `ios/ci_scripts/`.
 - **TestFlight external** (`.github/workflows/testflight-external.yml`), by hand, on a
   GitHub-hosted Mac: the way without Xcode Cloud. It never gives a build to an internal group.
+- **On a Mac**, by hand: `xcodebuild` archives and uploads, signed through the Apple Account
+  in Xcode, and the build is given to the group in App Store Connect's own pages
+  ([On a Mac: by hand](#on-a-mac-by-hand)). It needs no API key and no runner.
 
 Upstream's **Release Hex Mobile** (`release-ios.yml`: Anomaly's Xcode Cloud, Hex Internal) is
 guarded to `anomalyco/hex` and does nothing here.
@@ -15,7 +18,8 @@ guarded to `anomalyco/hex` and does nothing here.
 The GitHub workflow made the first build: 9.0.0 (501) went to `External` on 18 December
 2026. GitHub often has no macOS runner to give (13 of the workflow's first 17 attempts got
 none), which is why Xcode Cloud is meant to be the regular way. Its workflow is still to be
-created: [Create the workflow](#create-the-workflow).
+created: [Create the workflow](#create-the-workflow). The second build, 9.0.0 (601), was
+archived and uploaded on a Mac that same day.
 
 ## The fork's identity
 
@@ -35,7 +39,8 @@ none of it: Xcode Cloud takes the team and the bundle identifier from its workfl
 name from the workflow's `IOS_DISPLAY_NAME` environment variable, the GitHub workflow from
 the variables above (the values in the table are its defaults).
 `com.gonto.gex.research` and `com.gonto.gex.research.keyboard` are the research targets'
-identifiers. Neither way builds or ships those.
+identifiers. None of the three ways builds or ships those. On a Mac the team, the bundle
+identifier and the name are typed on the command line.
 
 `personal-signing.py --app-id` rewrites: the team and every bundle identifier in
 `ios/project.yml`, the app the Release build's privacy gate expects (`HEX_IOS_BUNDLE_ID`, a
@@ -171,7 +176,7 @@ commit message skips that push.
 
 Xcode Cloud counts builds from 1, and TestFlight refuses a build number it has already seen
 for 9.0.0, or one below the highest it has. So when builds were uploaded another way (Xcode's
-Organizer, or the GitHub workflow below), set the count above them: App Store Connect › the
+Organizer, or the GitHub workflow or a Mac, both below), set the count above them: App Store Connect › the
 app › **Xcode Cloud** › **Settings** › **Build Number** › **Edit** beside Next Build Number.
 
 ### When a build fails
@@ -328,6 +333,118 @@ A warning, not a failure: "another build of the app is in Beta App Review". Appl
 build at a time, so the build is uploaded and in the group but not submitted. The next run
 submits its own.
 
+## On a Mac: by hand
+
+The same build with no runner and no Xcode Cloud: `xcodebuild` archives and uploads on a
+Mac, signed through the Apple Account in Xcode, and the build is given to `External` in App
+Store Connect's own pages. 9.0.0 (601) went out this way: the archive and the upload took
+under three minutes each on an 18-core Mac.
+
+**After an upload, raise Xcode Cloud's count** above its build number
+([Build numbers](#build-numbers)), as after a run of the GitHub workflow.
+
+### What the Mac needs
+
+- **Xcode 27**, set up (opened once, or `sudo xcodebuild -runFirstLaunch`), with its iOS
+  platform and its Metal toolchain: `xcodebuild -downloadComponent MetalToolchain`.
+- **Xcode › Settings › Accounts** has the Apple Account of team `VTRRB2X9S3` (Account Holder
+  or Admin). Xcode signs the upload with the team's cloud-managed distribution certificate,
+  which that account may use.
+- **Homebrew**: the post-clone script installs XcodeGen with it when the Mac has none.
+- From [Apple account](#apple-account): the identifiers, the app record and the `External`
+  group. And one registered device on the team, as for the workflow
+  ([Set up once](#set-up-once)). No API key, secret or variable.
+
+### What to do
+
+1. Make the project in a fresh clone, so the fork's identity is never committed:
+
+   ```sh
+   git clone --depth 1 --branch dev https://github.com/mgonto/gontex.git ~/gontex-testflight
+   cd ~/gontex-testflight
+   python3 ios/scripts/personal-signing.py VTRRB2X9S3 --app-id com.gonto.gex --name Gontex
+   sh ios/ci_scripts/ci_post_clone.sh
+   ```
+
+   Outside Xcode Cloud the post-clone script rewrites nothing: it generates the project and
+   resolves the checked-in package pins.
+
+2. Pick a build number above every build TestFlight lists for the app (TestFlight ›
+   **iOS**). Nothing on the Mac reads it from App Store Connect. The GitHub workflow raises
+   its own number past whatever is there, so any higher number is safe.
+
+3. Archive, then run the privacy gate on the archived app as the workflow does:
+
+   ```sh
+   build=601
+   HEX_IOS_BUNDLE_ID=com.gonto.gex xcodebuild archive \
+     -project ios/HEXMobile.xcodeproj -scheme HEXMobile -configuration Release \
+     -destination 'generic/platform=iOS' -archivePath build/HEX.xcarchive \
+     -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile \
+     -allowProvisioningUpdates \
+     CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM=VTRRB2X9S3 \
+     MARKETING_VERSION=9.0.0 CURRENT_PROJECT_VERSION="$build" HEX_IOS_BUNDLE_ID=com.gonto.gex
+   HEX_IOS_BUNDLE_ID=com.gonto.gex scripts/audit-ios-privacy.sh \
+     build/HEX.xcarchive/Products/Applications/HEX.app
+   ```
+
+   These are the workflow's Archive step's arguments without its `-authenticationKey…` flags:
+   the account in Xcode signs. The first archive on a Mac makes an Apple Development
+   certificate for it in the team's account and keeps it in the login keychain; later
+   archives reuse it.
+
+4. Upload. The export options have Xcode sign for the App Store and send the build itself:
+
+   ```sh
+   cat > build/ExportOptions.plist <<'EOF'
+   <?xml version="1.0" encoding="UTF-8"?>
+   <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+   <plist version="1.0">
+   <dict>
+     <key>method</key><string>app-store-connect</string>
+     <key>destination</key><string>upload</string>
+     <key>teamID</key><string>VTRRB2X9S3</string>
+     <key>signingStyle</key><string>automatic</string>
+     <key>manageAppVersionAndBuildNumber</key><false/>
+     <key>testFlightInternalTestingOnly</key><false/>
+     <key>uploadSymbols</key><true/>
+   </dict>
+   </plist>
+   EOF
+   xcodebuild -exportArchive -archivePath build/HEX.xcarchive -exportPath build/export \
+     -exportOptionsPlist build/ExportOptions.plist -allowProvisioningUpdates
+   ```
+
+   It ends with `Upload succeeded` and `** EXPORT SUCCEEDED **`. With `destination` `upload`
+   no `.ipa` is left in `build/export`.
+
+5. In App Store Connect, once TestFlight › **iOS** lists the build as "Ready to Submit":
+   open the build, type **What to Test** and **Save** (the workflow sets the commit's
+   message without its trailers, then `Commit <short hash>.`). Then **+** beside Groups ›
+   tick `External` › **Next** › leave **Automatically notify testers** ticked › **Submit
+   for Review**. 601, a later build of a version Apple had already reviewed, was listed as
+   "Testing" within minutes.
+
+### What differs from the workflow
+
+- **Nothing is made and revoked per build.** The Mac's development certificate stays, and
+  the upload is signed with the cloud-managed distribution certificate
+  (`DISTRIBUTION_MANAGED` in Xcode's distribution log) and the App Store profiles Xcode
+  manages ("iOS Team Store Provisioning Profile: …"). No distribution certificate or key is
+  on the Mac before or after.
+- **The last step is by hand.** No key for the TestFlight calls is on the Mac, so nobody
+  checks that the group is an external one, and What to Test is not taken from the commit.
+- **The build number is chosen by hand**, and the app and both extensions get it from
+  `CURRENT_PROJECT_VERSION`.
+
+### When it fails
+
+| Step | Message | Cause |
+| --- | --- | --- |
+| Archive | `cannot execute tool 'metal' due to missing Metal Toolchain` | `xcodebuild -downloadComponent MetalToolchain`. |
+| Archive | anything else | The Archive rows of the workflow's table: [When a run fails](#when-a-run-fails). |
+| Upload | the build number is not higher, or is used | A higher `build`, and archive again. |
+
 ## Risks and limits
 
 - **Beta App Review.** The first external build of a version is reviewed by Apple, often
@@ -335,6 +452,10 @@ submits its own.
   the version stays 9.0.0. A new version starts a new review.
 - **Every build reaches testers**, who are notified of each approved one. An external group
   holds at most 10,000 testers, and a build expires after 90 days.
+- **The `Internal` group gets every build by itself.** Its Build Distribution is "Automatic
+  for Xcode Builds" (TestFlight › Internal › Settings), so App Store Connect gives each
+  processed build to the internal testers, whether the GitHub workflow or a Mac uploaded it,
+  before anything adds it to `External`: 501 and 601 are both in it.
 - **Same app as an Xcode build.** A TestFlight install and a build run from Xcode with these
   identifiers are one app on an iPhone: each replaces the other.
 - **The app and the keyboard must share the App Group**, and the app finds its keyboard by
