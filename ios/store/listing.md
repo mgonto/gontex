@@ -1,7 +1,7 @@
 # Gontex on the App Store
 
-What goes into App Store Connect for Gontex (app "Gontex Keyboard", Apple ID 6846569854,
-bundle `com.gonto.gex`). The fields are below as they are pasted; the limits are Apple's, and
+What goes into App Store Connect for Gontex (Apple ID 6846569854, bundle `com.gonto.gex`).
+The fields are below as they are pasted; the limits are Apple's, and
 `python3 ios/scripts/store-listing.py` checks each field against them.
 
 The build that goes with it is made by `scripts/personal-signing.py` and
@@ -88,9 +88,9 @@ iPhone with iOS 18 or later. The Multilingual speech model needs an iPhone with 
 
 ## Spanish (Mexico)
 
-Optional. App Store Connect's Spanish (Mexico) localization is the one the App Store shows
-across Latin America, and its keywords are also searched in the United States store, so it
-doubles the keywords. Written with vos, like the app's Spanish.
+Entered for 1.0. App Store Connect's Spanish (Mexico) localization is the one the App Store
+shows across Latin America, and its keywords are also searched in the United States store, so
+it doubles the keywords. Written with vos, like the app's Spanish.
 
 ```text name.es
 Gontex: teclado multilingüe
@@ -180,13 +180,14 @@ Both gon.to pages have to be live before the app is sent to App Review: a review
 | --- | --- |
 | Primary category | Productivity |
 | Secondary category | none |
-| Price | Free, every country and region |
+| Price | Free |
+| Availability | Every country and region except China mainland ([why](#before-sending-it-to-review)) |
 | Age rating | 4+: every question "None" or "No" (no web access, no user content, no messaging, no ads) |
 | Copyright | `2026 Martin Gontovnikas` |
 | Version | 1.0 |
 | Devices | iPhone |
 | Primary language | English (U.S.) |
-| Content rights | Contains no third-party content that needs rights beyond open source licenses |
+| Content rights | Contains third-party content, with the rights to it: Hex's code (MIT) and the speech models and word lists, all under open licenses |
 | Export compliance | No non-exempt encryption (`ITSAppUsesNonExemptEncryption` is false: HTTPS only) |
 | Sign-in for review | Not required: there is no account |
 
@@ -209,9 +210,14 @@ and add `NSPrivacyCollectedDataTypeAudioData` to the manifest in `store-brand.py
 ## Screenshots
 
 [`screenshots/`](screenshots) holds the 6.9-inch set (1320 × 2868, no alpha channel), in the
-order they are uploaded. Apple scales them for the smaller iPhones. They are taken from the
-Gontex build, so they say Gontex and show its mark: Hex's own App Store images say Hex in the
-app, and a reviewer comparing them with the build would see another app's name.
+order they are uploaded. The slot App Store Connect requires is the 6.3-inch iPhone's
+(1206 × 2622), and Apple uses it for every iPhone size that has no set of its own: it gets
+this set drawn at 1206 × 2622, nearly the same shape (the stretch is under two pixels of
+height). The 6.9-inch slot is optional and gets the files as they are.
+
+They are taken from the Gontex build, so they say Gontex and show its mark: Hex's own App
+Store images say Hex in the app, and a reviewer comparing them with the build would see
+another app's name.
 
 | File | Screen | Scene |
 | --- | --- | --- |
@@ -225,7 +231,8 @@ To take them again: sign and brand a checkout, build the `HEXMobile` scheme in D
 iPhone 18 Pro Max simulator (the scenes are Debug only), and for each scene
 
 ```sh
-xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100
+xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100 \
+  --wifiBars 3 --cellularBars 4
 xcrun simctl launch --terminate-running-process booted com.gonto.gex --snap-state <scene>
 xcrun simctl io booted screenshot <file>.png
 ```
@@ -259,4 +266,9 @@ Remote transcription needs an ElevenLabs API key and is off by default. Everythi
 1. `https://gon.to/gontex/privacy` and `https://gon.to/contact` both answer.
 2. The build was made with `store-brand.py --store` (version 1.0, Gontex's icon and mark).
 3. App Privacy is answered as above, and the age rating questionnaire is filled in.
-4. The screenshots are uploaded for the 6.9-inch iPhone.
+4. The screenshots are uploaded for the 6.3-inch iPhone (the required slot) and the 6.9-inch
+   one.
+5. China mainland is unticked under Pricing and Availability. With it ticked, Add for Review
+   is refused until two declarations under App Compliance are answered (Security Assessment,
+   and AI Generated or Synthetic Content), and Apple's notice asks for proof of a completed
+   assessment and for filing information that Gontex does not have.
