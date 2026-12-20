@@ -8,7 +8,15 @@ it pastes.
 ## This fork (Gontex)
 
 Gontex is a fork of [Hex](https://github.com/anomalyco/hex) that changes the
-iPhone keyboard (`ios/`). It follows upstream's `dev` and adds:
+iPhone keyboard (`ios/`), for people who write and speak in more than one
+language all day. It follows upstream's `dev`, and ships as an iPhone app of its
+own, Gontex, with its own name, mark and icon
+([`docs/testflight-fork.md`](docs/testflight-fork.md#gontex-the-app); the App
+Store page is [`ios/store/listing.md`](ios/store/listing.md)). Thank you to
+everyone who builds Hex: most of what makes this keyboard good is their work.
+
+What Gontex adds, each a switch in Settings › Labs that is off until you turn it
+on:
 
 - **Swipe in all languages** (Settings › Labs, off by default). With two or
   more keyboard languages that swipe, for example English and Español, one
@@ -54,6 +62,28 @@ iPhone keyboard (`ios/`). It follows upstream's `dev` and adds:
   iPhone transcribes the recording itself. Until the switch is on and a key is
   saved, no audio leaves the iPhone. See
   [`ios/docs/dictation.md`](ios/docs/dictation.md#remote-transcription-settings--labs--remote-transcription).
+- **No opening ¿ and ¡** (Settings › Labs, off by default). Dictation leaves
+  out the opening marks, so Spanish reads the way people text it: "Cómo
+  estás?", "Qué bueno!". The closing marks stay, in every style, and typing on
+  the keys is unchanged. See
+  [`ios/docs/dictation.md`](ios/docs/dictation.md#no-opening--and--settings--labs--output).
+- **Learn folded and unfolded separately** (Settings › Labs, off by default;
+  the row shows only on an iPhone that folds). Thumbs land differently on the
+  cover screen and on the inner screen, so the keyboard keeps what it learns
+  about your taps apart for each: Learn how I type's tap averages and Adaptive
+  touch's centres. Both start from what was learned before, and turning the
+  switch off reads exactly what it read before. See
+  [`ios/docs/keyboard.md`](ios/docs/keyboard.md#touch-learning-by-screen-and-in-swipes-settings--labs).
+- **Swipe with touch learning** (Settings › Labs, off by default). A swipe is
+  read against the key centres the keyboard learned from your taps, instead of
+  the keys as drawn. Whether it reads real swipes better is not measured yet.
+  Same section of
+  [`ios/docs/keyboard.md`](ios/docs/keyboard.md#touch-learning-by-screen-and-in-swipes-settings--labs).
+- **Swipe space to delete a word** (Settings › Labs, off by default). A quick
+  slide left along the space bar deletes the last word, one word a swipe. With
+  two or more keyboard languages it takes the place of the swipe to the next
+  language; the swipe right still goes to the one before. See
+  [`ios/docs/keyboard.md`](ios/docs/keyboard.md#spaces-full-keyboard).
 
 Swipe in all languages is also on a branch of its own on top of upstream's
 `dev`: `labs-swipe-all-languages`.

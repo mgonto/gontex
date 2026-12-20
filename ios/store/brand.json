@@ -1,0 +1,20 @@
+{
+  "name": "Gontex",
+  "version": "1.0",
+  "appStoreID": "6846569854",
+  "links": {
+    "privacyPolicy": "https://gon.to/gontex/privacy",
+    "support": "https://gon.to/contact"
+  },
+  "keepHex": [
+    "Hex for Mac, Windows & Linux",
+    "Hex's own speech model",
+    "Hex words file",
+    "which Hex on a Mac, a PC, an iPhone or an Android phone can open",
+    "Made by a newer Hex"
+  ],
+  "credit": {
+    "title": "Hex",
+    "body": "Gontex is a fork of Hex (github.com/anomalyco/hex), the open source dictation keyboard published by Anomaly. Thank you to everyone who builds it, and for publishing it so that anyone can build on it. Where the notices below say Hex, they mean the app Gontex is made from. Hex is used under the MIT License:"
+  }
+}

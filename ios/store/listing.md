@@ -1,0 +1,262 @@
+# Gontex on the App Store
+
+What goes into App Store Connect for Gontex (app "Gontex Keyboard", Apple ID 6846569854,
+bundle `com.gonto.gex`). The fields are below as they are pasted; the limits are Apple's, and
+`python3 ios/scripts/store-listing.py` checks each field against them.
+
+The build that goes with it is made by `scripts/personal-signing.py` and
+`scripts/store-brand.py --store` ([`docs/testflight-fork.md`](../../docs/testflight-fork.md)).
+
+## Name (30)
+
+```text name
+Gontex: multilingual keyboard
+```
+
+## Subtitle (30)
+
+```text subtitle
+Type and talk in two languages
+```
+
+Others that fit: "Your languages, one keyboard", "Swipe and dictate in Spanglish".
+
+## Promotional text (170)
+
+```text promo
+For people who write and speak in more than one language all day. Autocorrect, swipe and dictation read your languages together, so you never switch before you type.
+```
+
+## Keywords (100)
+
+```text keywords
+bilingual,spanish,english,swipe,dictation,voice,speech,write,speak,autocorrect,spanglish,vos,fold
+```
+
+No word from the name or the subtitle is repeated (Apple indexes those already), and Hex is
+not a keyword: another app's name in the keywords is against guideline 2.3.7.
+
+## Description (4000)
+
+```text description
+Gontex is a keyboard for people who write and speak in more than one language all day. Most keyboards make you pick a language before you type, and that stops working when half of your messages mix two of them. Gontex reads your languages together, whether you tap, swipe or dictate.
+
+Gontex is a fork of Hex, the open source dictation keyboard. Thank you to everyone who builds Hex. Most of what makes this keyboard good is their work, and Gontex keeps taking in what they ship. What I added is the part about living in several languages at once.
+
+TYPE IN YOUR LANGUAGES TOGETHER
+
+Pick your languages once in Settings › Keyboard › Languages. Autocorrect checks two of them on the same keys, so a word that either language knows is left alone and a typo is fixed in the language you were writing in.
+
+Turn on Swipe in all languages in Labs and every language you swipe in is read at once. The space bar says "Multi" and you never switch before a swipe. It works with English and Spanish out of the box, and with French, Polish and German once you turn those on in Labs.
+
+DICTATE IN THEM TOO
+
+Dictation runs on your iPhone. The Multilingual speech model understands 25 European languages, even when you mix them in one sentence. Two-language dictation listens to the same recording in your two languages, and Keyboard words in dictation gives dictation the names and slang your keyboard already learned from you.
+
+If you would rather use a speech service in the cloud, Remote transcription sends your dictation to ElevenLabs with your own API key. It is off until you turn it on and save a key, and without it your voice stays on your iPhone.
+
+SPANISH THE WAY WE WRITE IT IN ARGENTINA AND URUGUAY
+
+A Spanish typing model is built from books, and books are written with tú. So the keyboard turns "queres" into "quieres" and "decime" into "decirme". Turn on Spanish with vos and the keyboard knows vos when you tap and when you swipe: "tenés", "podés", "mirá", "fijate", "contame". It also knows the words the Spain and Mexico lists don't have, like "laburo" and "quilombo".
+
+No opening ¿ and ¡ makes dictation write Spanish the way people text it: "Cómo estás?" and "Qué bueno!".
+
+FOLDED AND UNFOLDED
+
+On an iPhone Duo your thumbs land in different places on the cover screen and on the inner screen. Gontex can learn how you tap on each one separately, so what it learned unfolded doesn't hurt your typing when the iPhone is folded. On the inner screen the keyboard splits in two, with each half under a thumb.
+
+SMALL THINGS I WANTED
+
+Pull down on the keyboard to undo an autocorrect. Swipe the space bar to delete a word.
+
+PRIVATE BY DEFAULT
+
+There is no account, no ads, no analytics and no tracking. What you type and say stays on your iPhone, and Gontex only learns single words and where your taps land, never your sentences. The one exception is Remote transcription, which you turn on yourself with your own key.
+
+ABOUT FULL ACCESS
+
+Gontex Keyboard asks for Full Access so it can use the microphone you allowed for Gontex and share your settings and dictations with the Gontex app. With Remote transcription off, the keyboard makes no network requests. Typing works without Full Access.
+
+FREE AND OPEN SOURCE
+
+Gontex is free, and its code is public at github.com/mgonto/gontex. Hex is at github.com/anomalyco/hex.
+
+REQUIREMENTS
+
+iPhone with iOS 18 or later. The Multilingual speech model needs an iPhone with 6 GB of memory and a 632 MB download on Wi-Fi. Two-language dictation and Keyboard words in dictation need iOS 26. Most of what is described here is a switch in Settings › Labs that is off until you turn it on.
+```
+
+## Spanish (Mexico)
+
+Optional. App Store Connect's Spanish (Mexico) localization is the one the App Store shows
+across Latin America, and its keywords are also searched in the United States store, so it
+doubles the keywords. Written with vos, like the app's Spanish.
+
+```text name.es
+Gontex: teclado multilingüe
+```
+
+```text subtitle.es
+Escribí y dictá en dos idiomas
+```
+
+```text promo.es
+Para quienes escriben y hablan en más de un idioma todo el día. El autocorrector, el deslizado y el dictado leen tus idiomas juntos, y nunca cambiás antes de escribir.
+```
+
+```text keywords.es
+bilingüe,español,inglés,deslizar,dictado,voz,autocorrector,spanglish,vos,argentina,uruguay,plegable
+```
+
+```text description.es
+Gontex es un teclado para quienes escriben y hablan en más de un idioma todo el día. La mayoría de los teclados te hacen elegir un idioma antes de escribir, y eso deja de funcionar cuando la mitad de tus mensajes mezclan dos. Gontex lee tus idiomas juntos, ya sea que toques las teclas, deslices o dictes.
+
+Gontex es un fork de Hex, el teclado de dictado de código abierto. Gracias a todos los que hacen Hex. La mayor parte de lo bueno de este teclado es trabajo de ellos, y Gontex sigue incorporando lo que publican. Lo que agregué yo es la parte de vivir en varios idiomas a la vez.
+
+ESCRIBÍ EN TUS IDIOMAS JUNTOS
+
+Elegí tus idiomas una sola vez en Settings › Keyboard › Languages. El autocorrector revisa dos en las mismas teclas, así que una palabra que cualquiera de los dos conoce queda como está y un error se corrige en el idioma en el que venías escribiendo.
+
+Activá Swipe in all languages en Labs y se leen a la vez todos los idiomas en los que deslizás. La barra espaciadora dice "Multi" y nunca cambiás de idioma antes de deslizar. Funciona con inglés y español de entrada, y con francés, polaco y alemán cuando los activás en Labs.
+
+DICTÁ EN ELLOS TAMBIÉN
+
+El dictado corre en tu iPhone. El modelo de voz Multilingual entiende 25 idiomas europeos, incluso mezclados en una misma oración. Two-language dictation escucha la misma grabación en tus dos idiomas, y Keyboard words in dictation le pasa al dictado los nombres y las palabras que el teclado ya aprendió de vos.
+
+Si preferís un servicio de voz en la nube, Remote transcription manda tu dictado a ElevenLabs con tu propia clave de API. Está apagado hasta que lo activás y guardás una clave, y sin eso tu voz se queda en tu iPhone.
+
+EL ESPAÑOL COMO LO ESCRIBIMOS EN ARGENTINA Y URUGUAY
+
+Un modelo de escritura en español se arma con libros, y los libros se escriben de tú. Por eso el teclado convierte "queres" en "quieres" y "decime" en "decirme". Activá Spanish with vos y el teclado sabe vos cuando tocás las teclas y cuando deslizás: "tenés", "podés", "mirá", "fijate", "contame". También sabe las palabras que las listas de España y México no tienen, como "laburo" y "quilombo".
+
+No opening ¿ and ¡ hace que el dictado escriba el español como se escribe en un chat: "Cómo estás?" y "Qué bueno!".
+
+PLEGADO Y DESPLEGADO
+
+En un iPhone Duo los pulgares caen en lugares distintos en la pantalla de afuera y en la de adentro. Gontex puede aprender cómo tocás en cada una por separado, así lo que aprendió con el iPhone abierto no te arruina la escritura cuando está cerrado. En la pantalla de adentro el teclado se divide en dos, con una mitad debajo de cada pulgar.
+
+COSAS CHICAS QUE QUERÍA
+
+Tirá el teclado hacia abajo para deshacer una autocorrección. Deslizá la barra espaciadora para borrar una palabra.
+
+PRIVADO DE ENTRADA
+
+No hay cuenta, ni publicidad, ni analíticas, ni seguimiento. Lo que escribís y decís se queda en tu iPhone, y Gontex aprende solo palabras sueltas y dónde caen tus toques, nunca tus oraciones. La única excepción es Remote transcription, que activás vos con tu propia clave.
+
+SOBRE EL ACCESO TOTAL
+
+Gontex Keyboard pide Acceso total para usar el micrófono que le permitiste a Gontex y compartir tus ajustes y dictados con la app. Con Remote transcription apagado, el teclado no hace ningún pedido de red. Para escribir no hace falta Acceso total.
+
+GRATIS Y DE CÓDIGO ABIERTO
+
+Gontex es gratis y su código es público en github.com/mgonto/gontex. Hex está en github.com/anomalyco/hex.
+
+REQUISITOS
+
+iPhone con iOS 18 o posterior. La app está en inglés. El modelo de voz Multilingual necesita un iPhone con 6 GB de memoria y una descarga de 632 MB por Wi-Fi. Two-language dictation y Keyboard words in dictation necesitan iOS 26. Casi todo lo que se describe acá es un interruptor en Settings › Labs que está apagado hasta que lo activás.
+```
+
+The app's own screens are in English, so the Spanish text names each switch as the app
+shows it.
+
+## What's new
+
+The first version has no What's New field. For 1.0.1 and later, write what changed for the
+person typing, in one or two sentences.
+
+## URLs
+
+| Field | Value |
+| --- | --- |
+| Support URL | `https://gon.to/contact` |
+| Privacy Policy URL | `https://gon.to/gontex/privacy` |
+| Marketing URL (optional) | `https://github.com/mgonto/gontex` |
+
+Both gon.to pages have to be live before the app is sent to App Review: a reviewer opens them.
+
+## General
+
+| Field | Value |
+| --- | --- |
+| Primary category | Productivity |
+| Secondary category | none |
+| Price | Free, every country and region |
+| Age rating | 4+: every question "None" or "No" (no web access, no user content, no messaging, no ads) |
+| Copyright | `2026 Martin Gontovnikas` |
+| Version | 1.0 |
+| Devices | iPhone |
+| Primary language | English (U.S.) |
+| Content rights | Contains no third-party content that needs rights beyond open source licenses |
+| Export compliance | No non-exempt encryption (`ITSAppUsesNonExemptEncryption` is false: HTTPS only) |
+| Sign-in for review | Not required: there is no account |
+
+## App Privacy
+
+Hex's labels (Contact Info, User Content, Identifiers, Diagnostics) describe what its Send
+feedback form sends. Gontex's store build leaves that form out, so those labels would say Gontex
+collects an email address it never asks for.
+
+**Data Not Collected** is what matches the build, and what `PrivacyInfo.xcprivacy` declares
+after `store-brand.py`. Apple counts data as collected when it leaves the device for the
+developer or for a partner whose code is in the app. Nothing goes to the developer. Remote
+transcription sends audio from the iPhone to ElevenLabs under the person's own account and
+key, with no ElevenLabs code in the app.
+
+The cautious alternative, if a reviewer disagrees about Remote transcription: declare
+**Audio Data**, used for App Functionality, not linked to the person, not used for tracking,
+and add `NSPrivacyCollectedDataTypeAudioData` to the manifest in `store-brand.py`.
+
+## Screenshots
+
+[`screenshots/`](screenshots) holds the 6.9-inch set (1320 × 2868, no alpha channel), in the
+order they are uploaded. Apple scales them for the smaller iPhones. They are taken from the
+Gontex build, so they say Gontex and show its mark: Hex's own App Store images say Hex in the
+app, and a reviewer comparing them with the build would see another app's name.
+
+| File | Screen | Scene |
+| --- | --- | --- |
+| `1-keyboard.png` | The keyboard, fixing a typo | `full-keyboard-typing` |
+| `2-dictation.png` | A dictation just inserted, with Undo dictation | `full-keyboard-inserted-dark` |
+| `3-languages.png` | Labs, at Swipe in all languages and Spanish with vos | `settings-experiments-on`, scrolled to Languages |
+| `4-home.png` | Home | `settings-home` |
+| `5-dictation-settings.png` | Settings › Dictation | `settings-dictation` |
+
+To take them again: sign and brand a checkout, build the `HEXMobile` scheme in Debug for the
+iPhone 18 Pro Max simulator (the scenes are Debug only), and for each scene
+
+```sh
+xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100
+xcrun simctl launch --terminate-running-process booted com.gonto.gex --snap-state <scene>
+xcrun simctl io booted screenshot <file>.png
+```
+
+`simctl` writes PNGs with an alpha channel, which App Store Connect refuses: draw each into
+an opaque bitmap (`CGImageAlphaInfo.noneSkipLast`) before uploading.
+
+## Notes for App Review
+
+```text review
+Gontex is a fork of Hex (App Store ID 6836837368), which is open source under the MIT License: github.com/anomalyco/hex. Gontex's code is at github.com/mgonto/gontex. The fork is credited in the description and in Settings › Acknowledgements, which carries Hex's license notice.
+
+What Gontex adds to Hex, each a switch in Settings › Labs:
+- Swipe in all languages: swipe typing reads every chosen language at once (the space bar says "Multi").
+- Spanish with vos: a Spanish typing model with the verb forms and words of Argentina and Uruguay.
+- Learn folded and unfolded separately, and Swipe with touch learning: touch learning for foldable iPhones.
+- Keyboard words in dictation, No opening ¿ and ¡, Pull down to undo autocorrect, Swipe space to delete a word.
+- Remote transcription: optional dictation through ElevenLabs with the person's own API key.
+
+To try it: open Gontex and follow the setup, which adds Gontex Keyboard in Settings › General › Keyboard › Keyboards. Then pick English and Español in Gontex › Settings › Keyboard › Languages and turn on Swipe in all languages in Labs.
+
+Full Access: the keyboard types without it. It is asked for so the keyboard can dictate with the microphone and share settings with the app. The keyboard makes no network requests unless Remote transcription is on.
+
+Background audio: a dictation the Gontex app is recording (started in the app, from the Action Button, or handed over by the keyboard) keeps recording when the app is not in front or the iPhone locks, so what was said is not lost. The audio is deleted once it is transcribed.
+
+Remote transcription needs an ElevenLabs API key and is off by default. Everything else can be reviewed without it. No account or sign-in exists anywhere in the app.
+```
+
+## Before sending it to review
+
+1. `https://gon.to/gontex/privacy` and `https://gon.to/contact` both answer.
+2. The build was made with `store-brand.py --store` (version 1.0, Gontex's icon and mark).
+3. App Privacy is answered as above, and the age rating questionnaire is filled in.
+4. The screenshots are uploaded for the 6.9-inch iPhone.

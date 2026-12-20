@@ -18,6 +18,9 @@ if [ "${CI_TEAM_ID:-5NZ4Q7NXJ4}" != 5NZ4Q7NXJ4 ]; then
   else
     python3 scripts/personal-signing.py "$CI_TEAM_ID" --app-id "$CI_BUNDLE_ID"
   fi
+  # The fork ships as an app of its own: its name wherever the app says Hex, its mark, icon
+  # and links, and its credit to Hex (ios/store/, docs/testflight-fork.md).
+  python3 scripts/store-brand.py
 fi
 # An App Store build is tagged ios-beta-appstore-<version> (e.g. ios-beta-appstore-0.2.1):
 # it is stamped with that version, while the repo and TestFlight stay on project.yml's.
