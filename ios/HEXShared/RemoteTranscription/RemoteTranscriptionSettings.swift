@@ -15,6 +15,14 @@ nonisolated enum RemoteTranscriptionVendor: String, CaseIterable, Sendable {
         }
     }
 
+    /// The model without its maker, for Settings › Dictation › Model's menu ("Remote ·
+    /// Scribe v3"): the line under the menu names the company.
+    var modelName: String {
+        switch self {
+        case .elevenLabsScribeV3: "Scribe v3"
+        }
+    }
+
     /// Who receives the audio, for the lines that say where a dictation goes.
     var company: String {
         switch self {
@@ -24,13 +32,16 @@ nonisolated enum RemoteTranscriptionVendor: String, CaseIterable, Sendable {
 }
 
 /// Labs › Remote transcription, in the shared App Group so in-keyboard dictation reads it too.
-/// Off by default. While it is on and the picked service has an API key
-/// (`RemoteTranscriptionKeyStoring`), a dictation's recording goes to that service instead of
-/// the speech model on the iPhone, which still transcribes whenever the service can't be
-/// reached, refuses the key or takes too long. Off, or without a key, nothing leaves the
-/// iPhone and dictation is exactly as it is without the switch.
+/// Off by default. On, Settings › Dictation › Model lists the services beside the models on
+/// the iPhone, and is moved to the service (`isPicked`). While the switch is on, a service is
+/// picked there and it has an API key (`RemoteTranscriptionKeyStoring`), a dictation's
+/// recording goes to that service instead of the speech model on the iPhone, which still
+/// transcribes whenever the service can't be reached, refuses the key or takes too long.
+/// Off, with a model on the iPhone picked, or without a key, nothing leaves the iPhone and
+/// dictation is exactly as it is without the switch.
 nonisolated struct RemoteTranscriptionSettings: Sendable {
     static let enabledKey = "experiments.remoteTranscription"
+    static let pickedKey = "experiments.remoteTranscription.picked"
     static let vendorKey = "experiments.remoteTranscription.vendor"
     static let problemKey = "experiments.remoteTranscription.lastProblem"
 
@@ -46,13 +57,26 @@ nonisolated struct RemoteTranscriptionSettings: Sendable {
         self.keys = keys
     }
 
+    /// The Labs switch. Turning it on moves Settings › Dictation › Model to the service, every
+    /// time: whoever turns it on means to use it, and picks a model on the iPhone there to stop.
     var isEnabled: Bool {
         get { defaults?.bool(forKey: Self.enabledKey) ?? false }
-        nonmutating set { defaults?.set(newValue, forKey: Self.enabledKey) }
+        nonmutating set {
+            defaults?.set(newValue, forKey: Self.enabledKey)
+            if newValue { isPicked = true }
+        }
     }
 
-    /// The service picked in Labs: the first one until another is picked, and again if the
-    /// stored one is no longer offered.
+    /// Whether Settings › Dictation › Model has a service picked, rather than a model on the
+    /// iPhone. True until a model on the iPhone is picked there, so a switch turned on before
+    /// that row listed services keeps sending as it did.
+    var isPicked: Bool {
+        get { defaults?.object(forKey: Self.pickedKey) as? Bool ?? true }
+        nonmutating set { defaults?.set(newValue, forKey: Self.pickedKey) }
+    }
+
+    /// The service picked, in Labs or in Settings › Dictation › Model: the first one until
+    /// another is picked, and again if the stored one is no longer offered.
     var vendor: RemoteTranscriptionVendor {
         get {
             defaults?.string(forKey: Self.vendorKey).flatMap(RemoteTranscriptionVendor.init(rawValue:))
@@ -87,10 +111,11 @@ nonisolated struct RemoteTranscriptionSettings: Sendable {
         }
     }
 
-    /// The service and key a dictation goes to, or nil while the switch is off or the picked
-    /// service has no key: the only place that decides whether audio leaves the iPhone.
+    /// The service and key a dictation goes to, or nil while the switch is off, Settings ›
+    /// Dictation › Model has a model on the iPhone picked, or the picked service has no key:
+    /// the only place that decides whether audio leaves the iPhone.
     var active: RemoteTranscriptionPlan? {
-        guard isEnabled else { return nil }
+        guard isEnabled, isPicked else { return nil }
         let vendor = vendor
         guard let key = keys.key(for: vendor), !key.isEmpty else { return nil }
         return RemoteTranscriptionPlan(vendor: vendor, apiKey: key)

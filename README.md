@@ -52,15 +52,21 @@ on:
   [`ios/docs/keyboard.md`](ios/docs/keyboard.md#pull-down-to-undo-autocorrect-settings--labs--typing-off-by-default).
 - **Remote transcription** (Settings › Labs, off by default). Dictation can be
   transcribed by a speech service instead of the model on the iPhone, with an
-  API key of your own that stays in the iPhone's Keychain. A menu picks the
-  service; today it is ElevenLabs Scribe v3. The service is told to expect
+  API key of your own that stays in the iPhone's Keychain. Today the service
+  is ElevenLabs Scribe v3. Turning the switch on adds the service to the
+  **Model** menu in Settings › Dictation and picks it there. That menu
+  decides what transcribes: "Local · English", "Local · Multilingual" or
+  "Remote · Scribe v3". Pick a local model to keep your voice on the iPhone,
+  and the service to send it again, without touching the switch or the key.
+  The service is told to expect
   your dictation language and your other keyboard languages, so English and
   Español can be spoken in one dictation, and it gets the same word hints the
   iPhone's model gets. With Clean up what I say on, it leaves out filler
   words as well. The words shown while the keyboard records come from the
   service's streaming model. Whenever the service can't be reached, the
-  iPhone transcribes the recording itself. Until the switch is on and a key is
-  saved, no audio leaves the iPhone. See
+  iPhone transcribes the recording itself, with the local model picked last.
+  Until the switch is on, a key is saved and the service is picked in the
+  Model menu, no audio leaves the iPhone. See
   [`ios/docs/dictation.md`](ios/docs/dictation.md#remote-transcription-settings--labs--remote-transcription).
 - **No opening ¿ and ¡** (Settings › Labs, off by default). Dictation leaves
   out the opening marks, so Spanish reads the way people text it: "Cómo

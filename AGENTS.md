@@ -8,6 +8,7 @@
 - Branch from `dev`, open a PR to `dev`, and merge once it compiles locally without waiting on CI (`compile.yml` runs `cargo clippy --locked --bin hex -- -D warnings`; full suites run in Release's `check`/`stable` channels and manual `check-<os>.yml` dispatches).
 - Publish app releases from `dev` (`release.yml`). Fast-forward `production` from `dev` only to deploy the production site (`deploy.yml`); never commit directly to `production`.
 - Any change to what the window draws must update goldens in the same PR (see [`docs/design-system.md`](docs/design-system.md) §Verification).
+- Every new feature is added to [`README.md`](README.md) in the PR that adds it, and a PR that changes what a feature does updates its entry. A feature of this fork goes in the list under "This fork (Gontex)"; any other goes where the README describes that part of Hex.
 - Bump Hex's Rune pin (`rune`, `rune-kit`, `rune-theme-opencode`, `rune-motion` in `Cargo.toml` and `Cargo.lock`) only in a dedicated PR or when a task needs a Rune fix: adapt to Rune's `CHANGELOG.md`, update `cargoGitDependencies."rune-0.0.1"` in `nix/package.nix`, keep `windows` at `0.62.2` for `gpu-allocator` in `Cargo.lock`, and run `scripts/check rune_ui`. Report Rune bugs upstream rather than working around them. Never run `cargo publish`.
 
 ## Product & Surface Rules

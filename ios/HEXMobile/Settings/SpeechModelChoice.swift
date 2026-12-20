@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Settings › Dictation › Model: the speech model the keyboard dictates with, English or
-/// Multilingual. Multilingual is `MultilingualParakeetSettings` (the setting Experiments had),
-/// so Hex's own dictation follows it too. English unless picked.
+/// Settings › Dictation › Model's models on the iPhone (`TranscriptionChoice.local`): the
+/// speech model the keyboard dictates with, English or Multilingual. Multilingual is
+/// `MultilingualParakeetSettings` (the setting Experiments had), so Hex's own dictation
+/// follows it too. English unless picked.
 enum SpeechModelChoice: String, CaseIterable, Hashable {
     case english
     case multilingual
@@ -66,36 +67,5 @@ extension SpeechModelChoice {
             guard multilingualDownloaded, englishDownloaded, englishLoaded, hexDictatesWith != .parakeetUltra else { return nil }
             return .parakeetUltra
         }
-    }
-}
-
-/// The Model row in the speech model card: English · Multilingual, what the picked one means,
-/// and that a downloaded model stays.
-struct SpeechModelChoiceRow: View {
-    let choice: SpeechModelChoice
-    let onSelect: (SpeechModelChoice) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SettingsAdaptiveRow(title: String(localized: "Model")) {
-                SettingsSegments(
-                    items: SpeechModelChoice.allCases,
-                    selected: choice,
-                    label: \.label,
-                    onSelect: onSelect
-                )
-            }
-            Text(choice.detail)
-                .font(.subheadline)
-                .foregroundStyle(HexTheme.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("speech-model-choice-detail")
-            Text("Other languages use Apple's speech recognition. Switching models downloads the new one and removes the old.")
-                .font(.footnote)
-                .foregroundStyle(HexTheme.textFaint)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
     }
 }

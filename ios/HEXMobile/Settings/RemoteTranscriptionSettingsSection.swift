@@ -2,8 +2,10 @@ import SwiftUI
 
 /// Settings › Labs › Dictation › Remote transcription card (off by default). One switch;
 /// turning it on reveals the service to send dictations to and that service's API key, which
-/// goes to the Keychain and is never shown again. Until a key is saved nothing leaves the
-/// iPhone, whatever the switch says (`RemoteTranscriptionSettings.active`).
+/// goes to the Keychain and is never shown again, and moves Settings › Dictation › Model to
+/// the service (`TranscriptionChoice`), where a model on the iPhone can be picked back. Until
+/// a key is saved nothing leaves the iPhone, whatever the switch says
+/// (`RemoteTranscriptionSettings.active`).
 struct RemoteTranscriptionSettingsSection: View {
     @Binding var revision: Int
     @State private var keyDraft = ""
@@ -21,11 +23,17 @@ struct RemoteTranscriptionSettingsSection: View {
         return RemoteTranscriptionSettings().vendor
     }
 
+    /// Whether Settings › Dictation › Model is on a service rather than the iPhone's model.
+    private var isPicked: Bool {
+        _ = revision
+        return RemoteTranscriptionSettings().isPicked
+    }
+
     var body: some View {
         SettingsCard {
             SettingsToggleRow(
                 title: String(localized: "Remote transcription"),
-                detail: String(localized: "Sends what you dictate to a speech service you pick, with your own key. Off, your voice stays on this iPhone."),
+                detail: String(localized: "Sends what you dictate to a speech service you pick, with your own key. Choose it or this iPhone in Settings › Dictation › Model. Off, your voice stays on this iPhone."),
                 isOn: Binding(
                     get: { isEnabled },
                     set: { enabled in
@@ -101,7 +109,7 @@ struct RemoteTranscriptionSettingsSection: View {
                     )
             }
 
-            Text(Self.line(hasKey: hasKey, saveFailed: saveFailed, problem: lastProblem, company: vendor.company))
+            Text(Self.line(hasKey: hasKey, saveFailed: saveFailed, problem: lastProblem, company: vendor.company, picked: isPicked))
                 .font(.footnote)
                 .foregroundStyle(HexTheme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -153,13 +161,23 @@ struct RemoteTranscriptionSettingsSection: View {
     }
 
     /// Where dictations go right now, in one line: the service once it has a key, this iPhone
-    /// until then, and what went wrong when the last dictation fell back to this iPhone.
-    static func line(hasKey: Bool, saveFailed: Bool, problem: RemoteTranscriptionProblem?, company: String) -> String {
+    /// until then and while Settings › Dictation › Model has a model on the iPhone picked
+    /// (`picked` false), and what went wrong when the last dictation fell back to this iPhone.
+    static func line(
+        hasKey: Bool,
+        saveFailed: Bool,
+        problem: RemoteTranscriptionProblem?,
+        company: String,
+        picked: Bool = true
+    ) -> String {
         if saveFailed {
             return String(localized: "Hex couldn't save the key. Your voice stays on this iPhone.")
         }
         guard hasKey else {
             return String(localized: "Until you save a key from \(company), your voice stays on this iPhone.")
+        }
+        guard picked else {
+            return String(localized: "Key saved. Settings › Dictation › Model is on Local, so your voice stays on this iPhone.")
         }
         switch problem {
         case nil:

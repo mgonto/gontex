@@ -520,6 +520,15 @@ enum SettingsSnapshotFixture {
         keyboard.coreHapticsKeyTicks = on
         // Settings scenes skip preparing a model, so this only draws the switch.
         MultilingualParakeetSettings().isEnabled = on || scene.contains("-multilingual-")
+        // Labs › Remote transcription adds its services to Settings › Dictation › Model, so it
+        // is written too: on only in `settings-dictation-model-remote-…`, where the row is on
+        // the service unless the scene names a model on the iPhone after `remote`. No scene
+        // saves a key, so nothing is sent.
+        let remote = RemoteTranscriptionSettings()
+        remote.isEnabled = scene.contains("-model-remote-")
+        if scene.contains("-remote-english-") || scene.contains("-remote-multilingual-") {
+            remote.isPicked = false
+        }
         if scene == "settings-review-prompt" {
             KeyboardBridge.sharedDefaults?.set(
                 ReviewPrompt.minimumDictations,
