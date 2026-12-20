@@ -76,6 +76,8 @@ pub(crate) enum ShortcutTarget {
     ModelSwitch,
     /// Labs › Meeting shortcut: starts or stops recording a meeting.
     Meeting,
+    /// Labs › Screen recording shortcut: toggles the standalone recording.
+    ScreenshotRecord,
     /// Toggle mode's cancel shortcut.
     Cancel,
 }
@@ -923,7 +925,9 @@ impl LinuxDesktopHost {
             if let Some(marker) = reopen_marker() {
                 let _ = std::fs::remove_file(marker);
             }
-            self.error = Some(format!("Could not restart Hex: {error:#}"));
+            if !DesktopAction::RestartIntoUpdate.is_meeting_hold(&error) {
+                self.error = Some(format!("Could not restart Hex: {error:#}"));
+            }
         }
         // Settings may set up the transformations workspace at any time.
         if self.personal_commands_checked_at.elapsed() >= Duration::from_secs(2) {
@@ -1453,6 +1457,9 @@ impl LinuxDesktopHost {
             | DesktopAction::ConfirmUpdateSwitch
             | DesktopAction::WindowFocused => {
                 if let Err(error) = self.updater.act(&action) {
+                    if action.is_meeting_hold(&error) {
+                        return Ok(());
+                    }
                     self.error = Some(format!("Could not restart Hex: {error:#}"));
                     return Err(error);
                 }
