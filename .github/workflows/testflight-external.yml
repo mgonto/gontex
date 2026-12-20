@@ -10,6 +10,8 @@ name: TestFlight external
 # - Identity: ios/scripts/personal-signing.py rewrites the team, the bundle identifiers, the
 #   App Group and the keyboard's URL scheme in the runner's checkout, and the name iOS lists
 #   the app under, with the app's own directions to it in Settings. None of it is committed.
+# - Brand: ios/scripts/store-brand.py then makes the checkout Gontex (ios/store/): its name
+#   wherever the app says Hex, its mark, icon and links, and its credit to Hex.
 # - Signing: Xcode's automatic signing with the App Store Connect API key
 #   (-allowProvisioningUpdates). No certificate or provisioning profile is stored anywhere.
 # - The privacy gate (scripts/audit-ios-privacy.sh) runs as in every Release build, told the
@@ -147,6 +149,7 @@ jobs:
           python3 --version
           python3 -I .github/testflight/test_asc.py
           python3 -I scripts/test_audit_ios_privacy.py
+          python3 -I ios/scripts/test-store-brand.py
 
       - name: Version
         run: |
@@ -179,6 +182,7 @@ jobs:
           # Also writes an empty Bellhop key: Send feedback is left out, so a fork's build
           # files no reports with Hex's own.
           python3 ios/scripts/personal-signing.py "$APPLE_TEAM_ID" --app-id "$IOS_BUNDLE_ID" --name "$IOS_DISPLAY_NAME"
+          python3 ios/scripts/store-brand.py
           sh ios/ci_scripts/ci_post_clone.sh
           if grep -nE '5NZ4Q7NXJ4|PRODUCT_BUNDLE_IDENTIFIER = "?anomaly\.hex|group\.anomaly\.hex' \
             ios/HEXMobile.xcodeproj/project.pbxproj ios/HEXMobile/HEXMobile.entitlements ios/HEXKeyboard/HEXKeyboard.entitlements; then

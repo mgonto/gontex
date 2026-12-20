@@ -14,6 +14,8 @@ FORBIDDEN = r"HEX_RESEARCH|Research[A-Za-z0-9_]*|TypingLab|PromptDrill|KeyboardT
 # Research-only UI copy must not slip through the shared localization catalog.
 RESEARCH_COPY = r"Typing lab|Drop last 60s session|Preview & drop|Configure Crucible|Crucible connection|Approve & send to Crucible|Internal research build|candidate words are omitted|Per-touch key codes"
 
+HEX_PRIVACY_MANIFEST = "f38609ad410e0dcbf284af041f439855d8b0cf09a200e5d5eef60f019d0c2451"
+
 
 def bundle_identifiers(environ=None):
     """The public app's and its keyboard's bundle identifiers: Hex's own, unless a fork signed
@@ -21,6 +23,19 @@ def bundle_identifiers(environ=None):
     environ = os.environ if environ is None else environ
     app = environ.get("HEX_IOS_BUNDLE_ID") or "anomaly.hex.mobile"
     return app, app + ".keyboard"
+
+
+def manifest_digest(objects):
+    """The SHA-256 the public privacy manifest must have: Hex's own, unless a fork's store
+    build (ios/scripts/store-brand.py) wrote its own manifest and names its hash in the
+    project's HEX_IOS_PRIVACY_MANIFEST_SHA256 build setting, in every configuration."""
+    named = set()
+    for obj in objects.values():
+        if obj.get("isa") == "PBXProject":
+            for key in objects[obj["buildConfigurationList"]]["buildConfigurations"]:
+                named.add(objects[key].get("buildSettings", {}).get("HEX_IOS_PRIVACY_MANIFEST_SHA256"))
+    assert len(named) <= 1, "Configurations disagree on the privacy manifest"
+    return (named.pop() if named else None) or HEX_PRIVACY_MANIFEST
 
 
 def audit_source(text, name):
@@ -63,11 +78,10 @@ def main():
         raise SystemExit("usage: scripts/audit-ios-privacy.sh --source-only | /path/to/HEX.app")
     source_only = args[0] == "--source-only"
     manifest = root / "ios/HEXMobile/PrivacyInfo.xcprivacy"
-    expected = "f38609ad410e0dcbf284af041f439855d8b0cf09a200e5d5eef60f019d0c2451"
-    assert hashlib.sha256(manifest.read_bytes()).hexdigest() == expected, "Public privacy manifest changed"
     project = root / "ios/HEXMobile.xcodeproj/project.pbxproj"
     assert project.is_file(), "Generate ios/project.yml with xcodegen first"
     objects = json.loads(subprocess.check_output(["plutil", "-convert", "json", "-o", "-", str(project)]))["objects"]
+    assert hashlib.sha256(manifest.read_bytes()).hexdigest() == manifest_digest(objects), "Public privacy manifest changed"
     targets = {o["name"]: o for o in objects.values() if o.get("isa") == "PBXNativeTarget"}
 
     def configurations(target):

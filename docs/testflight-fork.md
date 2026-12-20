@@ -61,8 +61,8 @@ Keyboard › Hex", "Settings › Apps › Hex › Keyboards", the Paste from Oth
 Access tips, and the Speech Recognition message. The script holds that list
 (`SETTINGS_PATHS`, twelve strings), rewrites each in the Swift sources and renames its key
 and translations in `ios/HEXMobile/Localizable.xcstrings`, so a translated iPhone still gets
-its translation. Everything else the app says still calls it Hex: "Open Hex", "Hex key",
-What's New, the Shortcuts action "Warm Hex Keyboard".
+its translation. Everything else the app says still calls it Hex ("Open Hex", "Hex key",
+the Shortcuts action "Warm Hex Keyboard") until `store-brand.py` runs, below.
 
 When upstream rewords one of those strings, the build does not fail: the script prints a
 warning (an annotation on the GitHub run) naming the string it no longer finds, or a new one
@@ -71,6 +71,79 @@ that sends people to "Hex" in Settings, and that one instruction says Hex until
 
 **Send feedback is left out** of the fork's builds: `personal-signing.py` writes an empty
 Bellhop key, so testers' reports never land in Hex's own Bellhop workspace.
+
+## Gontex, the app
+
+A build signed for the fork is still Hex inside: Hex's name on every screen, its hexagons,
+its icon, its privacy policy and its App Store page behind "Rate". Hex Mobile is on the App
+Store, and Apple does not take a second copy of an app (guidelines 4.1 and 4.3). So every
+build that ships is also made Gontex, in its own checkout and after signing:
+
+```sh
+python3 ios/scripts/store-brand.py            # TestFlight: the version stays project.yml's
+python3 ios/scripts/store-brand.py --store    # the App Store: the version in brand.json
+```
+
+Nothing of it is committed, for the reason the identity is not: the repository stays Hex's
+text, and a merge from upstream touches none of it. What the script writes comes from
+[`ios/store/`](../ios/store):
+
+| File | What it is |
+| --- | --- |
+| `brand.json` | The name, the App Store version, the app's Apple ID (for "Rate"), the privacy policy and Support links, the phrases that keep "Hex", and the credit |
+| `mark.svg` | Gontex's mark, the one on gon.to: one path, its target and arrow first, its ring second |
+| `AppIcon.icon` | The app icon (Icon Composer): the mark in white on its orange |
+| `listing.md` | The App Store page: name, subtitle, description, keywords, notes for App Review |
+| `screenshots/` | The App Store screenshots, taken from the Gontex build |
+
+- **The name.** "Hex" becomes "Gontex" wherever the app, the keyboard and the widgets say
+  it: the Swift sources, the three String Catalogs (keys and translations) and the
+  permission prompts. Comment lines are left alone. The phrases in `keepHex` stay, because
+  they are about Hex: "Hex for Mac, Windows & Linux", "Hex's own speech model", the
+  `.hexwords` file type ("Hex words file", which Hex on a Mac or a phone opens). A
+  translation follows its English source: it keeps "Hex" where the source does.
+  Acknowledgements is not renamed: its notices say what Hex did with other people's data.
+- **The mark.** `HexMarkView` (SwiftUI) and `HexMarkPath` (the keyboard's keys) are
+  rewritten to draw `mark.svg`, with the parameters they had, so every place that shows
+  Hex's hexagons shows Gontex's target: its ring in the mark's colour, its target and arrow
+  in the core colour.
+- **The icon.** `project.yml` takes `store/AppIcon.icon` in place of `app/AppIcon.icon`.
+- **The links.** `HexLinks`: the privacy policy is `https://gon.to/gontex/privacy`, Support
+  is `https://gon.to/contact`, and "Rate Gontex on the App Store" opens Gontex's page.
+  "Hex for Mac, Windows & Linux" still opens Hex's site.
+- **The credit.** Acknowledgements opens with thanks to Hex and Hex's MIT notice, read from
+  `LICENSE`. The license asks for that notice in every copy.
+- **What's new.** Hex's lists are for Hex's versions, so Gontex shows none until
+  `WhatsNew.releases` has one of its own.
+- **The privacy manifest.** Hex's declares what Send feedback sends. Gontex's build has no
+  Send feedback, so its manifest declares nothing collected. The privacy gate pins the
+  manifest's hash: the script writes the new one into `project.yml`
+  (`HEX_IOS_PRIVACY_MANIFEST_SHA256`, beside the team), and the gate takes it from the
+  generated project, as it takes the bundle identifier.
+
+Each rewrite names what it expects and fails when upstream has moved it
+(`store-brand: … expected …`), so a build is never half Gontex. A string that still says
+Hex after it is printed as a warning. `store-brand.py --undo` puts the checkout back, the
+signing included.
+
+### The App Store
+
+1. The pages the app links to are live: `https://gon.to/gontex/privacy` and
+   `https://gon.to/contact`. A reviewer opens both.
+2. Build as [on a Mac](#on-a-mac-by-hand) with `store-brand.py --store`, and
+   `MARKETING_VERSION=1.0` in the archive command (the version in `brand.json`). TestFlight
+   lists it as 1.0 beside the 9.0.0 builds. On Xcode Cloud the same build is the tag
+   `ios-beta-appstore-1.0`; in the GitHub workflow, the `IOS_MARKETING_VERSION` variable.
+3. In App Store Connect, the app's page takes its text from
+   [`ios/store/listing.md`](../ios/store/listing.md)
+   (`python3 ios/scripts/store-listing.py` checks every field against Apple's limits, and
+   `store-listing.py description` prints one to paste) and its screenshots from
+   `ios/store/screenshots/`. App Privacy, the age rating and the price are answered there
+   by hand, as `listing.md` says.
+4. Pick the 1.0 build, add the notes for App Review, and submit.
+
+A later version: raise `version` in `brand.json`, give `WhatsNew.releases` its list in
+`store-brand.py`, and write What's New in `listing.md`.
 
 ## Apple account
 
@@ -94,7 +167,8 @@ Both ways need these, once:
 1. Xcode Cloud clones the pushed commit and runs `ios/ci_scripts/ci_post_clone.sh`. The
    workflow's team is not Hex's, so the script signs the clone for the fork
    (`personal-signing.py "$CI_TEAM_ID" --app-id "$CI_BUNDLE_ID"`, both from Xcode Cloud,
-   and `--name "$IOS_DISPLAY_NAME"` when the workflow sets that variable),
+   and `--name "$IOS_DISPLAY_NAME"` when the workflow sets that variable), makes it Gontex
+   (`store-brand.py`, [above](#gontex-the-app)),
    then prepares the project as upstream's does: XcodeGen, the checked-in package pins,
    package resolution. For Hex's own team, and outside Xcode Cloud, it rewrites nothing.
 2. It archives the `HEXMobile` scheme (Release) and signs it itself: no certificate, profile
@@ -220,7 +294,7 @@ tab, or `gh workflow run testflight-external.yml -R mgonto/gontex --ref dev`; it
 2. Selects the newest Xcode 27 on the runner, and downloads its Metal toolchain when the
    image lacks it.
 3. Writes the fork's identity into the checkout (`personal-signing.py <team> --app-id
-   <bundle id> --name <name>`), then prepares the project with
+   <bundle id> --name <name>`), makes it Gontex (`store-brand.py`), then prepares the project with
    `ios/ci_scripts/ci_post_clone.sh`. The Archive step checks the archived app has that name.
 4. Asks App Store Connect for the app, checks the group is external, and picks the build number.
 5. Archives the `HEXMobile` scheme (Release), signed automatically with the API key. The
@@ -363,11 +437,14 @@ under three minutes each on an 18-core Mac.
    git clone --depth 1 --branch dev https://github.com/mgonto/gontex.git ~/gontex-testflight
    cd ~/gontex-testflight
    python3 ios/scripts/personal-signing.py VTRRB2X9S3 --app-id com.gonto.gex --name Gontex
+   python3 ios/scripts/store-brand.py
    sh ios/ci_scripts/ci_post_clone.sh
    ```
 
    Outside Xcode Cloud the post-clone script rewrites nothing: it generates the project and
-   resolves the checked-in package pins.
+   resolves the checked-in package pins. For the build that goes to the App Store, run
+   `store-brand.py --store` and archive with `MARKETING_VERSION=1.0`
+   ([The App Store](#the-app-store)).
 
 2. Pick a build number above every build TestFlight lists for the app (TestFlight ›
    **iOS**). Nothing on the Mac reads it from App Store Connect. The GitHub workflow raises
@@ -468,11 +545,14 @@ under three minutes each on an 18-core Mac.
   a branch with a workflow can read repository secrets. To narrow that, keep the secrets in an environment that admits
   only `dev`.
 - **Upstream merges** can conflict in the four upstream files this changes:
-  `release-ios.yml` (its `if:`), `scripts/audit-ios-privacy.py` (`HEX_IOS_BUNDLE_ID`, Hex's
-  identifiers by default), `ios/scripts/personal-signing.py` (`--app-id`, `--name`, the gate's
-  app) and `ios/ci_scripts/ci_post_clone.sh` (the rewrite for another team). After a merge,
-  read the next run's warnings for Settings instructions upstream reworded
-  (`SETTINGS_PATHS`). Renaming the repository
+  `release-ios.yml` (its `if:`), `scripts/audit-ios-privacy.py` (`HEX_IOS_BUNDLE_ID` and
+  `HEX_IOS_PRIVACY_MANIFEST_SHA256`, Hex's identifiers and manifest by default),
+  `ios/scripts/personal-signing.py` (`--app-id`, `--name`, the gate's
+  app) and `ios/ci_scripts/ci_post_clone.sh` (the rewrite for another team, and the brand).
+  After a merge, read the next run's warnings for Settings instructions upstream reworded
+  (`SETTINGS_PATHS`) and for strings that still say Hex, and fix a `store-brand: … expected …`
+  failure in `store-brand.py`: upstream moved the mark, the links, Acknowledgements or What's
+  new. Renaming the repository
   needs the GitHub workflow's `github.repository` guard changed, and Xcode Cloud's access
   given again.
 

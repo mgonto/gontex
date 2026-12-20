@@ -75,6 +75,20 @@ class PrivacyGateTests(unittest.TestCase):
             ("com.example.app", "com.example.app.keyboard"),
         )
 
+    def test_the_manifest_is_hexs_unless_every_configuration_names_a_forks(self):
+        def project(*settings):
+            objects = {"project": {"isa": "PBXProject", "buildConfigurationList": "list"},
+                       "list": {"buildConfigurations": [f"config{index}" for index in range(len(settings))]}}
+            for index, value in enumerate(settings):
+                objects[f"config{index}"] = {"buildSettings": value}
+            return objects
+
+        named = {"HEX_IOS_PRIVACY_MANIFEST_SHA256": "ab" * 32}
+        self.assertEqual(audit.manifest_digest(project({}, {})), audit.HEX_PRIVACY_MANIFEST)
+        self.assertEqual(audit.manifest_digest(project(named, named)), "ab" * 32)
+        with self.assertRaises(AssertionError):
+            audit.manifest_digest(project(named, {}))
+
     def test_utf16_strings_are_inspected(self):
         with tempfile.TemporaryDirectory() as directory:
             path = pathlib.Path(directory) / "Localizable.strings"
