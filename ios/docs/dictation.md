@@ -399,10 +399,13 @@ the toggle is disabled with a reason when Apple Intelligence is unusable.
 
 ## Multilingual model (Settings › Dictation › Model: Multilingual, iOS 18+)
 
-Settings › Dictation's speech model card has **Model: English · Multilingual**
-(`SpeechModelChoice`, `SpeechModelChoiceRow`) under Speech model in keyboard, English
-until Multilingual is picked, on iPhones with 6 GB or more (under that the switch above
-says it needs 6 GB, and the row doesn't show). It moved there from Experiments on
+Settings › Dictation's speech model card has a **Model** menu (`TranscriptionChoice`,
+`TranscriptionModelRow`) under Speech model in keyboard: **Local · English** and
+**Local · Multilingual** (`SpeechModelChoice`), English until Multilingual is picked, on
+iPhones with 6 GB or more (under that the switch above says it needs 6 GB, and the row
+doesn't show). While Labs › Remote transcription is on the menu lists its services too
+([below](#remote-transcription-settings--labs--remote-transcription)); until 2026-12-20
+the row was two segments, English · Multilingual. It moved there from Experiments on
 2026-11-24. Each choice says what it means before anything downloads: English, "A 464.4 MB
 download on Wi-Fi"; Multilingual, "25 European languages, even mixed in one sentence. A
 632.2 MB download on Wi-Fi." (its languages are no longer named there, since 1.0.5); both,
@@ -713,16 +716,38 @@ these hints.
 
 Off by default (`experiments.remoteTranscription`, App Group; `RemoteTranscriptionSettings`).
 This is the one switch in Hex that sends audio off the iPhone. On, with a key saved for the
-service picked under it, a finished dictation's recording goes to that service and the
-transcript it sends back is what Hex formats and types. Off, or on without a key, nothing
-leaves the iPhone and dictation is exactly as it is without the switch:
+service picked under it and that service picked in Settings › Dictation › Model (below), a
+finished dictation's recording goes to that service and the transcript it sends back is
+what Hex formats and types. Off, on without a key, or with a model on the iPhone picked in
+that menu, nothing leaves the iPhone and dictation is exactly as it is without the switch:
 `RemoteTranscriptionSettings.active` is the only place that decides, and it is nil unless
-both hold.
+all three hold.
+
+**Model (Settings › Dictation › Model).** The speech model card's Model row is a menu of
+what transcribes (`TranscriptionChoice`, `TranscriptionModelRow`): the models on the
+iPhone, **Local · English** and **Local · Multilingual** (`SpeechModelChoice`,
+[above](#multilingual-model-settings--dictation--model-multilingual-ios-18)), and, only
+while this switch is on, each service as **Remote ·** and its model's name
+(`RemoteTranscriptionVendor.modelName`), today **Remote · Scribe v3**; the line under the
+menu names the company. Turning the switch on moves the menu to the service, every time it
+is turned on (`RemoteTranscriptionSettings.isPicked`, `experiments.remoteTranscription.picked`,
+written true by the switch). Picking a local model there writes it false: the switch, the
+service and its key stay as they are, nothing is sent, and picking the service again sends
+again. Unset reads as picked, so a switch that was on before the menu listed services
+keeps sending. Picking a service there is picking it under the switch too (the same
+`vendor`), and leaves the iPhone's model alone: the one picked last stays downloaded and
+loaded, and transcribes whenever the service can't. Under the menu with a service picked,
+one line says where dictations go (without a key, "Save a key from ElevenLabs in Labs ›
+Remote transcription. Until then, your voice stays on this iPhone."; with one, the line
+Labs shows) and one what steps in ("If ElevenLabs can't be reached, Hex uses Local ·
+English."). On an iPhone without the memory for the models (under 6 GB), where the row
+doesn't show otherwise, it shows while the switch is on, as **Local** and the services.
 
 **Service.** A menu of `RemoteTranscriptionVendor`, today one: ElevenLabs Scribe v3
 (`experiments.remoteTranscription.vendor`; a value Hex no longer knows reads as the first).
 Another service is a case there, a client beside `ElevenLabsScribe`, and a branch in
-`RemoteTranscription.transcribe` and `liveSource`.
+`RemoteTranscription.transcribe` and `liveSource`; Settings › Dictation › Model lists it
+by itself.
 
 **Key.** Your own API key for the service, pasted once into the field under the menu. It is
 kept in the Keychain (`RemoteTranscriptionKeychain`, in the App Group's access group so the
@@ -731,6 +756,8 @@ onto another device), never in the App Group's defaults, and never shown again: 
 gives way to Remove key. The line under it says where dictations go now, and why the last
 one was transcribed on the iPhone when it was (`RemoteTranscriptionProblem`: the key was
 refused, the service couldn't be reached, it took too long, it answered with an error).
+With a key saved and a local model picked in Settings › Dictation › Model it says so:
+"Key saved. Settings › Dictation › Model is on Local, so your voice stays on this iPhone."
 
 **Where it runs.** In the three places Hex turns speech into words, each time before the
 iPhone's own engine and with that engine as the fallback:
@@ -742,8 +769,9 @@ iPhone's own engine and with that engine as the fallback:
 - The words shown while the keyboard records (`KeyboardLiveDictation.resolve`,
   `RemoteTranscription.liveSource`), below.
 
-The engine picked in Settings › Dictation is untouched and stays loaded as before, so
-turning the switch off, or losing the connection, costs nothing.
+The model on the iPhone picked in Settings › Dictation is untouched and stays loaded as
+before, so turning the switch off, picking Local in the Model menu, or losing the
+connection, costs nothing.
 
 **What is sent.** A finished recording goes up once to `POST /v1/speech-to-text` with
 `model_id=scribe_v3` (`ElevenLabsScribe.request`):
@@ -832,10 +860,11 @@ the number of characters and the language; a failure's line has its kind. Never 
 words, the key, or an address. With Record typing logs on, a dictation the service wrote
 names the service as its engine.
 
-**What Hex says about privacy.** While the switch is on with a key, the lock line in
-onboarding (`OnboardingPrivacyLine`) and the top of Settings › Privacy say that what you
-dictate goes to the service, and the microphone prompt says audio stays on the iPhone
-unless Remote transcription is on.
+**What Hex says about privacy.** While dictations go to the service (the switch on, a key
+saved, the service picked in the Model menu), the lock line in onboarding
+(`OnboardingPrivacyLine`) and the top of Settings › Privacy say that what you dictate goes
+to the service; with a local model picked they say what they say with the switch off. The
+microphone prompt says audio stays on the iPhone unless Remote transcription is on.
 
 ## Word replacements and Hex words files (Settings › Dictation › Custom vocabulary)
 

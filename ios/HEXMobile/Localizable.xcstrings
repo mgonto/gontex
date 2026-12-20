@@ -1,6 +1,86 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Local · %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地 · %@"
+          }
+        }
+      }
+    },
+    "Local" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地"
+          }
+        }
+      }
+    },
+    "Remote · %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程 · %@"
+          }
+        }
+      }
+    },
+    "Your voice stays on this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的声音只留在这台 iPhone 上。"
+          }
+        }
+      }
+    },
+    "Save a key from %@ in Labs › Remote transcription. Until then, your voice stays on this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“实验室 › 远程转写”中保存 %@ 的密钥。在此之前，你的声音只留在这台 iPhone 上。"
+          }
+        }
+      }
+    },
+    "If %@ can't be reached, Hex dictates on this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接 %@ 时，Hex 会在这台 iPhone 上听写。"
+          }
+        }
+      }
+    },
+    "If %@ can't be reached, Hex uses %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接 %1$@ 时，Hex 会使用%2$@。"
+          }
+        }
+      }
+    },
+    "Key saved. Settings › Dictation › Model is on Local, so your voice stays on this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密钥已保存。“设置 › 听写 › 模型”选的是本地，所以你的声音只留在这台 iPhone 上。"
+          }
+        }
+      }
+    },
     "Swipe with touch learning" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4461,12 +4541,12 @@
         }
       }
     },
-    "Sends what you dictate to a speech service you pick, with your own key. Off, your voice stays on this iPhone." : {
+    "Sends what you dictate to a speech service you pick, with your own key. Choose it or this iPhone in Settings › Dictation › Model. Off, your voice stays on this iPhone." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "把你听写的内容发送到你选择的语音服务，使用你自己的密钥。关闭时，你的声音只留在这台 iPhone 上。"
+            "value" : "把你听写的内容发送到你选择的语音服务，使用你自己的密钥。在“设置 › 听写 › 模型”中选择它或这台 iPhone。关闭时，你的声音只留在这台 iPhone 上。"
           }
         }
       }

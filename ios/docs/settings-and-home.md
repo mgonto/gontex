@@ -48,10 +48,13 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   switch while it's on: its list, then the **Word replacements** and **Words file** rows,
   and **Undo last import** while an import can still be undone; see
   [dictation.md](dictation.md#word-replacements-and-hex-words-files-settings--dictation--custom-vocabulary));
-  and last Speech model in keyboard, then **Model**: **English** (the
-  default) or **Multilingual** (`SpeechModelChoice`, from Experiments until 2026-11-24, on
-  iPhones with 6 GB or more), with what the picked one means and its status below,
-  Keep mic warm and Microphone.
+  and last Speech model in keyboard, then **Model**, a menu (`TranscriptionChoice`):
+  **Local · English** (the default) or **Local · Multilingual** (`SpeechModelChoice`, from
+  Experiments until 2026-11-24, on iPhones with 6 GB or more) and, while Labs › Remote
+  transcription is on, its services (**Remote · Scribe v3**, picked when that
+  switch is turned on; on an iPhone under 6 GB the menu then shows as **Local** and the
+  services), with what the picked one means and its status below, Keep mic warm and
+  Microphone.
 - **Keyboard:** Keyboard, **Full** (the default) or **Dictation bar** (stored
   as `FullKeyboardSettings.isEnabled`, App Group key `experiments.fullKeyboard`
   from when the full keyboard was an experiment: unset or true is Full, false
@@ -77,9 +80,10 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   words in dictation (off until turned on; dictation listens for the words the keys learned
   from you, the hundred you use most that no dictionary has), Show what goes in,
   Live words from the speech model, Voice isolation, Clean up with Apple Intelligence and,
-  in a card of its own, Remote transcription (off until turned on; below it while it's on,
-  the Service menu, the service's API key with Save key or Remove key, and a line saying
-  where dictations go; `RemoteTranscriptionSettingsSection`, see
+  in a card of its own, Remote transcription (off until turned on; turning it on picks the
+  service in Settings › Dictation › Model, where a local model can be picked back; below it
+  while it's on, the Service menu, the service's API key with Save key or Remove key, and a
+  line saying where dictations go; `RemoteTranscriptionSettingsSection`, see
   [`dictation.md`](dictation.md#remote-transcription-settings--labs--remote-transcription));
   **Output**: Signature (below the switch while it's on, its one line, at most 200 characters,
   empty appending nothing; on, every normal dictation in the app and in the keyboard ends with
@@ -120,7 +124,12 @@ added, Full Access not confirmed yet), `setup-sheet`, `setup-sheet-microphone`
 dictation and no keyboard limit, so nothing downloads),
 `settings-dictation-model-<english|multilingual>-<waiting|downloading|ready>` (Settings ›
 Dictation › Model with that model picked and its download in that state; waiting wants
-`--simulate-cellular`, which makes Hex read the connection as off Wi-Fi). Each settings scene writes
+`--simulate-cellular`, which makes Hex read the connection as off Wi-Fi),
+`settings-dictation-model-remote-ready` (Labs › Remote transcription on and its service
+picked in the Model menu, English's model behind it) and
+`settings-dictation-model-remote-<english|multilingual>-<state>` (the switch on and that
+local model picked; every other settings scene writes the switch off, and none saves a key,
+so no scene sends anything). Each settings scene writes
 its page's switches to the App Group: off by default, on with `-on`; switches that are
 on by default (Spatial autocorrect, Swipe typing, Emoji key, Emoji suggestions) stay on,
 except the default-on Labs switches, written off without `-on` so Labs renders as before.
