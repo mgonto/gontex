@@ -106,6 +106,13 @@ on:
   language; the swipe right still goes to the one before. See
   [`ios/docs/keyboard.md`](ios/docs/keyboard.md#spaces-full-keyboard).
 
+Not a switch: the speech model is **Multilingual unless you pick English**
+(Settings › Dictation › Model; upstream starts on English). Its 632 MB download
+starts by itself the first time Gontex opens on Wi-Fi, Home shows it downloading
+and then that it is on the iPhone, and the keyboard says "New speech model" with
+Open Hex until it is. English, once picked, stays picked. See
+[`ios/docs/dictation.md`](ios/docs/dictation.md#multilingual-model-settings--dictation--model-multilingual-ios-18).
+
 Swipe in all languages is also on a branch of its own on top of upstream's
 `dev`: `labs-swipe-all-languages`.
 

@@ -57,6 +57,9 @@ final class ParakeetUltraDownload {
     /// Now, so a background trip's length is testable.
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let transfer: Transfer
+    /// Under XCTest, a download no test gave a transfer never starts: Multilingual is the model
+    /// unless English was picked, so a controller a test makes would otherwise fetch 632 MB.
+    @ObservationIgnored private let startsNothing: Bool
 
     init(
         directory: URL = ParakeetUltraModel.directory,
@@ -64,16 +67,18 @@ final class ParakeetUltraDownload {
         stallLimit: Duration = ParakeetUltraDownload.stallLimit,
         backoff: @escaping (Int) -> Int = ParakeetUltraDownload.backoff,
         now: @escaping () -> Date = { Date() },
-        transfer: @escaping Transfer = { directory, progress in
-            try await ParakeetUltraModel.download(to: directory, progress: progress)
-        }
+        transfer: Transfer? = nil
     ) {
         self.directory = directory
         self.expectedBytes = expectedBytes
         self.stallLimit = stallLimit
         self.backoff = backoff
         self.now = now
-        self.transfer = transfer
+        self.transfer = transfer ?? { directory, progress in
+            try await ParakeetUltraModel.download(to: directory, progress: progress)
+        }
+        startsNothing = transfer == nil
+            && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }
 
     /// Seconds before automatic try `n` (1, 2, …): 2, 4, 8, 16, then 30.
@@ -221,6 +226,7 @@ final class ParakeetUltraDownload {
     }
 
     private func run() {
+        guard !startsNothing else { return }
         failedForConnection = false
         bytesAtLastStop = ParakeetUltraModel.bytesOnDisk(in: directory)
         state = .downloading(bytesAtLastStop)
@@ -412,7 +418,8 @@ final class ParakeetUltraDownload {
         case .failed(let message):
             message
         case .waitingForWiFi:
-            String(localized: "Downloads on Wi-Fi.")
+            // Named: nobody picked it, so on Home the line has to say what downloads.
+            String(localized: "The multilingual model downloads on Wi-Fi.")
         }
     }
 

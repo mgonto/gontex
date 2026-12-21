@@ -104,8 +104,9 @@ Hex`), and Hex records `keyboard.clipboard.allowPastePrompted` in the App
 Group so Home, Settings › Keyboard, and Setup surface the same one-tap Open
 Settings banner once iOS has created that row. A later fast cross-app paste
 (ignoring Hex's own copies via `markOwnedCopy`) or tapping dismiss clears
-it. With Full Access, when the keyboard appears while it would dictate English
-with Hex's speech model but the model isn't downloaded, the strip shows
+it. With Full Access, when the keyboard appears while the speech model picked
+for its dictation isn't downloaded (English's, or the multilingual one, which
+this fork picks unless English was; `KeyboardParakeetPlan.awaitsDownload`), the strip shows
 `New speech model` / `Downloads in Hex on Wi-Fi` with an **Open Hex** chip
 that opens Hex as it is, where the download starts on Wi-Fi
 (`KeyboardParakeetNotice`): at most once a day and three times in all, never

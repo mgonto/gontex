@@ -124,7 +124,10 @@ added, Full Access not confirmed yet), `setup-sheet`, `setup-sheet-microphone`
 (before iOS has asked for the microphone), and
 `settings-<dictation|keyboard|privacy|experiments>[-on][-end]`, and
 `model-card-<waiting|downloading|ready>` (Home's speech model card, with English
-dictation and no keyboard limit, so nothing downloads),
+dictation, English picked and no keyboard limit, so nothing downloads),
+`model-card-multilingual-<downloading|downloaded|ready>` (Home with the multilingual model,
+the one picked unless English was: its download at 42%, then "Multilingual speech model"
+once it is on the iPhone, before and after the keyboard has it ready),
 `settings-dictation-model-<english|multilingual>-<waiting|downloading|ready>` (Settings ›
 Dictation › Model with that model picked and its download in that state; waiting wants
 `--simulate-cellular`, which makes Hex read the connection as off Wi-Fi),

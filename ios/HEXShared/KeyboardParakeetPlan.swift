@@ -35,6 +35,9 @@ nonisolated enum KeyboardParakeetPlan: Equatable, Sendable {
     case awaitingV2DownloadUsingUltra(language: String)
     /// English dictation, keyboard fits, Parakeet V2 is complete in the App Group.
     case readyV2(language: String)
+    /// As `readyV2`, with Multilingual picked and not on the iPhone yet: English's model keeps
+    /// dictating English until it is (it goes only once the multilingual one has loaded once).
+    case readyV2AwaitingUltra(language: String)
 
     static func resolve(
         isEnabled: Bool,
@@ -54,7 +57,7 @@ nonisolated enum KeyboardParakeetPlan: Equatable, Sendable {
             // English (it goes only once the multilingual one has loaded once).
             if !ultraDownloaded, v2Downloaded, SpeechLanguagePicker.isEnglish(multilingualLanguage),
                let keyboardLimit, keyboardLimit >= KeyboardParakeetBudget.requiredLimit {
-                return .readyV2(language: multilingualLanguage)
+                return .readyV2AwaitingUltra(language: multilingualLanguage)
             }
             return .multilingual(
                 language: multilingualLanguage,
@@ -110,7 +113,7 @@ nonisolated enum KeyboardParakeetPlan: Equatable, Sendable {
         switch self {
         case .multilingual(let language, downloaded: true, fitsKeyboardLimit: true):
             (.parakeetUltra, language)
-        case .readyV2(let language):
+        case .readyV2(let language), .readyV2AwaitingUltra(let language):
             (.parakeetV2, language)
         case .awaitingV2DownloadUsingUltra(let language):
             (.parakeetUltra, language)
@@ -123,10 +126,14 @@ nonisolated enum KeyboardParakeetPlan: Equatable, Sendable {
         }
     }
 
-    /// Whether the keyboard should show its "New speech model" download notice.
-    var awaitsV2Download: Bool {
+    /// Whether the keyboard should show its "New speech model" download notice: the model
+    /// picked for its dictation isn't on the iPhone, and Hex downloads it only while it is open.
+    /// English's, or the multilingual one where this keyboard can load it, whatever dictates
+    /// meanwhile.
+    var awaitsDownload: Bool {
         switch self {
-        case .awaitingV2Download, .awaitingV2DownloadUsingUltra: true
+        case .awaitingV2Download, .awaitingV2DownloadUsingUltra, .readyV2AwaitingUltra: true
+        case .multilingual(_, downloaded: false, fitsKeyboardLimit: true): true
         default: false
         }
     }

@@ -401,7 +401,8 @@ the toggle is disabled with a reason when Apple Intelligence is unusable.
 
 Settings › Dictation's speech model card has a **Model** menu (`TranscriptionChoice`,
 `TranscriptionModelRow`) under Speech model in keyboard: **Local · English** and
-**Local · Multilingual** (`SpeechModelChoice`), English until Multilingual is picked, on
+**Local · Multilingual** (`SpeechModelChoice`), Multilingual unless English was picked
+(this fork, from build 804; [below](#multilingual-by-default-this-fork)), on
 iPhones with 6 GB or more (under that the switch above says it needs 6 GB, and the row
 doesn't show). While Labs › Remote transcription is on the menu lists its services too
 ([below](#remote-transcription-settings--labs--remote-transcription)); until 2026-12-20
@@ -428,7 +429,7 @@ the iPhone, English takes about 700 MB (464 MB and the keyboard's 234 MB compile
 Multilingual about 0.9 to 1.2 GB (632 MB and compiled copies not yet measured), both for a
 while during a switch. Multilingual is
 `MultilingualParakeetSettings` (App Group `experiments.multilingualParakeet`, the key
-Experiments used). While Multilingual is picked, Hex dictates
+Experiments used; never written reads as Multilingual). While Multilingual is picked, Hex dictates
 Parakeet Ultra's 25 languages (Moondream's post-training of NVIDIA Parakeet TDT
 0.6B v3) with it, which hears them mixed within a sentence (Dutch with English
 words, a TestFlight request); any other dictation language keeps the engine Hex
@@ -469,6 +470,63 @@ mixed Dutch-English test sentences 7.5% WER against Apple Speech nl-NL's 26.9%,
 pure Dutch 0.9% (0.4%), pure English 0% (0%). Load memory, compile time and speed
 on an iPhone are unmeasured.
 
+### Multilingual by default (this fork)
+
+From build 804 (2026-12-21) the model is Multilingual unless English was picked:
+`MultilingualParakeetSettings.isEnabled` reads on when the key was never written, as Speech
+model in keyboard always did, and off only when English was stored (`isTurnedOff`). Asked for
+because most of the fork's people dictate with it and had to find the menu first. Nothing else
+about the model changed: 6 GB iPhones only, its 25 languages only (another dictation language
+keeps Apple's speech recognition, and English's model is then never downloaded by itself
+either), Wi-Fi unless Use mobile data, and a download only while Hex is open.
+
+- **A new install** starts the 632 MB download at the first launch on Wi-Fi
+  (`prepareMultilingualParakeetAtLaunch`), before the keyboard was ever opened; English's
+  464 MB is no longer downloaded by itself there (`KeyboardParakeetDownload.hold`:
+  `otherEngine`).
+- **An install that never picked a model** and has English's moves to Multilingual at its next
+  launch: English's model keeps dictating English in the keyboard until the multilingual one
+  is here (`KeyboardParakeetPlan.readyV2AwaitingUltra`), and is removed once that one has
+  loaded once, as after picking it by hand. Someone who dictates only English gets the larger
+  model too; Local · English in the menu takes them back and stays.
+- **English picked by hand** (the key stored as off) stays English.
+
+What the person is told, since nobody picked anything:
+
+- **Home, while it downloads**: `MultilingualModelStatus`, as before: "Downloading the
+  multilingual model: 265.5 MB of 632.2 MB" with a bar and "Until then, Hex uses its usual
+  model.", then "Getting the multilingual model ready"; off Wi-Fi "The multilingual model
+  downloads on Wi-Fi." with Use mobile data (named since build 804: nobody picked it, so the
+  line has to say what downloads); a failure with Try again and Use English.
+- **Home, once it is on the iPhone**: `MultilingualModelHomeCard`, "Multilingual speech model"
+  with what the keyboard does with it (`KeyboardParakeetStatus`'s multilingual line:
+  "Downloaded. The keyboard gets it ready the next time it opens.", "Getting ready in the
+  keyboard…", then "Ready in the keyboard", or why not) and an ✕. It shows only after a
+  download finished (App Group `home.multilingualModelCard.pending`, set by the download's
+  `onDownloaded`, cleared by the ✕), so a model that was there before the update says
+  nothing new, and never beside the download's own line. A tap opens Settings › Dictation at
+  the model. Settings › Dictation says the same two things under Model, as before.
+- **The keyboard**: its New speech model notice (`KeyboardParakeetPlan.awaitsDownload`,
+  [`keyboard.md`](keyboard.md)) now also shows while the multilingual model isn't on the
+  iPhone, whatever dictates meanwhile, since Hex downloads only while it is open. It shares
+  English's counts (once a day, three times, never after Open Hex or its ✕). The keyboard
+  says nothing when the model is ready; it just dictates with it.
+
+Not handled: with Labs › Two-language dictation on, the keyboard keeps that over the
+multilingual model, yet Hex still downloads it for its own dictation and the card's line reads
+as if the keyboard would load it (as the line under Model always did there).
+
+Tests never fetch it: a `ParakeetUltraDownload` no test gave a transfer starts nothing under
+XCTest (`startsNothing`). Before that guard, the first full run with the new default pulled
+538 MB into the test simulator, since every controller a test makes wants the model now.
+
+Simulator scenes: `--snap-state model-card-multilingual-<downloading|downloaded|ready>`
+(Home). Checked on the simulator (iPhone Duo, 2026-12-21): those three, the card's ✕, and a
+plain launch with the choice never written and `--simulate-cellular`, where Home said "The
+multilingual model downloads on Wi-Fi." with Use mobile data. Not verified: a real download
+running to its end, and on an iPhone the download at a first launch, the move from English's
+model and the keyboard's notice.
+
 ## Speech model in keyboard (Settings › Dictation › Speech model in keyboard, iOS 26+)
 
 On unless the person turns it off, and disabled (shown off) on iPhones under
@@ -495,7 +553,8 @@ dictation".
 Both of Model's downloads follow one rule (`SpeechModelDownloadNetwork`, TestFlight build
 151: Multilingual started 632 MB over mobile data the moment it was picked, while English
 waited for Wi-Fi): on Wi-Fi a picked model downloads as before; off Wi-Fi it waits, its line
-says "Downloads on Wi-Fi." and **Use mobile data** beside it starts it now. Wi-Fi coming back
+says "Downloads on Wi-Fi." (Multilingual's names the model, "The multilingual model downloads
+on Wi-Fi.", from this fork's build 804) and **Use mobile data** beside it starts it now. Wi-Fi coming back
 starts a waiting download by itself, and a download Hex started on Wi-Fi stops where it is
 (its files resume) when Wi-Fi goes, as English's always did. Use mobile data is one
 decision for that model's download, kept in the App Group (`settings.speechModel.mobileData`)
@@ -504,7 +563,8 @@ connection. Picking the other model forgets it, so that model's download asks ag
 multilingual line has the same action; Home's English card opens Settings instead.
 `--simulate-cellular` makes the simulator read as off Wi-Fi. Home shows the same status under "New: Hex's own speech model" wherever the
 keyboard would use it (`SpeechModelHomeCard`: the switch on, an iPhone that fits, English
-and no other engine); once it's ready in the keyboard the card can be dismissed, for good. The keyboard's own dictation transcribes with Parakeet in
+and no other engine, so with English picked, or while English's model still dictates before
+the multilingual one arrives); once it's ready in the keyboard the card can be dismissed, for good. The keyboard's own dictation transcribes with Parakeet in
 the keyboard's process (`HEXKeyboard/KeyboardParakeet.swift`), with the app closed:
 V2 for English, and Parakeet Ultra for a language Settings › Dictation › Model: Multilingual
 dictates once its files are there. Parakeet's files moved from the app's Application Support into the App

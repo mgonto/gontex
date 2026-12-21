@@ -269,6 +269,7 @@ final class DictationController {
         wireAudioCallbacks()
         wireSystemIntentBus()
         self.multilingualDownload.onDownloaded = { [weak self] in
+            MultilingualModelHomeCard.noteDownloaded()
             self?.downloadNetwork.forgetMobileData(for: .multilingual)
             self?.syncMultilingualParakeet()
         }

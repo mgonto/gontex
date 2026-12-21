@@ -2065,14 +2065,52 @@ final class DictationControllerTests: XCTestCase {
     private static let sixGB: UInt64 = 5_900_000_000
     private static let fourGB: UInt64 = 3_700_000_000
 
-    func testMultilingualParakeetIsOffByDefaultAndPicksNothing() {
+    /// Multilingual is the model unless English was picked (2026-12-21), so it downloads by
+    /// itself and nobody has to find the menu; English, once picked, stays picked.
+    func testMultilingualIsTheModelUnlessEnglishWasPicked() {
         let settings = MultilingualParakeetSettings(defaults: defaults)
-        XCTAssertFalse(settings.isEnabled)
-        XCTAssertNil(settings.language(set: "nl-NL", keyboard: nil, preferred: ["nl-NL"], physicalMemory: Self.sixGB))
-        XCTAssertNil(
-            ParakeetUltraTranscriber.chosenLanguage(language: settings.language(), availableMemory: 0, setAside: false),
-            "off, Hex keeps the engine it uses without it"
+        func dutch(memory: UInt64 = Self.sixGB) -> String? {
+            settings.language(set: "nl-NL", keyboard: nil, preferred: ["nl-NL"], physicalMemory: memory)
+        }
+        XCTAssertTrue(settings.isEnabled, "never picked")
+        XCTAssertFalse(settings.isTurnedOff)
+        XCTAssertEqual(dutch(), "nl-NL")
+        XCTAssertNil(dutch(memory: Self.fourGB), "still not on an iPhone without the memory")
+        XCTAssertEqual(
+            KeyboardParakeetPlan.current(defaults: defaults, preferred: ["en-US"], physicalMemory: Self.sixGB, v2Downloaded: false, ultraDownloaded: false),
+            .multilingual(language: "en-US", downloaded: false, fitsKeyboardLimit: true),
+            "the keyboard waits for it too, English included"
         )
+
+        settings.isEnabled = false
+        XCTAssertFalse(MultilingualParakeetSettings(defaults: defaults).isEnabled, "English picked stays picked")
+        XCTAssertNil(dutch())
+        XCTAssertNil(
+            ParakeetUltraTranscriber.chosenLanguage(language: dutch(), availableMemory: 0, setAside: false),
+            "English picked, Hex keeps the engine it uses without it"
+        )
+    }
+
+    /// Home says the multilingual model is on the iPhone once a download finished, until its ✕,
+    /// and never beside the download's own line or for a model that isn't the one picked.
+    func testHomeSaysTheMultilingualModelIsDownloadedUntilDismissed() {
+        func shows(pending: Bool = true, picked: Bool = true, fits: Bool = true, downloaded: Bool = true, busy: Bool = false) -> Bool {
+            MultilingualModelHomeCard.shows(pending: pending, picked: picked, fits: fits, downloaded: downloaded, busy: busy)
+        }
+        XCTAssertTrue(shows())
+        XCTAssertFalse(shows(pending: false), "a model that was here already, or the card put away")
+        XCTAssertFalse(shows(picked: false), "English picked")
+        XCTAssertFalse(shows(fits: false))
+        XCTAssertFalse(shows(downloaded: false), "removed since")
+        XCTAssertFalse(shows(busy: true), "downloading, getting ready or failed: the download's line says so")
+
+        XCTAssertFalse(MultilingualModelHomeCard.isPending(defaults), "nothing downloaded yet")
+        MultilingualModelHomeCard.noteDownloaded(defaults)
+        XCTAssertTrue(MultilingualModelHomeCard.isPending(defaults))
+        MultilingualModelHomeCard.dismiss(defaults)
+        XCTAssertFalse(MultilingualModelHomeCard.isPending(defaults), "put away stays put away")
+        MultilingualModelHomeCard.noteDownloaded(defaults)
+        XCTAssertTrue(MultilingualModelHomeCard.isPending(defaults), "a later download says so again")
     }
 
     func testMultilingualParakeetTakesItsLanguagesOnIPhonesWithRoom() {
@@ -2494,7 +2532,7 @@ final class DictationControllerTests: XCTestCase {
 
         download.start()
         XCTAssertEqual(download.state, .waitingForWiFi(0))
-        XCTAssertEqual(download.status, "Downloads on Wi-Fi.")
+        XCTAssertEqual(download.status, "The multilingual model downloads on Wi-Fi.")
         XCTAssertNil(download.fraction)
         try await Task.sleep(for: .milliseconds(200))
         XCTAssertTrue(UltraStubProtocol.requested.isEmpty, "nothing requested over mobile data")
@@ -2750,8 +2788,18 @@ final class DictationControllerTests: XCTestCase {
         try await settle()
         XCTAssertEqual(made, 1)
 
-        // Turned off (the test host's App Group has it off) while the usual engine dictates:
-        // nothing to prepare again.
+        // English picked in the test host's App Group (never written reads Multilingual) while
+        // the usual engine dictates: nothing to prepare again.
+        let group = KeyboardBridge.sharedDefaults
+        let stored = group?.object(forKey: MultilingualParakeetSettings.enabledKey)
+        MultilingualParakeetSettings().isEnabled = false
+        defer {
+            if let stored {
+                group?.set(stored, forKey: MultilingualParakeetSettings.enabledKey)
+            } else {
+                group?.removeObject(forKey: MultilingualParakeetSettings.enabledKey)
+            }
+        }
         controller.multilingualParakeetChanged()
         try await settle()
         XCTAssertEqual(made, 1)

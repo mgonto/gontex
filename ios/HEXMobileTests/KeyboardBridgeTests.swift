@@ -1020,18 +1020,31 @@ final class KeyboardBridgeTests: XCTestCase {
         }
         let settings = KeyboardParakeetSettings(defaults: UserDefaults(suiteName: suite))
         settings.recordKeyboardLimit(177 * KeyboardParakeetBudget.megabyte)
-        func awaits(_ settings: KeyboardParakeetSettings, english: Bool = true, other: Bool = false, downloaded: Bool = false) -> Bool {
+        func awaits(
+            _ settings: KeyboardParakeetSettings,
+            english: Bool = true,
+            other: Bool = false,
+            downloaded: Bool = false,
+            multilingual: String? = nil,
+            multilingualDownloaded: Bool = false
+        ) -> Bool {
             KeyboardParakeetPlan.resolve(
                 isEnabled: settings.isEnabled,
                 fitsDevice: true,
                 twoLanguageEnabled: other,
-                multilingualLanguage: nil,
+                multilingualLanguage: multilingual,
                 wantedLanguage: english ? "en-US" : "fr-FR",
                 keyboardLimit: settings.keyboardLimit,
                 v2Downloaded: downloaded,
-                ultraDownloaded: false
-            ).awaitsV2Download
+                ultraDownloaded: multilingualDownloaded
+            ).awaitsDownload
         }
+        // The multilingual model, the one picked unless English was: Hex downloads it only while
+        // it is open, so the keyboard says so too, whatever dictates meanwhile.
+        XCTAssertTrue(awaits(settings, english: false, multilingual: "es-ES"), "not downloaded")
+        XCTAssertTrue(awaits(settings, downloaded: true, multilingual: "en-US"), "English's model dictates English until it is")
+        XCTAssertFalse(awaits(settings, multilingual: "es-ES", multilingualDownloaded: true), "downloaded")
+        XCTAssertFalse(awaits(settings, other: true, multilingual: "es-ES"), "Two-language dictation takes the keyboard's")
         XCTAssertTrue(awaits(settings), "English, the switch on, an iPhone and a keyboard with the memory, not downloaded")
         XCTAssertFalse(awaits(settings, downloaded: true), "downloaded")
         XCTAssertFalse(awaits(settings, english: false), "not English")
@@ -1039,6 +1052,7 @@ final class KeyboardBridgeTests: XCTestCase {
         let small = KeyboardParakeetSettings(defaults: UserDefaults(suiteName: suite + ".small"))
         small.recordKeyboardLimit(100 * KeyboardParakeetBudget.megabyte)
         XCTAssertFalse(awaits(small), "a phone whose keyboard can't use it")
+        XCTAssertFalse(awaits(small, english: false, multilingual: "es-ES"), "nor the multilingual one")
         XCTAssertFalse(awaits(KeyboardParakeetSettings(defaults: UserDefaults(suiteName: suite + ".unmeasured"))), "a keyboard not measured yet")
         settings.isEnabled = false
         XCTAssertFalse(awaits(settings), "switched off")

@@ -430,7 +430,7 @@ final class DictationSSOTTests: XCTestCase {
         XCTAssertEqual(ultraReady, .multilingual(language: "nl-NL", downloaded: true, fitsKeyboardLimit: true))
         XCTAssertEqual(ultraReady.modelChoice?.model, .parakeetUltra)
         XCTAssertEqual(ultraReady.modelChoice?.language, "nl-NL")
-        XCTAssertFalse(ultraReady.awaitsV2Download)
+        XCTAssertFalse(ultraReady.awaitsDownload)
         XCTAssertEqual(KeyboardParakeetDownload.hold(plan: ultraReady, unmetered: true, freeBytes: 8_000_000_000), .otherEngine)
 
         let ultraTooSmall = plan(multilingual: "nl-NL", limit: smallLimit, ultraDownloaded: true)
@@ -439,12 +439,19 @@ final class DictationSSOTTests: XCTestCase {
 
         let ultraMissing = plan(multilingual: "nl-NL", limit: largeLimit, ultraDownloaded: false)
         XCTAssertNil(ultraMissing.modelChoice)
+        XCTAssertTrue(ultraMissing.awaitsDownload, "the keyboard says Hex downloads it")
+        XCTAssertFalse(plan(multilingual: "nl-NL", limit: smallLimit, ultraDownloaded: false).awaitsDownload, "not where it could never load")
 
         // Settings › Dictation › Model switched: the model picked before keeps dictating English
         // until the new one is here (it goes only once the new one has loaded once).
         let multilingualPickedEnglishStill = plan(multilingual: "en-US", v2Downloaded: true, ultraDownloaded: false)
-        XCTAssertEqual(multilingualPickedEnglishStill, .readyV2(language: "en-US"))
+        XCTAssertEqual(multilingualPickedEnglishStill, .readyV2AwaitingUltra(language: "en-US"))
         XCTAssertEqual(multilingualPickedEnglishStill.modelChoice?.model, .parakeetV2)
+        XCTAssertTrue(multilingualPickedEnglishStill.awaitsDownload, "and the keyboard says the picked one downloads in Hex")
+        XCTAssertNil(
+            KeyboardParakeetDownload.hold(plan: multilingualPickedEnglishStill, unmetered: true, freeBytes: 8_000_000_000),
+            "as English's model ready: nothing new holds it"
+        )
         XCTAssertEqual(plan(multilingual: "en-US", v2Downloaded: true, ultraDownloaded: true).modelChoice?.model, .parakeetUltra)
         XCTAssertNil(plan(multilingual: "nl-NL", v2Downloaded: true, ultraDownloaded: false).modelChoice, "English's model only takes English")
         let englishPickedUltraStill = plan(v2Downloaded: false, ultraDownloaded: true)
@@ -465,25 +472,25 @@ final class DictationSSOTTests: XCTestCase {
         let unmeasuredEmpty = plan(limit: nil, v2Downloaded: false)
         XCTAssertEqual(unmeasuredEmpty, .unmeasured(language: "en-US", v2Downloaded: false))
         XCTAssertNil(unmeasuredEmpty.modelChoice)
-        XCTAssertFalse(unmeasuredEmpty.awaitsV2Download)
+        XCTAssertFalse(unmeasuredEmpty.awaitsDownload)
         XCTAssertEqual(KeyboardParakeetDownload.hold(plan: unmeasuredEmpty, unmetered: true, freeBytes: 8_000_000_000), .keyboardNotMeasured)
 
         let unmeasuredDownloaded = plan(limit: nil, v2Downloaded: true)
         XCTAssertEqual(unmeasuredDownloaded.modelChoice?.model, .parakeetV2)
-        XCTAssertFalse(unmeasuredDownloaded.awaitsV2Download)
+        XCTAssertFalse(unmeasuredDownloaded.awaitsDownload)
 
         // Too small keyboard blocks V2 load, notice, and auto-download consistently.
         let tooSmall = plan(limit: smallLimit, v2Downloaded: true)
         XCTAssertEqual(tooSmall, .tooSmall)
         XCTAssertNil(tooSmall.modelChoice, "measured small keyboard never attempts V2 load")
-        XCTAssertFalse(tooSmall.awaitsV2Download)
+        XCTAssertFalse(tooSmall.awaitsDownload)
         XCTAssertEqual(KeyboardParakeetDownload.hold(plan: tooSmall, unmetered: true, freeBytes: 8_000_000_000), .keyboardTooSmall)
 
         // Awaiting V2 download shows notice and allows auto-download on Wi-Fi with space.
         let awaiting = plan(limit: largeLimit, v2Downloaded: false)
         XCTAssertEqual(awaiting, .awaitingV2Download(language: "en-US"))
         XCTAssertNil(awaiting.modelChoice)
-        XCTAssertTrue(awaiting.awaitsV2Download)
+        XCTAssertTrue(awaiting.awaitsDownload)
         XCTAssertNil(KeyboardParakeetDownload.hold(plan: awaiting, unmetered: true, freeBytes: 8_000_000_000))
         XCTAssertEqual(KeyboardParakeetDownload.hold(plan: awaiting, unmetered: false, freeBytes: 8_000_000_000), .notOnWiFi)
 
@@ -492,7 +499,7 @@ final class DictationSSOTTests: XCTestCase {
         XCTAssertEqual(ready, .readyV2(language: "en-US"))
         XCTAssertEqual(ready.modelChoice?.model, .parakeetV2)
         XCTAssertEqual(ready.modelChoice?.language, "en-US")
-        XCTAssertFalse(ready.awaitsV2Download)
+        XCTAssertFalse(ready.awaitsDownload)
 
         // Settings' row: the keyboard's "ready" is about English. Dictating Hinglish after the
         // download, Apple Speech takes it, and the row says so rather than "Ready".

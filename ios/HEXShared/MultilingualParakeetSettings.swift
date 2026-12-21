@@ -1,12 +1,14 @@
 import Foundation
 
 /// Settings › Dictation › Model: Multilingual, in the shared App Group so the keyboard reads
-/// it too. Off by default. While it's on and Hex has the model ready, Hex dictates its 25
-/// languages with Parakeet Ultra (`ParakeetUltraTranscriber`), which hears them mixed within a
-/// sentence (Dutch with English words). The keyboard dictates them itself: with Parakeet Ultra
-/// once Settings › Dictation › Speech model in keyboard has it loaded there, and with Apple's
-/// speech recognition until then or wherever it can't load (`KeyboardParakeetPlan`). Until
-/// it's ready, Hex dictates as it would with the experiment off.
+/// it too. On unless the person picked English (since 2026-12-21; English unless picked before),
+/// so its download starts by itself the first time Hex opens on Wi-Fi. While it's on and Hex has
+/// the model ready, Hex dictates its 25 languages with Parakeet Ultra
+/// (`ParakeetUltraTranscriber`), which hears them mixed within a sentence (Dutch with English
+/// words). The keyboard dictates them itself: with Parakeet Ultra once Settings › Dictation ›
+/// Speech model in keyboard has it loaded there, and with Apple's speech recognition until then
+/// or wherever it can't load (`KeyboardParakeetPlan`). Until it's ready, Hex dictates as it
+/// would with English picked.
 nonisolated struct MultilingualParakeetSettings {
     static let enabledKey = "experiments.multilingualParakeet"
     static let launchArgument = "--experiment-multilingual-parakeet"
@@ -27,11 +29,11 @@ nonisolated struct MultilingualParakeetSettings {
     }
 
     var isEnabled: Bool {
-        get { defaults?.bool(forKey: Self.enabledKey) ?? false }
+        get { defaults?.object(forKey: Self.enabledKey) as? Bool ?? true }
         nonmutating set { defaults?.set(newValue, forKey: Self.enabledKey) }
     }
 
-    /// Turned off by the person, as stored: never set reads false here, and so does an App
+    /// English picked by the person, as stored: never set reads false here, and so does an App
     /// Group iOS doesn't let Hex read yet (a launch before the iPhone's first unlock), which
     /// must not delete a model that is on.
     var isTurnedOff: Bool {
