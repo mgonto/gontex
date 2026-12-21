@@ -155,6 +155,29 @@ What the simulator proves and what only a physical iPhone can.
   words come back, and whether words of another language come back in quotation marks
   are unknown.
 
+  **AssemblyAI STT-3.7** (`AssemblyAIPreRecordedTests`, a transport that answers as the
+  pre-recorded API's three addresses do): it is listed last and uses the key saved for
+  AssemblyAI's other model, saved and removed for both at once; a dictation is uploaded
+  (a WAV file with a header of Hex's writing), queued (the model, the languages, the
+  hints, `disfluencies` false only with Clean up what I say), asked after until it is
+  done and then deleted from the account; keyterms keep to six words a phrase and a
+  thousand words in all; a dictation in a language the model doesn't read is never sent;
+  a refused upload, no network, a refused queueing and a transcript the service couldn't
+  make each leave the recording to the iPhone with its reason; a transcript that is never
+  done is given up on at the deadline and still deleted; and the words while recording
+  never come from it. The same tests cover the hints both of AssemblyAI's models are
+  spared (`AssemblyAISync.uncommon`: an everyday lower-case word of a language dictated
+  in is left out, and a phrase of them; a rare word, a name, a phrase with either and a
+  term with a digit stay; by the keyboard's own lists "the", "para", "deploy" and "pull
+  request" go and "GitHub", "quinoa" and a made-up word stay).
+  Against the real service on 2026-12-21, a key it doesn't know: the upload was refused
+  in 1.2 s, and Hex read the answer as a refused key.
+  **Not measured yet:** an answer to a key it accepts, for this model too. How long the
+  three steps take for a short dictation is unknown (the service publishes no figure for
+  it; its examples ask every 3 s, Hex asks every 0.3 s), as is whether STT-3.7 writes
+  dictation better than Universal-3.6 Pro, which the service doesn't compare, and how
+  much the trimmed hints change what either model writes.
+
   **Requires a physical iPhone:** a person's speech in either language and in both at
   once, the key saved in the app and read by the keyboard (the Keychain test saves and
   reads within one process, and is skipped in a build made with `CODE_SIGNING_ALLOWED=NO`,

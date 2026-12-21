@@ -52,12 +52,13 @@ on:
   [`ios/docs/keyboard.md`](ios/docs/keyboard.md#pull-down-to-undo-autocorrect-settings--labs--typing-off-by-default).
 - **Remote transcription** (Settings › Labs, off by default). Dictation can be
   transcribed by a speech service instead of the model on the iPhone, with an
-  API key of your own that stays in the iPhone's Keychain. There are two
-  services, each with its own key: ElevenLabs Scribe v3 and AssemblyAI
-  Universal-3.6 Pro. Turning the switch on adds them to the
-  **Model** menu in Settings › Dictation and picks one there. That menu
-  decides what transcribes: "Local · English", "Local · Multilingual",
-  "Remote · Scribe v3" or "Remote · Universal-3.6 Pro". Pick a local model to
+  API key of your own that stays in the iPhone's Keychain. There are three
+  models from two companies, each company with its own key: ElevenLabs Scribe
+  v3, and AssemblyAI's Universal-3.6 Pro and STT-3.7. Turning the switch on
+  adds them to the **Model** menu in Settings › Dictation and picks one there.
+  That menu decides what transcribes: "Local · English", "Local ·
+  Multilingual", "Remote · Scribe v3", "Remote · Universal-3.6 Pro" or
+  "Remote · STT-3.7". Pick a local model to
   keep your voice on the iPhone, and a service to send it again, without
   touching the switch or the key. The service is told to expect
   your dictation language and your other keyboard languages, so English and
@@ -65,9 +66,16 @@ on:
   iPhone's model gets. With Scribe, Clean up what I say has the service leave
   out filler words as well, and the words shown while the keyboard records
   come from its streaming model. AssemblyAI is sent the finished recording
-  alone, once, through its Sync API (the speech model without the Dictation
-  API's rewriting, at about half that API's price): Hex's own clean-up runs
-  on what comes back, and the words shown while recording stay the iPhone's.
+  alone, and the words shown while recording stay the iPhone's. Universal-3.6
+  Pro answers at once through AssemblyAI's Sync API (the speech model without
+  the Dictation API's rewriting, at about half that API's price). STT-3.7 is
+  AssemblyAI's newest model and runs only on its pre-recorded API, where a
+  recording is uploaded, queued and asked after, so it answers later; Hex
+  deletes the transcript and the recording from your AssemblyAI account once
+  it has read it.
+  AssemblyAI warns that ordinary words among its hints make it write words
+  nobody said, so it is sent only the names and terms from your hints, never
+  the everyday words Hex learned from your typing.
   Whenever the service can't be reached, the
   iPhone transcribes the recording itself, with the local model picked last.
   Until the switch is on, a key is saved and the service is picked in the

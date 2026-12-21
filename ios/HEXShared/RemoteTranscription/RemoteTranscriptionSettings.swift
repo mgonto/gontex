@@ -1,9 +1,10 @@
 import Foundation
 
 /// A speech service outside the iPhone that Labs › Remote transcription can send a dictation's
-/// audio to, each with a key of its own. A new one is a case here, its client, and its line
-/// in `RemoteTranscription.transcribe` and `RemoteTranscription.liveSource`. The first is the
-/// one picked until another is, so a new one goes last.
+/// audio to, each company with a key of its own (`keyHolder`). A new one is a case here, its
+/// client, and its line in `RemoteTranscription.transcribe` and
+/// `RemoteTranscription.liveSource`. The first is the one picked until another is, so a new
+/// one goes last.
 nonisolated enum RemoteTranscriptionVendor: String, CaseIterable, Sendable {
     /// ElevenLabs' Scribe v3 for the recording (`ElevenLabsScribe`) and Scribe v3 Live for the
     /// words shown while it records (`ElevenLabsScribeLive`).
@@ -11,12 +12,17 @@ nonisolated enum RemoteTranscriptionVendor: String, CaseIterable, Sendable {
     /// AssemblyAI's Universal-3.6 Pro through its Sync API, for the recording
     /// (`AssemblyAISync`). The words shown while it records stay the iPhone's.
     case assemblyAIUniversal36Pro = "assemblyai.universal-3-6-pro"
+    /// AssemblyAI-STT-3.7, the company's newest speech model, which only its pre-recorded
+    /// API runs: the recording is uploaded, queued and asked after (`AssemblyAIPreRecorded`),
+    /// so it answers later than the Sync API does.
+    case assemblyAISTT37 = "assemblyai.stt-3-7"
 
     /// The service's own name, the same in every language.
     var displayName: String {
         switch self {
         case .elevenLabsScribeV3: "ElevenLabs Scribe v3"
         case .assemblyAIUniversal36Pro: "AssemblyAI Universal-3.6 Pro"
+        case .assemblyAISTT37: "AssemblyAI STT-3.7"
         }
     }
 
@@ -26,6 +32,7 @@ nonisolated enum RemoteTranscriptionVendor: String, CaseIterable, Sendable {
         switch self {
         case .elevenLabsScribeV3: "Scribe v3"
         case .assemblyAIUniversal36Pro: "Universal-3.6 Pro"
+        case .assemblyAISTT37: "STT-3.7"
         }
     }
 
@@ -33,7 +40,16 @@ nonisolated enum RemoteTranscriptionVendor: String, CaseIterable, Sendable {
     var company: String {
         switch self {
         case .elevenLabsScribeV3: "ElevenLabs"
-        case .assemblyAIUniversal36Pro: "AssemblyAI"
+        case .assemblyAIUniversal36Pro, .assemblyAISTT37: "AssemblyAI"
+        }
+    }
+
+    /// The service whose key this one uses: a company's models share the one key its
+    /// account gives, so a key saved for one of them is the other's too.
+    var keyHolder: RemoteTranscriptionVendor {
+        switch self {
+        case .elevenLabsScribeV3: .elevenLabsScribeV3
+        case .assemblyAIUniversal36Pro, .assemblyAISTT37: .assemblyAIUniversal36Pro
         }
     }
 }
@@ -98,15 +114,15 @@ nonisolated struct RemoteTranscriptionSettings: Sendable {
 
     /// Whether the picked service has a key saved.
     var hasKey: Bool {
-        keys.key(for: vendor) != nil
+        keys.key(for: vendor.keyHolder) != nil
     }
 
     func saveKey(_ key: String) throws {
-        try keys.setKey(key.trimmingCharacters(in: .whitespacesAndNewlines), for: vendor)
+        try keys.setKey(key.trimmingCharacters(in: .whitespacesAndNewlines), for: vendor.keyHolder)
     }
 
     func removeKey() throws {
-        try keys.setKey(nil, for: vendor)
+        try keys.setKey(nil, for: vendor.keyHolder)
     }
 
     /// The last dictation's problem with the service, nil once one came back from it.
@@ -128,7 +144,7 @@ nonisolated struct RemoteTranscriptionSettings: Sendable {
     var active: RemoteTranscriptionPlan? {
         guard isEnabled, isPicked else { return nil }
         let vendor = vendor
-        guard let key = keys.key(for: vendor), !key.isEmpty else { return nil }
+        guard let key = keys.key(for: vendor.keyHolder), !key.isEmpty else { return nil }
         return RemoteTranscriptionPlan(vendor: vendor, apiKey: key)
     }
 }
