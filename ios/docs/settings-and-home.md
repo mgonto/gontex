@@ -128,7 +128,8 @@ Dictation › Model with that model picked and its download in that state; waiti
 `--simulate-cellular`, which makes Hex read the connection as off Wi-Fi),
 `settings-dictation-model-remote-ready` (Labs › Remote transcription on and its service
 picked in the Model menu, English's model behind it;
-`settings-dictation-model-remote-assemblyai-ready` with AssemblyAI's picked) and
+`settings-dictation-model-remote-assemblyai-ready` with AssemblyAI's Universal-3.6 Pro
+picked, `settings-dictation-model-remote-assemblyai37-ready` with its STT-3.7) and
 `settings-dictation-model-remote-<english|multilingual>-<state>` (the switch on and that
 local model picked; every other settings scene writes the switch off, and none saves a key,
 so no scene sends anything). Each settings scene writes

@@ -20,6 +20,15 @@ nonisolated enum RecordedAudio: Equatable, Sendable {
         case .pcm16kMono(let data), .file(let data, _): data.count
         }
     }
+
+    /// The recording as a file a service can read by itself: Hex's samples under a header
+    /// written here, so one a recorder left unfinished is never sent, else the file as it is.
+    var asFile: Data {
+        switch self {
+        case .pcm16kMono(let samples): WAVFile.wrapping(pcm16kMono: samples)
+        case .file(let data, _): data
+        }
+    }
 }
 
 /// A `multipart/form-data` body, built in memory with the audio copied into it once.
@@ -88,6 +97,28 @@ nonisolated enum WAVFile {
             offset = start + size + (size & 1)
         }
         return nil
+    }
+
+    /// A WAV file of 16 kHz mono 16-bit samples: the 44-byte header, then the samples.
+    static func wrapping(pcm16kMono samples: Data) -> Data {
+        var file = Data()
+        file.reserveCapacity(44 + samples.count)
+        func append(_ value: UInt32) { withUnsafeBytes(of: value.littleEndian) { file.append(contentsOf: $0) } }
+        func append(_ value: UInt16) { withUnsafeBytes(of: value.littleEndian) { file.append(contentsOf: $0) } }
+        file.append(Data("RIFF".utf8))
+        append(UInt32(36 + samples.count))
+        file.append(Data("WAVEfmt ".utf8))
+        append(UInt32(16))
+        append(UInt16(1))
+        append(UInt16(1))
+        append(UInt32(16_000))
+        append(UInt32(32_000))
+        append(UInt16(2))
+        append(UInt16(16))
+        file.append(Data("data".utf8))
+        append(UInt32(samples.count))
+        file.append(samples)
+        return file
     }
 
     private static func tag(_ data: Data, _ offset: Int) -> String {

@@ -523,10 +523,12 @@ enum SettingsSnapshotFixture {
         // Labs › Remote transcription adds its services to Settings › Dictation › Model, so it
         // is written too: on only in `settings-dictation-model-remote-…`, where the row is on
         // the service unless the scene names a model on the iPhone after `remote`; the
-        // service is the first, or AssemblyAI's in `…-remote-assemblyai-…`. No scene saves a
-        // key, so nothing is sent.
+        // service is the first, or AssemblyAI's in `…-remote-assemblyai-…` (its Sync model)
+        // and `…-remote-assemblyai37-…` (STT-3.7). No scene saves a key, so nothing is sent.
         let remote = RemoteTranscriptionSettings()
-        remote.vendor = scene.contains("-remote-assemblyai-") ? .assemblyAIUniversal36Pro : RemoteTranscriptionVendor.allCases[0]
+        remote.vendor = scene.contains("-remote-assemblyai37-") ? .assemblyAISTT37
+            : scene.contains("-remote-assemblyai-") ? .assemblyAIUniversal36Pro
+            : RemoteTranscriptionVendor.allCases[0]
         remote.isEnabled = scene.contains("-model-remote-")
         if scene.contains("-remote-english-") || scene.contains("-remote-multilingual-") {
             remote.isPicked = false

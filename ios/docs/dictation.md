@@ -728,8 +728,8 @@ what transcribes (`TranscriptionChoice`, `TranscriptionModelRow`): the models on
 iPhone, **Local · English** and **Local · Multilingual** (`SpeechModelChoice`,
 [above](#multilingual-model-settings--dictation--model-multilingual-ios-18)), and, only
 while this switch is on, each service as **Remote ·** and its model's name
-(`RemoteTranscriptionVendor.modelName`), today **Remote · Scribe v3** and **Remote ·
-Universal-3.6 Pro**; the line under the menu names the company. Turning the switch on moves the menu to the service, every time it
+(`RemoteTranscriptionVendor.modelName`), today **Remote · Scribe v3**, **Remote ·
+Universal-3.6 Pro** and **Remote · STT-3.7**; the line under the menu names the company. Turning the switch on moves the menu to the service, every time it
 is turned on (`RemoteTranscriptionSettings.isPicked`, `experiments.remoteTranscription.picked`,
 written true by the switch). Picking a local model there writes it false: the switch, the
 service and its key stay as they are, nothing is sent, and picking the service again sends
@@ -740,16 +740,19 @@ loaded, and transcribes whenever the service can't. Under the menu with a servic
 one line says where dictations go (without a key, "Save a key from ElevenLabs in Labs ›
 Remote transcription. Until then, your voice stays on this iPhone."; with one, the line
 Labs shows) and one what steps in ("If ElevenLabs can't be reached, Hex uses Local ·
-English."), each naming the company of the service picked. A key is one service's, so
+English."), each naming the company of the service picked. A key is one company's, so
 the menu asks again whether there is one when another service is picked. On an iPhone without the memory for the models (under 6 GB), where the row
 doesn't show otherwise, it shows while the switch is on, as **Local** and the services.
 
-**Service.** A menu of `RemoteTranscriptionVendor`, today two: ElevenLabs Scribe v3 and
-AssemblyAI Universal-3.6 Pro (`experiments.remoteTranscription.vendor`; a value Hex no
+**Service.** A menu of `RemoteTranscriptionVendor`, today three: ElevenLabs Scribe v3,
+AssemblyAI Universal-3.6 Pro and AssemblyAI STT-3.7
+(`experiments.remoteTranscription.vendor`; a value Hex no
 longer knows reads as the first, ElevenLabs). Another service is a case there, a client
-beside `ElevenLabsScribe` and `AssemblyAISync`, and a branch in
+beside `ElevenLabsScribe`, `AssemblyAISync` and `AssemblyAIPreRecorded`, and a branch in
 `RemoteTranscription.transcribe` and `liveSource`; Settings › Dictation › Model lists it
-by itself. What the services share when a recording goes up (`RecordedAudio`, the
+by itself. A company's models share its key (`RemoteTranscriptionVendor.keyHolder`): the
+one saved with either of AssemblyAI's picked is the other's too, kept in the Keychain
+under the first of them, where a build with only that one saved it. What the services share when a recording goes up (`RecordedAudio`, the
 multipart body, the WAV reader) is in `RecordingUpload.swift`. Picking another service
 forgets the last dictation's problem, which was the other one's.
 
@@ -808,7 +811,7 @@ it applies to the transcript) is not used. Clean up what I say, Hex's styles, sp
 punctuation, replacements and the rest of `DictationPipeline` run on the transcript as
 they do on the iPhone's.
 
-**What is sent, to AssemblyAI.** A finished recording goes up once to AssemblyAI's Sync
+**What is sent, to AssemblyAI (Universal-3.6 Pro).** A finished recording goes up once to AssemblyAI's Sync
 API, `POST https://sync.assemblyai.com/v1/transcribe` with the header
 `X-AAI-Model: universal-3-6-pro` (`AssemblyAISync.request`). It is the service's plain
 speech-to-text for short recordings ($0.30 an hour of audio on 2026-12-20), not its
@@ -818,8 +821,9 @@ clean-up runs on the transcript. The body is two parts, `config` first:
 - `config`, as JSON: `sample_rate` 16000 and `channels` 1 when the audio is raw samples;
   `language_codes`, the same languages ElevenLabs gets and in the same order, held to the
   ones the model reads (`AssemblyAISync.languages`; Norwegian Bokmål goes as `no`);
-  `keyterms_prompt`, the same recognition hints, at most 100 and 8,000 bytes in all, which
-  are the service's limits (`AssemblyAISync.keyterms`).
+  `keyterms_prompt`, the recognition hints without the ordinary words among them (below),
+  at most 100 and 8,000 bytes in all, which are the service's limits
+  (`AssemblyAISync.keyterms`).
 - `audio`: the same raw 16 kHz mono 16-bit samples (`audio/pcm`) when the recording is
   exactly that, otherwise the file it is, typed by its extension.
 
@@ -835,6 +839,47 @@ Nothing else here either. Three things differ from ElevenLabs:
   `DictationPipeline.Preferences.remoteDropsFillers` says.
 - **Quotation marks.** `BorrowedWordQuotes` (below) is Scribe's and is not applied to
   AssemblyAI's transcript.
+
+**Hints, for AssemblyAI.** Its documentation says to start with no keyterms at all, to
+keep to the names and terms the model might mishear, and that many terms or common ones
+"could lead to overcorrections and hallucinations". Hex's hints are Custom vocabulary,
+the meant words of learned fixes and, with Labs › Keyboard words in dictation on, up to a
+hundred words the keys learned, most of them everyday words. So for both of AssemblyAI's
+models the ordinary ones are left out first (`AssemblyAISync.uncommon`): a hint all in
+lower case whose every word is usual in one of the languages dictated in (about two in a
+million words of that language's text or more, by the keyboard's own typing models,
+`BundledLanguageWords`), so "meeting", "deploy", "pull request" and "a ver" stay on the
+iPhone. A name, anything with a capital or a digit, and a word the keyboard's lists don't
+know or hold as rare ("quinoa", "laburo") all go up as before, and a learned fix still
+corrects the transcript when it comes back. ElevenLabs and the iPhone's models get every
+hint as they did.
+
+**What is sent, to AssemblyAI (STT-3.7).** AssemblyAI-STT-3.7 is the company's newest
+speech model ($0.21 an hour of audio on 2026-12-21), and only its pre-recorded API runs
+it: the Sync API has Universal-3.6 Pro alone. That API is a queue, so a dictation is
+three requests to `https://api.assemblyai.com/v2`, each with the key in `Authorization`
+(`AssemblyAIPreRecorded`):
+
+- `POST /upload`, the recording as a WAV file in the body (Hex's samples under a header
+  written here, `WAVFile.wrapping`, so a file a recorder left unfinished is never sent);
+  the answer is an `upload_url`, which only a key of the same AssemblyAI project can
+  have transcribed.
+- `POST /transcript`, as JSON: `audio_url`; `speech_models` `["assemblyai-stt-3-7"]`;
+  `language_codes`, the same list the Sync model gets, and the same dictations kept on
+  the iPhone when their own language isn't read; `keyterms_prompt`, the same hints with
+  the ordinary words left out, in phrases of six words at most and a thousand words in
+  all, the service's limits here (`AssemblyAIPreRecorded.keyterms`); `disfluencies`,
+  false with Clean up what I say on (this model writes every "um", repetition and false
+  start unless told not to) and true otherwise.
+- `GET /transcript/{id}` every 0.3 s until its `status` is `completed` (the `text` is the
+  transcript) or `error` (the iPhone transcribes, Labs says the service answered with an
+  error).
+
+All three and the waits between them share the one deadline a dictation has (10 s and a
+quarter of the recording's length); past it the iPhone transcribes. The service keeps a
+transcript in the account until it is deleted, so once the answer is read, and when the
+deadline passes with one queued, Hex sends `DELETE /transcript/{id}` without the
+dictation waiting for it; the service deletes the uploaded recording with the transcript. It answers later than the Sync model, which is one request.
 
 **The transcript's language.** The service's answer repeats the `language_code` it was
 sent, whatever was spoken, so Hex reads the language from the words
@@ -869,9 +914,10 @@ keyboard ships no model for there is nothing to look up, and every such short lo
 pair loses its marks. A word that went up as a keyterm came back without marks in the
 first place.
 
-**Live words.** Only ElevenLabs writes them. AssemblyAI's streaming model bills the time a
-session stays open at the price of the upload, so words from it while recording would
-double what a dictation costs: `RemoteTranscription.liveSource` returns nil for it and the
+**Live words.** Only ElevenLabs writes them. AssemblyAI's streaming models bill the time a
+session stays open at the price of the upload or more, so words from them while recording
+would double what a dictation costs: `RemoteTranscription.liveSource` returns nil for
+both of its models and the
 keyboard shows Parakeet's or Apple's words as it does with a local model, with the
 finished recording still going to the service. With ElevenLabs picked, while the keyboard
 records with Live words on, the words come from the

@@ -123,6 +123,7 @@ nonisolated enum RemoteTranscription {
         hints: [String],
         dropsFillers: Bool = false,
         audioSeconds: Double,
+        pollInterval: Double = AssemblyAIPreRecorded.pollInterval,
         transport: Transport? = nil
     ) async throws -> Heard {
         guard let file = try? Data(contentsOf: url, options: .mappedIfSafe), !file.isEmpty else {
@@ -130,37 +131,45 @@ nonisolated enum RemoteTranscription {
         }
         let send = transport ?? { try await session.data(for: $0) }
         let audio = RecordedAudio(file, name: url.lastPathComponent)
-        let request: URLRequest
-        switch plan.vendor {
-        case .elevenLabsScribeV3:
-            request = ElevenLabsScribe.request(
-                audio: audio,
-                options: ElevenLabsScribe.Options(languages: languages.codes, keyterms: hints, dropsFillers: dropsFillers),
-                apiKey: plan.apiKey
-            )
-        case .assemblyAIUniversal36Pro:
-            // The service has no way to be asked to leave out filler words: Hex's own
-            // clean-up takes them out of its transcript, as it does out of the iPhone's.
-            guard let codes = AssemblyAISync.languageCodes(from: languages.codes) else {
-                throw Failure.languageNotRead(languages.codes.first ?? "")
-            }
-            request = AssemblyAISync.request(
-                audio: audio,
-                options: AssemblyAISync.Options(languages: codes, keyterms: hints),
-                apiKey: plan.apiKey
-            )
+        let wait = deadline(audioSeconds: audioSeconds)
+        /// One request and its answer, within the deadline.
+        func answer(to request: URLRequest) async throws -> (status: Int, body: Data) {
+            let (body, response) = try await withDeadline(wait) { try await send(request) }
+            return ((response as? HTTPURLResponse)?.statusCode ?? 0, body)
         }
-        let (body, response) = try await withDeadline(deadline(audioSeconds: audioSeconds)) {
-            try await send(request)
-        }
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         let text: String
         switch plan.vendor {
         case .elevenLabsScribeV3:
-            let written = try ElevenLabsScribe.text(status: status, body: body)
+            let heard = try await answer(to: ElevenLabsScribe.request(
+                audio: audio,
+                options: ElevenLabsScribe.Options(languages: languages.codes, keyterms: hints, dropsFillers: dropsFillers),
+                apiKey: plan.apiKey
+            ))
+            let written = try ElevenLabsScribe.text(status: heard.status, body: heard.body)
             text = BorrowedWordQuotes.removed(from: written, languages: languages.codes)
-        case .assemblyAIUniversal36Pro:
-            text = try AssemblyAISync.text(status: status, body: body)
+        case .assemblyAIUniversal36Pro, .assemblyAISTT37:
+            guard let codes = AssemblyAISync.languageCodes(from: languages.codes) else {
+                throw Failure.languageNotRead(languages.codes.first ?? "")
+            }
+            let keyterms = AssemblyAISync.uncommon(hints, languages: languages.codes)
+            if plan.vendor == .assemblyAISTT37 {
+                let options = AssemblyAIPreRecorded.Options(languages: codes, keyterms: keyterms, dropsFillers: dropsFillers)
+                let file = audio.asFile
+                let key = plan.apiKey
+                // Three requests and the wait between them, all within the one deadline.
+                text = try await withDeadline(wait) {
+                    try await AssemblyAIPreRecorded.transcribe(file, options: options, apiKey: key, pollInterval: pollInterval, send: send)
+                }
+            } else {
+                // The Sync API has no way to be asked to leave out filler words: Hex's own
+                // clean-up takes them out of its transcript, as it does out of the iPhone's.
+                let heard = try await answer(to: AssemblyAISync.request(
+                    audio: audio,
+                    options: AssemblyAISync.Options(languages: codes, keyterms: keyterms),
+                    apiKey: plan.apiKey
+                ))
+                text = try AssemblyAISync.text(status: heard.status, body: heard.body)
+            }
         }
         guard !text.isEmpty else { throw Failure.noWords }
         return Heard(
@@ -174,7 +183,8 @@ nonisolated enum RemoteTranscription {
         switch error {
         case Failure.problem(let problem):
             return problem
-        case ElevenLabsScribe.Failure.refused(let status), AssemblyAISync.Failure.refused(let status):
+        case ElevenLabsScribe.Failure.refused(let status), AssemblyAISync.Failure.refused(let status),
+             AssemblyAIPreRecorded.Failure.refused(let status):
             return status == 401 || status == 403 ? .keyRefused : .refused
         case let error as URLError:
             return error.code == .timedOut ? .timedOut : .unreachable
@@ -219,9 +229,9 @@ nonisolated enum RemoteTranscription {
                 apiKey: plan.apiKey,
                 log: log
             )
-        case .assemblyAIUniversal36Pro:
-            // Its streaming model is billed for as long as a session is open, on top of the
-            // recording's own transcript, so the preview stays the iPhone's.
+        case .assemblyAIUniversal36Pro, .assemblyAISTT37:
+            // The company's streaming models are billed for as long as a session is open,
+            // on top of the recording's own transcript, so the preview stays the iPhone's.
             return nil
         }
     }

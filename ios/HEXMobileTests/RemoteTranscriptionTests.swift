@@ -132,7 +132,7 @@ final class RemoteTranscriptionTests: XCTestCase {
         XCTAssertEqual(picked(), .local(.english))
 
         settings.isEnabled = true
-        let services: [TranscriptionChoice] = [.remote(.elevenLabsScribeV3), .remote(.assemblyAIUniversal36Pro)]
+        let services: [TranscriptionChoice] = [.remote(.elevenLabsScribeV3), .remote(.assemblyAIUniversal36Pro), .remote(.assemblyAISTT37)]
         XCTAssertEqual(options(true), [.local(.english), .local(.multilingual)] + services)
         XCTAssertEqual(options(false), [.local(nil)] + services, "an iPhone without the memory still picks")
 

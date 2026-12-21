@@ -91,7 +91,7 @@ final class AssemblyAISyncTests: XCTestCase {
 
     func testItIsAServiceOfItsOwnWithItsOwnNameAndKey() throws {
         // The first service is the one picked until another is, so a stored pick stays right.
-        XCTAssertEqual(RemoteTranscriptionVendor.allCases, [.elevenLabsScribeV3, .assemblyAIUniversal36Pro])
+        XCTAssertEqual(RemoteTranscriptionVendor.allCases, [.elevenLabsScribeV3, .assemblyAIUniversal36Pro, .assemblyAISTT37])
         XCTAssertEqual(defaults.string(forKey: RemoteTranscriptionSettings.vendorKey), "assemblyai.universal-3-6-pro")
         let vendor = RemoteTranscriptionVendor.assemblyAIUniversal36Pro
         XCTAssertEqual(vendor.displayName, "AssemblyAI Universal-3.6 Pro")
@@ -99,7 +99,7 @@ final class AssemblyAISyncTests: XCTestCase {
         XCTAssertEqual(TranscriptionChoice.remote(vendor).label, "Remote · Universal-3.6 Pro")
         XCTAssertEqual(
             TranscriptionChoice.options(modelsFit: true, remote: settings),
-            [.local(.english), .local(.multilingual), .remote(.elevenLabsScribeV3), .remote(vendor)]
+            [.local(.english), .local(.multilingual), .remote(.elevenLabsScribeV3), .remote(vendor), .remote(.assemblyAISTT37)]
         )
         XCTAssertEqual(TranscriptionChoice.current(modelsFit: true, localModel: .english, remote: settings), .remote(vendor))
         let plan = RemoteTranscriptionPlan(vendor: vendor, apiKey: "key-1")

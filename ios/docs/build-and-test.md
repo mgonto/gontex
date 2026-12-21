@@ -50,13 +50,15 @@ TEST_RUNNER_ELEVENLABS_API_KEY="$ELEVENLABS_API_KEY" xcodebuild test \
   -only-testing:HEXMobileTests/RemoteTranscriptionTests
 ```
 
-AssemblyAI's are the same with `ASSEMBLYAI_API_KEY` (`AssemblyAISyncTests.testTheRealService…`:
+AssemblyAI's are the same with `ASSEMBLYAI_API_KEY`, for each of its two models
+(`AssemblyAISyncTests.testTheRealService…` and `AssemblyAIPreRecordedTests.testTheRealService…`:
 the recording as an upload, and a key the service doesn't know):
 
 ```sh
 TEST_RUNNER_ASSEMBLYAI_API_KEY="$ASSEMBLYAI_API_KEY" xcodebuild test \
   -project HEXMobile.xcodeproj -scheme HEXMobile -destination "id=<SIM_UDID>" \
-  -only-testing:HEXMobileTests/AssemblyAISyncTests
+  -only-testing:HEXMobileTests/AssemblyAISyncTests \
+  -only-testing:HEXMobileTests/AssemblyAIPreRecordedTests
 ```
 
 The `.env` never reaches an iPhone: there the key is pasted into Labs › Remote

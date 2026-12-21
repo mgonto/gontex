@@ -64,6 +64,26 @@ nonisolated enum AssemblyAISync {
         return terms
     }
 
+    /// How usual a word has to be to be left out of the hints, as `LanguageWords.cost` (-ln
+    /// of its share of a language's text): about two in a million words, or more. By the
+    /// keyboard's lists that leaves out "meeting", "deploy", "github" and "dale", and keeps
+    /// "quinoa", "laburo" and every word the lists don't have.
+    static let commonWordCost = 13.0
+
+    /// The hints without the ordinary ones among them: a hint all in lower case whose every
+    /// word one of the dictation's languages uses often. The service asks for the names and
+    /// terms it might mishear, and says that common words among its keyterms make it
+    /// correct what was right and write words nobody said. For both of the company's models.
+    static func uncommon(_ hints: [String], languages: [String], words: LanguageWords = .bundled) -> [String] {
+        hints.filter { hint in
+            let parts = hint.split(whereSeparator: \.isWhitespace)
+            guard !parts.isEmpty, hint == hint.lowercased() else { return true }
+            return !parts.allSatisfy { part in
+                languages.contains { (words.cost(String(part), $0) ?? .infinity) < commonWordCost }
+            }
+        }
+    }
+
     /// The request's `config` part. A field left nil isn't sent.
     private struct Config: Encodable {
         var sample_rate: Int?
