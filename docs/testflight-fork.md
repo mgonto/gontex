@@ -131,19 +131,22 @@ signing included.
 1. The pages the app links to are live: `https://gon.to/gontex/privacy` and
    `https://gon.to/contact`. A reviewer opens both.
 2. Build as [on a Mac](#on-a-mac-by-hand) with `store-brand.py --store`, and
-   `MARKETING_VERSION=1.0` in the archive command (the version in `brand.json`). TestFlight
-   lists it as 1.0 beside the 9.0.0 builds. On Xcode Cloud the same build is the tag
-   `ios-beta-appstore-1.0`; in the GitHub workflow, the `IOS_MARKETING_VERSION` variable.
+   `MARKETING_VERSION` in the archive command set to the version in `brand.json` (1.1 now).
+   TestFlight lists it under that version beside the 9.0.0 builds. On Xcode Cloud the same
+   build is the tag `ios-beta-appstore-<version>`; in the GitHub workflow, the
+   `IOS_MARKETING_VERSION` variable.
 3. In App Store Connect, the app's page takes its text from
    [`ios/store/listing.md`](../ios/store/listing.md)
    (`python3 ios/scripts/store-listing.py` checks every field against Apple's limits, and
    `store-listing.py description` prints one to paste) and its screenshots from
    `ios/store/screenshots/`. App Privacy, the age rating and the price are answered there
    by hand, as `listing.md` says.
-4. Pick the 1.0 build, add the notes for App Review, and submit.
+4. Pick that build, add the notes for App Review, and submit.
 
-A later version: raise `version` in `brand.json`, give `WhatsNew.releases` its list in
-`store-brand.py`, and write What's New in `listing.md`.
+A later version: raise `version` in `brand.json` and write What's New in `listing.md`, as
+1.1 did. App Store Connect only takes a new version once the one before it is out
+("Ready for Distribution"). To show the app's own What's new sheet as well, give
+`WhatsNew.releases` its list in `store-brand.py`, with a picture per item; 1.1 left it empty.
 
 ## Apple account
 
@@ -443,8 +446,8 @@ under three minutes each on an 18-core Mac.
 
    Outside Xcode Cloud the post-clone script rewrites nothing: it generates the project and
    resolves the checked-in package pins. For the build that goes to the App Store, run
-   `store-brand.py --store` and archive with `MARKETING_VERSION=1.0`
-   ([The App Store](#the-app-store)).
+   `store-brand.py --store` and archive with `MARKETING_VERSION` set to the version in
+   `brand.json` ([The App Store](#the-app-store)).
 
 2. Pick a build number above every build TestFlight lists for the app (TestFlight ›
    **iOS**). Nothing on the Mac reads it from App Store Connect. The GitHub workflow raises
