@@ -15,7 +15,8 @@ import re
 import sys
 
 LISTING = pathlib.Path(__file__).resolve().parent.parent / "store/listing.md"
-LIMITS = {"name": 30, "subtitle": 30, "promo": 170, "keywords": 100, "description": 4000, "review": 4000}
+LIMITS = {"name": 30, "subtitle": 30, "promo": 170, "keywords": 100, "description": 4000, "whatsnew": 4000,
+          "review": 4000}
 
 
 def fields() -> dict:

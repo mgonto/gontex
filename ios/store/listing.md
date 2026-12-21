@@ -51,9 +51,9 @@ Turn on Swipe in all languages in Labs and every language you swipe in is read a
 
 DICTATE IN THEM TOO
 
-Dictation runs on your iPhone. The Multilingual speech model understands 25 European languages, even when you mix them in one sentence. Two-language dictation listens to the same recording in your two languages, and Keyboard words in dictation gives dictation the names and slang your keyboard already learned from you.
+Dictation runs on your iPhone. The Multilingual speech model understands 25 European languages, even when you mix them in one sentence, and Gontex downloads it by itself the first time you open the app on Wi-Fi. Two-language dictation listens to the same recording in your two languages, and Keyboard words in dictation gives dictation the names and slang your keyboard already learned from you.
 
-If you would rather use a speech service in the cloud, Remote transcription sends your dictation to ElevenLabs with your own API key. It is off until you turn it on and save a key, and without it your voice stays on your iPhone.
+If you would rather use a speech service in the cloud, Remote transcription sends your dictation to ElevenLabs or AssemblyAI with your own API key. It is off until you turn it on and save a key, and without it your voice stays on your iPhone.
 
 SPANISH THE WAY WE WRITE IT IN ARGENTINA AND URUGUAY
 
@@ -88,7 +88,7 @@ iPhone with iOS 18 or later. The Multilingual speech model needs an iPhone with 
 
 ## Spanish (Mexico)
 
-Entered for 1.0. App Store Connect's Spanish (Mexico) localization is the one the App Store
+Entered since 1.0. App Store Connect's Spanish (Mexico) localization is the one the App Store
 shows across Latin America, and its keywords are also searched in the United States store, so
 it doubles the keywords. Written with vos, like the app's Spanish.
 
@@ -121,9 +121,9 @@ Activá Swipe in all languages en Labs y se leen a la vez todos los idiomas en l
 
 DICTÁ EN ELLOS TAMBIÉN
 
-El dictado corre en tu iPhone. El modelo de voz Multilingual entiende 25 idiomas europeos, incluso mezclados en una misma oración. Two-language dictation escucha la misma grabación en tus dos idiomas, y Keyboard words in dictation le pasa al dictado los nombres y las palabras que el teclado ya aprendió de vos.
+El dictado corre en tu iPhone. El modelo de voz Multilingual entiende 25 idiomas europeos, incluso mezclados en una misma oración, y Gontex lo descarga solo la primera vez que abrís la app con Wi-Fi. Two-language dictation escucha la misma grabación en tus dos idiomas, y Keyboard words in dictation le pasa al dictado los nombres y las palabras que el teclado ya aprendió de vos.
 
-Si preferís un servicio de voz en la nube, Remote transcription manda tu dictado a ElevenLabs con tu propia clave de API. Está apagado hasta que lo activás y guardás una clave, y sin eso tu voz se queda en tu iPhone.
+Si preferís un servicio de voz en la nube, Remote transcription manda tu dictado a ElevenLabs o AssemblyAI con tu propia clave de API. Está apagado hasta que lo activás y guardás una clave, y sin eso tu voz se queda en tu iPhone.
 
 EL ESPAÑOL COMO LO ESCRIBIMOS EN ARGENTINA Y URUGUAY
 
@@ -161,8 +161,24 @@ shows it.
 
 ## What's new
 
-The first version has no What's New field. For 1.0.1 and later, write what changed for the
-person typing, in one or two sentences.
+The first version has no What's New field. From 1.1 on it says what changed for the person
+typing, a sentence or two per change, in both localizations. The app's own What's new sheet
+stays empty in the store build: its lists are Hex's, and one for Gontex needs a picture per
+item (`WhatsNew.releases` in `store-brand.py`).
+
+### 1.1
+
+```text whatsnew
+The Multilingual speech model is now the one Gontex uses unless you pick English: it downloads the first time you open the app on Wi-Fi, and Home tells you when it is ready.
+
+Remote transcription can now use AssemblyAI as well as ElevenLabs, and its API key is entered in Settings › Dictation.
+```
+
+```text whatsnew.es
+El modelo de voz Multilingual ahora es el que usa Gontex salvo que elijas English: se descarga la primera vez que abrís la app con Wi-Fi, y Home te avisa cuando está listo.
+
+Remote transcription ahora puede usar AssemblyAI además de ElevenLabs, y su clave de API se carga en Settings › Dictation.
+```
 
 ## URLs
 
@@ -184,7 +200,7 @@ Both gon.to pages have to be live before the app is sent to App Review: a review
 | Availability | Every country and region except China mainland ([why](#before-sending-it-to-review)) |
 | Age rating | 4+: every question "None" or "No" (no web access, no user content, no messaging, no ads) |
 | Copyright | `2026 Martin Gontovnikas` |
-| Version | 1.0 |
+| Version | 1.1 (`version` in `brand.json`) |
 | Devices | iPhone |
 | Primary language | English (U.S.) |
 | Content rights | Contains third-party content, with the rights to it: Hex's code (MIT) and the speech models and word lists, all under open licenses |
@@ -200,8 +216,8 @@ collects an email address it never asks for.
 **Data Not Collected** is what matches the build, and what `PrivacyInfo.xcprivacy` declares
 after `store-brand.py`. Apple counts data as collected when it leaves the device for the
 developer or for a partner whose code is in the app. Nothing goes to the developer. Remote
-transcription sends audio from the iPhone to ElevenLabs under the person's own account and
-key, with no ElevenLabs code in the app.
+transcription sends audio from the iPhone to ElevenLabs or AssemblyAI, whichever the person
+picked, under the person's own account and key, with neither service's code in the app.
 
 The cautious alternative, if a reviewer disagrees about Remote transcription: declare
 **Audio Data**, used for App Functionality, not linked to the person, not used for tracking,
@@ -250,7 +266,7 @@ What Gontex adds to Hex, each a switch in Settings › Labs:
 - Spanish with vos: a Spanish typing model with the verb forms and words of Argentina and Uruguay.
 - Learn folded and unfolded separately, and Swipe with touch learning: touch learning for foldable iPhones.
 - Keyboard words in dictation, No opening ¿ and ¡, Pull down to undo autocorrect, Swipe space to delete a word.
-- Remote transcription: optional dictation through ElevenLabs with the person's own API key.
+- Remote transcription: optional dictation through ElevenLabs or AssemblyAI with the person's own API key.
 
 To try it: open Gontex and follow the setup, which adds Gontex Keyboard in Settings › General › Keyboard › Keyboards. Then pick English and Español in Gontex › Settings › Keyboard › Languages and turn on Swipe in all languages in Labs.
 
@@ -258,13 +274,17 @@ Full Access: the keyboard types without it. It is asked for so the keyboard can 
 
 Background audio: a dictation the Gontex app is recording (started in the app, from the Action Button, or handed over by the keyboard) keeps recording when the app is not in front or the iPhone locks, so what was said is not lost. The audio is deleted once it is transcribed.
 
-Remote transcription needs an ElevenLabs API key and is off by default. Everything else can be reviewed without it. No account or sign-in exists anywhere in the app.
+Remote transcription needs an ElevenLabs or AssemblyAI API key, entered in Settings › Dictation, and is off by default. Everything else can be reviewed without it.
+
+New in 1.1: the Multilingual speech model is the one dictation uses on iPhones with 6 GB of memory, unless English is picked in Settings › Dictation › Model, and it downloads when the app is first opened on Wi-Fi. AssemblyAI is a second service for Remote transcription. No account or sign-in exists anywhere in the app.
 ```
 
 ## Before sending it to review
 
-1. `https://gon.to/gontex/privacy` and `https://gon.to/contact` both answer.
-2. The build was made with `store-brand.py --store` (version 1.0, Gontex's icon and mark).
+1. `https://gon.to/gontex/privacy` and `https://gon.to/contact` both answer, and the policy
+   names every service Remote transcription can send audio to.
+2. The build was made with `store-brand.py --store` (the version in `brand.json`, Gontex's
+   icon and mark).
 3. App Privacy is answered as above, and the age rating questionnaire is filled in.
 4. The screenshots are uploaded for the 6.3-inch iPhone (the required slot) and the 6.9-inch
    one.
