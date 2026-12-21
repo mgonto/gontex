@@ -41,16 +41,6 @@
         }
       }
     },
-    "Save a key from %@ in Labs › Remote transcription. Until then, your voice stays on this iPhone." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“实验室 › 远程转写”中保存 %@ 的密钥。在此之前，你的声音只留在这台 iPhone 上。"
-          }
-        }
-      }
-    },
     "If %@ can't be reached, Hex dictates on this iPhone." : {
       "localizations" : {
         "zh-Hans" : {
@@ -67,16 +57,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法连接 %1$@ 时，Hex 会使用%2$@。"
-          }
-        }
-      }
-    },
-    "Key saved. Settings › Dictation › Model is on Local, so your voice stays on this iPhone." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "密钥已保存。“设置 › 听写 › 模型”选的是本地，所以你的声音只留在这台 iPhone 上。"
           }
         }
       }
@@ -4541,32 +4521,12 @@
         }
       }
     },
-    "Sends what you dictate to a speech service you pick, with your own key. Choose it or this iPhone in Settings › Dictation › Model. Off, your voice stays on this iPhone." : {
+    "Adds speech services to Settings › Dictation › Model, where you pick one and save your own key. Off, your voice stays on this iPhone." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "把你听写的内容发送到你选择的语音服务，使用你自己的密钥。在“设置 › 听写 › 模型”中选择它或这台 iPhone。关闭时，你的声音只留在这台 iPhone 上。"
-          }
-        }
-      }
-    },
-    "Service" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "服务"
-          }
-        }
-      }
-    },
-    "The service is told to expect your dictation language and your other keyboards' languages, and gets the same word hints as the model on this iPhone. Without a connection, Hex dictates on this iPhone." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "服务会被告知你的听写语言和其他键盘的语言，并收到与这台 iPhone 上的模型相同的词语提示。没有网络连接时，Hex 会在这台 iPhone 上听写。"
+            "value" : "在“设置 › 听写 › 模型”中添加语音服务，你可以在那里选择一个并保存自己的密钥。关闭时，你的声音只留在这台 iPhone 上。"
           }
         }
       }

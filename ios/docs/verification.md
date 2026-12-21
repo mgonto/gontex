@@ -96,7 +96,7 @@ What the simulator proves and what only a physical iPhone can.
   into settled and tentative words, the quotation marks taken off words of another
   language and kept round a word of the sentence's own, speech and titles (the Spanish and
   English sentences there are ones the service wrote, and the words are looked up in the
-  keyboard's own lists), what happens with no lists, and Labs' line. With a key passed
+  keyboard's own lists), what happens with no lists, and the Model row's line. With a key passed
   ([`build-and-test.md`](build-and-test.md)) two more send the bundled two-second
   recording to the real service, as an upload and through the streaming model.
   Measured against the service on 2026-12-13 with recordings of a Mac's own voices
@@ -177,6 +177,15 @@ What the simulator proves and what only a physical iPhone can.
   it; its examples ask every 3 s, Hex asks every 0.3 s), as is whether STT-3.7 writes
   dictation better than Universal-3.6 Pro, which the service doesn't compare, and how
   much the trimmed hints change what either model writes.
+
+  **Where the key is entered** (from build 803: Labs has only the switch, and the key is
+  under Settings › Dictation › Model). On the iPhone Duo simulator (iOS 27.3) on
+  2026-12-21: Labs › Remote transcription showed the switch alone, off and on; in
+  Settings › Dictation with Remote · STT-3.7 picked the Model row showed the API key
+  field, "Until you save a key from AssemblyAI, your voice stays on this iPhone." and Save
+  key, with the field staying above the keyboard while typed in; a made-up key saved
+  turned that into "Key saved. Your dictations go to AssemblyAI." and Remove key, and
+  Remove key brought the field back. No dictation was made with it.
 
   **Requires a physical iPhone:** a person's speech in either language and in both at
   once, the key saved in the app and read by the keyboard (the Keychain test saves and

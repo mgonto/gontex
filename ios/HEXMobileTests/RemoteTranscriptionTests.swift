@@ -185,18 +185,25 @@ final class RemoteTranscriptionTests: XCTestCase {
         XCTAssertEqual(settings.active, plan)
     }
 
+    /// The key is saved in the Model row itself, so its line never sends anyone to Labs.
     func testTheModelRowSaysWhereDictationsGoAndWhatStepsIn() {
-        let noKey = TranscriptionChoice.remoteLine(hasKey: false, problem: nil, company: "ElevenLabs")
-        XCTAssertTrue(noKey.contains("Labs › Remote transcription"), "where the key is saved")
-        XCTAssertTrue(noKey.contains("stays on this iPhone"))
-        let line = RemoteTranscriptionSettingsSection.line
+        let line = { (hasKey: Bool, saveFailed: Bool, problem: RemoteTranscriptionProblem?) in
+            TranscriptionChoice.remoteLine(hasKey: hasKey, saveFailed: saveFailed, problem: problem, company: "ElevenLabs")
+        }
+        let none = line(false, false, nil)
+        let saved = line(true, false, nil)
+        let refused = line(true, false, .keyRefused)
+        let unreachable = line(true, false, .unreachable)
+        let unsaved = line(false, true, nil)
+        XCTAssertEqual(Set([none, saved, refused, unreachable, unsaved]).count, 5)
+        XCTAssertTrue([none, saved, refused, unreachable].allSatisfy { $0.contains("ElevenLabs") })
+        XCTAssertTrue([none, unsaved].allSatisfy { $0.contains("stays on this iPhone") })
+        XCTAssertFalse([none, saved, refused, unreachable, unsaved].contains { $0.contains("Labs ›") })
+        XCTAssertEqual(line(true, false, .timedOut), unreachable)
+        XCTAssertEqual(line(true, true, nil), unsaved, "a key that couldn't be saved is said first")
         XCTAssertEqual(
-            TranscriptionChoice.remoteLine(hasKey: true, problem: nil, company: "ElevenLabs"),
-            line(true, false, nil, "ElevenLabs", true)
-        )
-        XCTAssertEqual(
-            TranscriptionChoice.remoteLine(hasKey: true, problem: .keyRefused, company: "ElevenLabs"),
-            line(true, false, .keyRefused, "ElevenLabs", true)
+            TranscriptionChoice.remoteLine(hasKey: true, problem: nil, company: "ElevenLabs"), saved,
+            "nothing failed unless said"
         )
 
         XCTAssertEqual(
@@ -663,25 +670,6 @@ final class RemoteTranscriptionTests: XCTestCase {
         XCTAssertEqual(keychain.key(for: .elevenLabsScribeV3), "key-2")
         try keychain.setKey(nil, for: .elevenLabsScribeV3)
         XCTAssertNil(keychain.key(for: .elevenLabsScribeV3))
-    }
-
-    // MARK: - Labs
-
-    func testLabsSaysWhereDictationsGo() {
-        let line = RemoteTranscriptionSettingsSection.line
-        let none = line(false, false, nil, "ElevenLabs", true)
-        let saved = line(true, false, nil, "ElevenLabs", true)
-        let refused = line(true, false, .keyRefused, "ElevenLabs", true)
-        let unreachable = line(true, false, .unreachable, "ElevenLabs", true)
-        let unsaved = line(false, true, nil, "ElevenLabs", true)
-        // Settings › Dictation › Model on a model on the iPhone: the key is saved and unused.
-        let local = line(true, false, .keyRefused, "ElevenLabs", false)
-        XCTAssertEqual(Set([none, saved, refused, unreachable, unsaved, local]).count, 6)
-        XCTAssertTrue([none, saved, refused, unreachable].allSatisfy { $0.contains("ElevenLabs") })
-        XCTAssertEqual(line(true, false, .timedOut, "ElevenLabs", true), unreachable)
-        XCTAssertTrue(local.contains("Settings › Dictation › Model"))
-        XCTAssertTrue(local.contains("stays on this iPhone"))
-        XCTAssertEqual(line(false, false, nil, "ElevenLabs", false), none, "no key: nothing to say about the menu")
     }
 
     // MARK: - The real service (opt-in)
