@@ -16,8 +16,9 @@ nonisolated enum RemoteTranscriptionProblem: String, Sendable {
 /// Labs › Remote transcription's one way out of the iPhone, for the app's dictation and the
 /// keyboard's own: a finished recording goes to the picked service and its transcript comes
 /// back (`attempt`), and the words shown while the keyboard records come from the same
-/// service's streaming model (`liveSource`). Every failure is the caller's cue to transcribe
-/// on the iPhone as it does without the switch, so a dictation is never lost to the network.
+/// service's streaming model where it has one here (`liveSource`). Every failure is the
+/// caller's cue to transcribe on the iPhone as it does without the switch, so a dictation is
+/// never lost to the network.
 nonisolated enum RemoteTranscription {
     typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
 
@@ -33,6 +34,9 @@ nonisolated enum RemoteTranscription {
         case problem(RemoteTranscriptionProblem)
         /// The service answered and heard no words.
         case noWords
+        /// The service's model doesn't read the dictation's language (ISO 639), so it was
+        /// never asked.
+        case languageNotRead(String)
     }
 
     /// No cache, no cookies, nothing on disk; a request that can't connect fails at once
@@ -55,10 +59,11 @@ nonisolated enum RemoteTranscription {
     }
 
     /// The recording at `url` transcribed by the active service, or nil when the switch is
-    /// off, no key is saved, or the service failed (noted for Labs, `log`ged without any
-    /// dictated words): then the caller transcribes on the iPhone. Throws only when the
-    /// dictation itself was cancelled. `dropsFillers` asks the service to leave out filler
-    /// words and false starts, which callers set from Clean up what I say
+    /// off, no key is saved, the service doesn't read the dictation's language, or the
+    /// service failed (noted for Labs, `log`ged without any dictated words): then the caller
+    /// transcribes on the iPhone. Throws only when the dictation itself was cancelled.
+    /// `dropsFillers` asks a service that can to leave out filler words and false starts,
+    /// which callers set from Clean up what I say
     /// (`DictationPipeline.Preferences.remoteDropsFillers`); Hex's own clean-up still runs on
     /// the transcript as it does on the iPhone's.
     static func attempt(
@@ -96,6 +101,10 @@ nonisolated enum RemoteTranscription {
             settings.note(nil)
             log("remote: \(plan.vendor.rawValue) heard no words")
             return nil
+        } catch Failure.languageNotRead(let code) {
+            // Nothing was sent and nothing went wrong: Labs keeps what it said.
+            log("remote: \(plan.vendor.rawValue) doesn't read \(code), transcribing on this iPhone")
+            return nil
         } catch {
             let problem = Self.problem(for: error)
             settings.note(problem)
@@ -120,19 +129,38 @@ nonisolated enum RemoteTranscription {
             throw Failure.problem(.unreadableRecording)
         }
         let send = transport ?? { try await session.data(for: $0) }
-        let text: String
+        let audio = RecordedAudio(file, name: url.lastPathComponent)
+        let request: URLRequest
         switch plan.vendor {
         case .elevenLabsScribeV3:
-            let request = ElevenLabsScribe.request(
-                audio: ElevenLabsScribe.audio(from: file, name: url.lastPathComponent),
+            request = ElevenLabsScribe.request(
+                audio: audio,
                 options: ElevenLabsScribe.Options(languages: languages.codes, keyterms: hints, dropsFillers: dropsFillers),
                 apiKey: plan.apiKey
             )
-            let (body, response) = try await withDeadline(deadline(audioSeconds: audioSeconds)) {
-                try await send(request)
+        case .assemblyAIUniversal36Pro:
+            // The service has no way to be asked to leave out filler words: Hex's own
+            // clean-up takes them out of its transcript, as it does out of the iPhone's.
+            guard let codes = AssemblyAISync.languageCodes(from: languages.codes) else {
+                throw Failure.languageNotRead(languages.codes.first ?? "")
             }
-            let written = try ElevenLabsScribe.text(status: (response as? HTTPURLResponse)?.statusCode ?? 0, body: body)
+            request = AssemblyAISync.request(
+                audio: audio,
+                options: AssemblyAISync.Options(languages: codes, keyterms: hints),
+                apiKey: plan.apiKey
+            )
+        }
+        let (body, response) = try await withDeadline(deadline(audioSeconds: audioSeconds)) {
+            try await send(request)
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        let text: String
+        switch plan.vendor {
+        case .elevenLabsScribeV3:
+            let written = try ElevenLabsScribe.text(status: status, body: body)
             text = BorrowedWordQuotes.removed(from: written, languages: languages.codes)
+        case .assemblyAIUniversal36Pro:
+            text = try AssemblyAISync.text(status: status, body: body)
         }
         guard !text.isEmpty else { throw Failure.noWords }
         return Heard(
@@ -146,7 +174,7 @@ nonisolated enum RemoteTranscription {
         switch error {
         case Failure.problem(let problem):
             return problem
-        case ElevenLabsScribe.Failure.refused(let status):
+        case ElevenLabsScribe.Failure.refused(let status), AssemblyAISync.Failure.refused(let status):
             return status == 401 || status == 403 ? .keyRefused : .refused
         case let error as URLError:
             return error.code == .timedOut ? .timedOut : .unreachable
@@ -173,8 +201,8 @@ nonisolated enum RemoteTranscription {
     }
 
     /// The words while the keyboard records, from the active service's streaming model, or
-    /// nil when the switch is off or no key is saved: then the keyboard's own live words run
-    /// as they do without it.
+    /// nil when the switch is off, no key is saved, or the service has no streaming half
+    /// here: then the keyboard's own live words run as they do without it.
     @MainActor
     static func liveSource(
         sampleRate: Double,
@@ -191,6 +219,10 @@ nonisolated enum RemoteTranscription {
                 apiKey: plan.apiKey,
                 log: log
             )
+        case .assemblyAIUniversal36Pro:
+            // Its streaming model is billed for as long as a session is open, on top of the
+            // recording's own transcript, so the preview stays the iPhone's.
+            return nil
         }
     }
 }

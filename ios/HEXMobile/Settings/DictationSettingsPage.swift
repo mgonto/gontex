@@ -315,6 +315,8 @@ struct DictationSettingsPage: View {
                         choice.select()
                         withAnimation(HexMotion.settleAnimation(reduceMotion: reduceMotion)) {
                             speechModel = SpeechModelChoice.current
+                            // Each service has a key of its own.
+                            remoteHasKey = RemoteTranscriptionSettings().hasKey
                             revision += 1
                         }
                     }

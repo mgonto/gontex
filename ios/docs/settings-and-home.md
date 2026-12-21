@@ -51,7 +51,8 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   and last Speech model in keyboard, then **Model**, a menu (`TranscriptionChoice`):
   **Local · English** (the default) or **Local · Multilingual** (`SpeechModelChoice`, from
   Experiments until 2026-11-24, on iPhones with 6 GB or more) and, while Labs › Remote
-  transcription is on, its services (**Remote · Scribe v3**, picked when that
+  transcription is on, its services (**Remote · Scribe v3** and **Remote · Universal-3.6
+  Pro**; the one picked in Labs is picked here when that
   switch is turned on; on an iPhone under 6 GB the menu then shows as **Local** and the
   services), with what the picked one means and its status below, Keep mic warm and
   Microphone.
@@ -72,7 +73,7 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   history while either is on, which asks first; and a field to try the keyboard in.
 - **Privacy:** "Everything stays on this iPhone" (while Labs › Remote transcription is on
   with a key: "What you dictate goes to ElevenLabs while Remote transcription is on.
-  Everything else stays on this iPhone"), Learn how I type (what it
+  Everything else stays on this iPhone", naming the service picked), Learn how I type (what it
   learned below the switch), and under **Advanced**, Record typing logs (off
   by default) with its Typing logs viewer while it's on; last, under **Feedback**, what
   Send feedback sends and when (only in a build with a report key).
@@ -126,7 +127,8 @@ dictation and no keyboard limit, so nothing downloads),
 Dictation › Model with that model picked and its download in that state; waiting wants
 `--simulate-cellular`, which makes Hex read the connection as off Wi-Fi),
 `settings-dictation-model-remote-ready` (Labs › Remote transcription on and its service
-picked in the Model menu, English's model behind it) and
+picked in the Model menu, English's model behind it;
+`settings-dictation-model-remote-assemblyai-ready` with AssemblyAI's picked) and
 `settings-dictation-model-remote-<english|multilingual>-<state>` (the switch on and that
 local model picked; every other settings scene writes the switch off, and none saves a key,
 so no scene sends anything). Each settings scene writes

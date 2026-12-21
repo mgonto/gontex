@@ -728,8 +728,8 @@ what transcribes (`TranscriptionChoice`, `TranscriptionModelRow`): the models on
 iPhone, **Local · English** and **Local · Multilingual** (`SpeechModelChoice`,
 [above](#multilingual-model-settings--dictation--model-multilingual-ios-18)), and, only
 while this switch is on, each service as **Remote ·** and its model's name
-(`RemoteTranscriptionVendor.modelName`), today **Remote · Scribe v3**; the line under the
-menu names the company. Turning the switch on moves the menu to the service, every time it
+(`RemoteTranscriptionVendor.modelName`), today **Remote · Scribe v3** and **Remote ·
+Universal-3.6 Pro**; the line under the menu names the company. Turning the switch on moves the menu to the service, every time it
 is turned on (`RemoteTranscriptionSettings.isPicked`, `experiments.remoteTranscription.picked`,
 written true by the switch). Picking a local model there writes it false: the switch, the
 service and its key stay as they are, nothing is sent, and picking the service again sends
@@ -740,16 +740,21 @@ loaded, and transcribes whenever the service can't. Under the menu with a servic
 one line says where dictations go (without a key, "Save a key from ElevenLabs in Labs ›
 Remote transcription. Until then, your voice stays on this iPhone."; with one, the line
 Labs shows) and one what steps in ("If ElevenLabs can't be reached, Hex uses Local ·
-English."). On an iPhone without the memory for the models (under 6 GB), where the row
+English."), each naming the company of the service picked. A key is one service's, so
+the menu asks again whether there is one when another service is picked. On an iPhone without the memory for the models (under 6 GB), where the row
 doesn't show otherwise, it shows while the switch is on, as **Local** and the services.
 
-**Service.** A menu of `RemoteTranscriptionVendor`, today one: ElevenLabs Scribe v3
-(`experiments.remoteTranscription.vendor`; a value Hex no longer knows reads as the first).
-Another service is a case there, a client beside `ElevenLabsScribe`, and a branch in
+**Service.** A menu of `RemoteTranscriptionVendor`, today two: ElevenLabs Scribe v3 and
+AssemblyAI Universal-3.6 Pro (`experiments.remoteTranscription.vendor`; a value Hex no
+longer knows reads as the first, ElevenLabs). Another service is a case there, a client
+beside `ElevenLabsScribe` and `AssemblyAISync`, and a branch in
 `RemoteTranscription.transcribe` and `liveSource`; Settings › Dictation › Model lists it
-by itself.
+by itself. What the services share when a recording goes up (`RecordedAudio`, the
+multipart body, the WAV reader) is in `RecordingUpload.swift`. Picking another service
+forgets the last dictation's problem, which was the other one's.
 
-**Key.** Your own API key for the service, pasted once into the field under the menu. It is
+**Key.** Your own API key for the service, pasted once into the field under the menu, one
+key a service (the Keychain item's account is the service's name). It is
 kept in the Keychain (`RemoteTranscriptionKeychain`, in the App Group's access group so the
 keyboard reads the key the app saved; this iPhone only, never iCloud Keychain or a restore
 onto another device), never in the App Group's defaults, and never shown again: the field
@@ -773,8 +778,8 @@ The model on the iPhone picked in Settings › Dictation is untouched and stays 
 before, so turning the switch off, picking Local in the Model menu, or losing the
 connection, costs nothing.
 
-**What is sent.** A finished recording goes up once to `POST /v1/speech-to-text` with
-`model_id=scribe_v3` (`ElevenLabsScribe.request`):
+**What is sent, to ElevenLabs.** A finished recording goes up once to
+`POST /v1/speech-to-text` with `model_id=scribe_v3` (`ElevenLabsScribe.request`):
 
 - The audio, as raw 16 kHz mono 16-bit samples (`file_format=pcm_s16le_16`) when the
   recording is exactly that, which both of Hex's captures are; `WAVFile.pcm16kMono` finds
@@ -802,6 +807,34 @@ anything about the iPhone. The service's rewriting pass (`transcript_edit`, an i
 it applies to the transcript) is not used. Clean up what I say, Hex's styles, spoken
 punctuation, replacements and the rest of `DictationPipeline` run on the transcript as
 they do on the iPhone's.
+
+**What is sent, to AssemblyAI.** A finished recording goes up once to AssemblyAI's Sync
+API, `POST https://sync.assemblyai.com/v1/transcribe` with the header
+`X-AAI-Model: universal-3-6-pro` (`AssemblyAISync.request`). It is the service's plain
+speech-to-text for short recordings ($0.30 an hour of audio on 2026-12-20), not its
+Dictation API ($0.62 an hour), which adds a rewriting pass Hex has no use for: Hex's own
+clean-up runs on the transcript. The body is two parts, `config` first:
+
+- `config`, as JSON: `sample_rate` 16000 and `channels` 1 when the audio is raw samples;
+  `language_codes`, the same languages ElevenLabs gets and in the same order, held to the
+  ones the model reads (`AssemblyAISync.languages`; Norwegian Bokmål goes as `no`);
+  `keyterms_prompt`, the same recognition hints, at most 100 and 8,000 bytes in all, which
+  are the service's limits (`AssemblyAISync.keyterms`).
+- `audio`: the same raw 16 kHz mono 16-bit samples (`audio/pcm`) when the recording is
+  exactly that, otherwise the file it is, typed by its extension.
+
+Nothing else here either. Three things differ from ElevenLabs:
+
+- **A language the model doesn't read.** The service refuses a code it doesn't know, so a
+  keyboard language outside its list is left out of `language_codes`. When the dictation's
+  own language is the one it doesn't read, nothing is sent and the iPhone transcribes
+  (`Failure.languageNotRead`): that is the dictation's language, not a problem with the
+  service, so Labs shows no reason for it.
+- **Filler words.** The service has no parameter for them, so Clean up what I say takes
+  them out as it does after the iPhone's models, whatever
+  `DictationPipeline.Preferences.remoteDropsFillers` says.
+- **Quotation marks.** `BorrowedWordQuotes` (below) is Scribe's and is not applied to
+  AssemblyAI's transcript.
 
 **The transcript's language.** The service's answer repeats the `language_code` it was
 sent, whatever was spoken, so Hex reads the language from the words
@@ -836,7 +869,12 @@ keyboard ships no model for there is nothing to look up, and every such short lo
 pair loses its marks. A word that went up as a keyterm came back without marks in the
 first place.
 
-**Live words.** While the keyboard records with Live words on, the words come from the
+**Live words.** Only ElevenLabs writes them. AssemblyAI's streaming model bills the time a
+session stays open at the price of the upload, so words from it while recording would
+double what a dictation costs: `RemoteTranscription.liveSource` returns nil for it and the
+keyboard shows Parakeet's or Apple's words as it does with a local model, with the
+finished recording still going to the service. With ElevenLabs picked, while the keyboard
+records with Live words on, the words come from the
 service's streaming model instead of Apple's recogniser or Parakeet
 (`ElevenLabsLiveTranscriber`: a WebSocket to `/v1/speech-to-text/realtime` with
 `model_id=scribe_v3_live`, the same languages, and `commit_strategy=vad`). The capture's
@@ -849,8 +887,8 @@ text that stays always comes from the finished recording. If the session can't s
 the service ends it, the dictation goes on without live words.
 
 **When the service can't.** `RemoteTranscription.attempt` returns nil and the iPhone
-transcribes the same recording: no connection, a refused key, an error or an unreadable
-answer, an empty transcript (the iPhone's engine then says nothing was said in its own
+transcribes the same recording: no connection, a refused key (401 or 403 from either
+service), an error or an unreadable answer, an empty transcript (the iPhone's engine then says nothing was said in its own
 way), or no answer within `10 + seconds / 4` seconds of a recording `seconds` long. A
 dictation is never lost to the network, and one that is cancelled sends nothing more. The
 request uses a session with no cache and no cookies (`RemoteTranscription.session`).

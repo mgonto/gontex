@@ -1,17 +1,22 @@
 import Foundation
 
 /// A speech service outside the iPhone that Labs › Remote transcription can send a dictation's
-/// audio to. One for now; a new one is a case here, its client, and its line in
-/// `RemoteTranscription.transcribe` and `RemoteTranscription.liveSource`.
+/// audio to, each with a key of its own. A new one is a case here, its client, and its line
+/// in `RemoteTranscription.transcribe` and `RemoteTranscription.liveSource`. The first is the
+/// one picked until another is, so a new one goes last.
 nonisolated enum RemoteTranscriptionVendor: String, CaseIterable, Sendable {
     /// ElevenLabs' Scribe v3 for the recording (`ElevenLabsScribe`) and Scribe v3 Live for the
     /// words shown while it records (`ElevenLabsScribeLive`).
     case elevenLabsScribeV3 = "elevenlabs.scribe-v3"
+    /// AssemblyAI's Universal-3.6 Pro through its Sync API, for the recording
+    /// (`AssemblyAISync`). The words shown while it records stay the iPhone's.
+    case assemblyAIUniversal36Pro = "assemblyai.universal-3-6-pro"
 
     /// The service's own name, the same in every language.
     var displayName: String {
         switch self {
         case .elevenLabsScribeV3: "ElevenLabs Scribe v3"
+        case .assemblyAIUniversal36Pro: "AssemblyAI Universal-3.6 Pro"
         }
     }
 
@@ -20,6 +25,7 @@ nonisolated enum RemoteTranscriptionVendor: String, CaseIterable, Sendable {
     var modelName: String {
         switch self {
         case .elevenLabsScribeV3: "Scribe v3"
+        case .assemblyAIUniversal36Pro: "Universal-3.6 Pro"
         }
     }
 
@@ -27,6 +33,7 @@ nonisolated enum RemoteTranscriptionVendor: String, CaseIterable, Sendable {
     var company: String {
         switch self {
         case .elevenLabsScribeV3: "ElevenLabs"
+        case .assemblyAIUniversal36Pro: "AssemblyAI"
         }
     }
 }
@@ -76,13 +83,17 @@ nonisolated struct RemoteTranscriptionSettings: Sendable {
     }
 
     /// The service picked, in Labs or in Settings › Dictation › Model: the first one until
-    /// another is picked, and again if the stored one is no longer offered.
+    /// another is picked, and again if the stored one is no longer offered. Picking another
+    /// forgets the last dictation's problem, which was the other service's.
     var vendor: RemoteTranscriptionVendor {
         get {
             defaults?.string(forKey: Self.vendorKey).flatMap(RemoteTranscriptionVendor.init(rawValue:))
                 ?? RemoteTranscriptionVendor.allCases[0]
         }
-        nonmutating set { defaults?.set(newValue.rawValue, forKey: Self.vendorKey) }
+        nonmutating set {
+            if newValue != vendor { note(nil) }
+            defaults?.set(newValue.rawValue, forKey: Self.vendorKey)
+        }
     }
 
     /// Whether the picked service has a key saved.
