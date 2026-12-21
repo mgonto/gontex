@@ -241,7 +241,8 @@ extension DictationController {
     /// `settings-dictation-model-<english|multilingual>-<waiting|downloading|ready>`: Settings ›
     /// Dictation › Model with that model picked and its download in that state.
     /// `settings-dictation-model-remote-ready` has Labs › Remote transcription on and its
-    /// service picked, with English's model on the iPhone behind it, and
+    /// service picked, with English's model on the iPhone behind it
+    /// (`settings-dictation-model-remote-assemblyai-ready` with AssemblyAI's picked), and
     /// `settings-dictation-model-remote-<english|multilingual>-<state>` has it on with that
     /// model picked instead (`SettingsSnapshotFixture.applyDefaults` writes the switch). Waiting is the
     /// real rule: pass `--simulate-cellular` and the keyboard has measured room for the model,

@@ -52,18 +52,23 @@ on:
   [`ios/docs/keyboard.md`](ios/docs/keyboard.md#pull-down-to-undo-autocorrect-settings--labs--typing-off-by-default).
 - **Remote transcription** (Settings › Labs, off by default). Dictation can be
   transcribed by a speech service instead of the model on the iPhone, with an
-  API key of your own that stays in the iPhone's Keychain. Today the service
-  is ElevenLabs Scribe v3. Turning the switch on adds the service to the
-  **Model** menu in Settings › Dictation and picks it there. That menu
-  decides what transcribes: "Local · English", "Local · Multilingual" or
-  "Remote · Scribe v3". Pick a local model to keep your voice on the iPhone,
-  and the service to send it again, without touching the switch or the key.
-  The service is told to expect
+  API key of your own that stays in the iPhone's Keychain. There are two
+  services, each with its own key: ElevenLabs Scribe v3 and AssemblyAI
+  Universal-3.6 Pro. Turning the switch on adds them to the
+  **Model** menu in Settings › Dictation and picks one there. That menu
+  decides what transcribes: "Local · English", "Local · Multilingual",
+  "Remote · Scribe v3" or "Remote · Universal-3.6 Pro". Pick a local model to
+  keep your voice on the iPhone, and a service to send it again, without
+  touching the switch or the key. The service is told to expect
   your dictation language and your other keyboard languages, so English and
   Español can be spoken in one dictation, and it gets the same word hints the
-  iPhone's model gets. With Clean up what I say on, it leaves out filler
-  words as well. The words shown while the keyboard records come from the
-  service's streaming model. Whenever the service can't be reached, the
+  iPhone's model gets. With Scribe, Clean up what I say has the service leave
+  out filler words as well, and the words shown while the keyboard records
+  come from its streaming model. AssemblyAI is sent the finished recording
+  alone, once, through its Sync API (the speech model without the Dictation
+  API's rewriting, at about half that API's price): Hex's own clean-up runs
+  on what comes back, and the words shown while recording stay the iPhone's.
+  Whenever the service can't be reached, the
   iPhone transcribes the recording itself, with the local model picked last.
   Until the switch is on, a key is saved and the service is picked in the
   Model menu, no audio leaves the iPhone. See

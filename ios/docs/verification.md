@@ -137,6 +137,24 @@ What the simulator proves and what only a physical iPhone can.
     message coming back, and the socket stayed open (a request timeout of 10 s is for
     the connection, not for a pause in speech).
 
+  **AssemblyAI** (`AssemblyAISyncTests`, a transport of their own again): it is a service
+  of its own (its names in the menus, a key of its own, the last dictation's problem
+  forgotten when another service is picked), the request (the Sync API's address, the key
+  and the model in headers, `config` ahead of the audio, the languages held to the ones
+  the model reads and Norwegian Bokmål sent as `no`, the hints as `keyterms_prompt` within
+  the service's 100 terms and 8,000 bytes, the recording as raw samples with their rate or
+  as the file it is), a dictation in a language the model doesn't read never being sent
+  and noting no problem, the answer, every failure leaving the recording to the iPhone
+  with its reason, and that the words while recording never come from it. With a key
+  passed ([`build-and-test.md`](build-and-test.md)) two more reach the real service.
+  Against the real service on 2026-12-20, a key it doesn't know: the bundled two-second
+  recording was refused in 0.7 s, and Hex read the answer as a refused key.
+  **Not measured yet:** an answer to a key it accepts. The request's shape (`config`, raw
+  samples, `keyterms_prompt`) follows the service's documentation and has not been
+  answered with a transcript from these tests; how long an upload takes, whether filler
+  words come back, and whether words of another language come back in quotation marks
+  are unknown.
+
   **Requires a physical iPhone:** a person's speech in either language and in both at
   once, the key saved in the app and read by the keyboard (the Keychain test saves and
   reads within one process, and is skipped in a build made with `CODE_SIGNING_ALLOWED=NO`,
