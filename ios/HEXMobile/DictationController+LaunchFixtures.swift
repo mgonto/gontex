@@ -23,7 +23,11 @@ extension DictationController {
             controller.applyFixturePhase(.ready)
             controller.warmDuration = .fifteenMinutes
             controller.setWarmSession(.cold)
-            if scene.hasPrefix("model-card-") { KeyboardParakeetDownload.shared.applyFixture(scene) }
+            if scene.hasPrefix("model-card-multilingual-") {
+                controller.applyMultilingualCardFixture(scene)
+            } else if scene.hasPrefix("model-card-") {
+                KeyboardParakeetDownload.shared.applyFixture(scene)
+            }
             if scene.hasPrefix("settings-dictation-model-") { controller.applySpeechModelFixture(scene) }
 
         case "language-unavailable":
@@ -236,6 +240,29 @@ extension DictationController {
 
     private func applyFixtureWarmSession(remaining: TimeInterval) {
         setWarmSession(.warm(expiresAt: Date().timeIntervalSince1970 + remaining), remaining: remaining)
+    }
+
+    /// `model-card-multilingual-<downloading|downloaded|ready>`: Home with the multilingual
+    /// model, the one picked unless English was: its download at 42%, then on the iPhone before
+    /// the keyboard opened ("Downloaded. The keyboard gets it ready the next time it opens."),
+    /// then ready in the keyboard. Nothing really downloads or loads.
+    private func applyMultilingualCardFixture(_ scene: String) {
+        // English dictation, whatever the iPhone's language, so the model takes it in every locale.
+        LanguageSettings().dictationLanguage = "en-US"
+        MultilingualParakeetSettings().isEnabled = true
+        KeyboardParakeetSettings().setKeyboardState(nil)
+        downloadNetwork.forgetMobileData()
+        ParakeetUltraModel.remove()
+        MultilingualModelHomeCard.dismiss()
+        guard !scene.hasSuffix("-downloading") else {
+            return multilingualDownload.applyFixture(share: 0.42)
+        }
+        // Minimal load-ready bundles, so it reads as on the iPhone; nothing loads them.
+        try? ParakeetUltraModel.writeStubCompleteModel()
+        MultilingualModelHomeCard.noteDownloaded()
+        if scene.hasSuffix("-ready") {
+            KeyboardParakeetSettings().setKeyboardState(.ready, multilingual: true)
+        }
     }
 
     /// `settings-dictation-model-<english|multilingual>-<waiting|downloading|ready>`: Settings ›

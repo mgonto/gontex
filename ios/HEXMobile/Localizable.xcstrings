@@ -5121,6 +5121,16 @@
         }
       }
     },
+    "The multilingual model downloads on Wi-Fi." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多语言模型连接 Wi-Fi 后下载。"
+          }
+        }
+      }
+    },
     "The multilingual model didn't download. Try again." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5993,6 +6003,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "多语言"
+          }
+        }
+      }
+    },
+    "Multilingual speech model" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多语言语音模型"
           }
         }
       }

@@ -201,9 +201,10 @@ nonisolated struct KeyboardParakeetSettings {
 
 /// The keyboard's New speech model notice (`FullKeyboardView.offerModelNotice`): Hex downloads
 /// the model only when it opens on Wi-Fi, so someone who only uses the keyboard would never get
-/// it. Shown when the keyboard appears, while it would dictate English with the model and its
-/// files aren't in the App Group, at most once a day and three times in all, and never again
-/// once the person opened Hex from it or dismissed it with its ✕. The counts are in the App Group.
+/// it. Shown when the keyboard appears, while the model picked for its dictation (English's, or
+/// the multilingual one, the default) isn't in the App Group, at most once a day and three
+/// times in all, and never again once the person opened Hex from it or dismissed it with its ✕.
+/// The counts are in the App Group.
 nonisolated struct KeyboardParakeetNotice {
     static let shownKey = "experiments.keyboardParakeet.notice.shown"
     static let dayKey = "experiments.keyboardParakeet.notice.day"

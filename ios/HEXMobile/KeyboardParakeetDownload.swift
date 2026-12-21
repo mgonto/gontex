@@ -197,7 +197,7 @@ final class KeyboardParakeetDownload {
             return .keyboardNotMeasured
         case .tooSmall:
             return .keyboardTooSmall
-        case .off, .awaitingV2Download, .awaitingV2DownloadUsingUltra, .readyV2:
+        case .off, .awaitingV2Download, .awaitingV2DownloadUsingUltra, .readyV2, .readyV2AwaitingUltra:
             guard unmetered == true || mobileData else { return .notOnWiFi }
             if let freeBytes, freeBytes < freeSpaceNeeded { return .needsSpace }
             return nil
@@ -258,8 +258,10 @@ final class KeyboardParakeetDownload {
         for key in [KeyboardParakeetSettings.enabledKey, KeyboardParakeetSettings.keyboardLimitKey, SpeechModelHomeCard.dismissedKey] {
             group?.removeObject(forKey: key)
         }
-        // English dictation, whatever the iPhone's language, so the card shows in every locale.
+        // English dictation, whatever the iPhone's language, so the card shows in every locale,
+        // and English picked: Multilingual is the model unless it was.
         LanguageSettings().dictationLanguage = "en-US"
+        MultilingualParakeetSettings().isEnabled = false
         SpeechModelStore.clearComplete(ParakeetTranscriber.cacheDirectory)
         KeyboardParakeetSettings().setKeyboardState(nil)
         switch scene {
