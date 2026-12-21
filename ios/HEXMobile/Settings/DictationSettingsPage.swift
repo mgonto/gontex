@@ -46,7 +46,8 @@ enum LiveDictationMode: String, CaseIterable {
 
 /// Settings › Dictation: Style and Language first, then Formatting (hiding controls Verbatim
 /// ignores), live words, cleanup/vocabulary, and the speech model (with the Model menu, which
-/// lists Labs › Remote transcription's services too) + microphone.
+/// lists Labs › Remote transcription's services too, and the picked service's API key under
+/// it) + microphone.
 struct DictationSettingsPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Bindable var dictation: DictationController
@@ -60,7 +61,8 @@ struct DictationSettingsPage: View {
     /// the iPhone's model in the Model menu (`TranscriptionChoice`).
     @State private var speechModel = SpeechModelChoice.current
     /// Whether Labs › Remote transcription's service has a key, read from the Keychain when
-    /// the page shows: the Model row says where dictations go.
+    /// the page shows and when one is saved or removed in the Model row, which says where
+    /// dictations go.
     @State private var remoteHasKey = RemoteTranscriptionSettings().hasKey
     /// Keep mic warm stays on the page once picked, even Off where it would hide.
     @State private var keepsWarmRow = false
@@ -310,16 +312,23 @@ struct DictationSettingsPage: View {
                         options: transcriptionOptions,
                         local: .local(keyboardParakeetFits ? speechModel : nil),
                         hasKey: remoteHasKey,
-                        problem: RemoteTranscriptionSettings().lastProblem
-                    ) { choice in
-                        choice.select()
-                        withAnimation(HexMotion.settleAnimation(reduceMotion: reduceMotion)) {
-                            speechModel = SpeechModelChoice.current
-                            // Each service has a key of its own.
-                            remoteHasKey = RemoteTranscriptionSettings().hasKey
-                            revision += 1
+                        problem: RemoteTranscriptionSettings().lastProblem,
+                        onSelect: { choice in
+                            choice.select()
+                            withAnimation(HexMotion.settleAnimation(reduceMotion: reduceMotion)) {
+                                speechModel = SpeechModelChoice.current
+                                // Each company has a key of its own.
+                                remoteHasKey = RemoteTranscriptionSettings().hasKey
+                                revision += 1
+                            }
+                        },
+                        onKeyChange: {
+                            withAnimation(HexMotion.settleAnimation(reduceMotion: reduceMotion)) {
+                                remoteHasKey = RemoteTranscriptionSettings().hasKey
+                                revision += 1
+                            }
                         }
-                    }
+                    )
                 }
 
                 // The iPhone's model says where it stands with a service picked too: it

@@ -51,9 +51,10 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   and last Speech model in keyboard, then **Model**, a menu (`TranscriptionChoice`):
   **Local · English** (the default) or **Local · Multilingual** (`SpeechModelChoice`, from
   Experiments until 2026-11-24, on iPhones with 6 GB or more) and, while Labs › Remote
-  transcription is on, its services (**Remote · Scribe v3** and **Remote · Universal-3.6
-  Pro**; the one picked in Labs is picked here when that
-  switch is turned on; on an iPhone under 6 GB the menu then shows as **Local** and the
+  transcription is on, its services (**Remote · Scribe v3**, **Remote · Universal-3.6
+  Pro** and **Remote · STT-3.7**; one is picked here when that
+  switch is turned on, and with a service picked the row holds its API key too: a field
+  and Save key until one is saved, then Remove key; on an iPhone under 6 GB the menu then shows as **Local** and the
   services), with what the picked one means and its status below, Keep mic warm and
   Microphone.
 - **Keyboard:** Keyboard, **Full** (the default) or **Dictation bar** (stored
@@ -81,10 +82,11 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   words in dictation (off until turned on; dictation listens for the words the keys learned
   from you, the hundred you use most that no dictionary has), Show what goes in,
   Live words from the speech model, Voice isolation, Clean up with Apple Intelligence and,
-  in a card of its own, Remote transcription (off until turned on; turning it on picks the
-  service in Settings › Dictation › Model, where a local model can be picked back; below it
-  while it's on, the Service menu, the service's API key with Save key or Remove key, and a
-  line saying where dictations go; `RemoteTranscriptionSettingsSection`, see
+  in a card of its own, Remote transcription (off until turned on; a switch and nothing
+  under it: turning it on lists the speech services in Settings › Dictation › Model and
+  picks one there, where a local model can be picked back and where the service's API key
+  is saved, with Save key or Remove key and a line saying where dictations go;
+  `RemoteTranscriptionSettingsSection`, `TranscriptionModelRow`, see
   [`dictation.md`](dictation.md#remote-transcription-settings--labs--remote-transcription));
   **Output**: Signature (below the switch while it's on, its one line, at most 200 characters,
   empty appending nothing; on, every normal dictation in the app and in the keyboard ends with

@@ -715,8 +715,9 @@ these hints.
 ## Remote transcription (Settings › Labs › Remote transcription)
 
 Off by default (`experiments.remoteTranscription`, App Group; `RemoteTranscriptionSettings`).
-This is the one switch in Hex that sends audio off the iPhone. On, with a key saved for the
-service picked under it and that service picked in Settings › Dictation › Model (below), a
+This is the one switch in Hex that sends audio off the iPhone, and in Labs it is a switch
+and nothing more: the service and its key are in Settings › Dictation › Model (below). On,
+with a service picked in that menu and its key saved under it, a
 finished dictation's recording goes to that service and the transcript it sends back is
 what Hex formats and types. Off, on without a key, or with a model on the iPhone picked in
 that menu, nothing leaves the iPhone and dictation is exactly as it is without the switch:
@@ -734,20 +735,21 @@ is turned on (`RemoteTranscriptionSettings.isPicked`, `experiments.remoteTranscr
 written true by the switch). Picking a local model there writes it false: the switch, the
 service and its key stay as they are, nothing is sent, and picking the service again sends
 again. Unset reads as picked, so a switch that was on before the menu listed services
-keeps sending. Picking a service there is picking it under the switch too (the same
-`vendor`), and leaves the iPhone's model alone: the one picked last stays downloaded and
-loaded, and transcribes whenever the service can't. Under the menu with a service picked,
-one line says where dictations go (without a key, "Save a key from ElevenLabs in Labs ›
-Remote transcription. Until then, your voice stays on this iPhone."; with one, the line
-Labs shows) and one what steps in ("If ElevenLabs can't be reached, Hex uses Local ·
+keeps sending. Picking a service there is the only way to pick one
+(`RemoteTranscriptionSettings.vendor`), and leaves the iPhone's model alone: the one picked last stays downloaded and
+loaded, and transcribes whenever the service can't. Under the menu with a service picked
+are its key (below), one line saying where dictations go ("Until you save a key from
+ElevenLabs, your voice stays on this iPhone."; "Key saved. Your dictations go to
+ElevenLabs."; or why the last one was transcribed on the iPhone) and one saying what steps
+in ("If ElevenLabs can't be reached, Hex uses Local ·
 English."), each naming the company of the service picked. A key is one company's, so
-the menu asks again whether there is one when another service is picked. On an iPhone without the memory for the models (under 6 GB), where the row
+the row asks again whether there is one when another service is picked. On an iPhone without the memory for the models (under 6 GB), where the row
 doesn't show otherwise, it shows while the switch is on, as **Local** and the services.
 
-**Service.** A menu of `RemoteTranscriptionVendor`, today three: ElevenLabs Scribe v3,
+**Service.** A `RemoteTranscriptionVendor`, today three: ElevenLabs Scribe v3,
 AssemblyAI Universal-3.6 Pro and AssemblyAI STT-3.7
 (`experiments.remoteTranscription.vendor`; a value Hex no
-longer knows reads as the first, ElevenLabs). Another service is a case there, a client
+longer knows reads as the first, ElevenLabs), picked in the Model menu and nowhere else. Another service is a case there, a client
 beside `ElevenLabsScribe`, `AssemblyAISync` and `AssemblyAIPreRecorded`, and a branch in
 `RemoteTranscription.transcribe` and `liveSource`; Settings › Dictation › Model lists it
 by itself. A company's models share its key (`RemoteTranscriptionVendor.keyHolder`): the
@@ -756,16 +758,21 @@ under the first of them, where a build with only that one saved it. What the ser
 multipart body, the WAV reader) is in `RecordingUpload.swift`. Picking another service
 forgets the last dictation's problem, which was the other one's.
 
-**Key.** Your own API key for the service, pasted once into the field under the menu, one
-key a service (the Keychain item's account is the service's name). It is
+**Key (Settings › Dictation › Model).** Your own API key for the service picked, pasted
+once into the field under the Model menu and saved with Save key (or Done on the
+keyboard), one key a company (the Keychain item's account is the name of the company's
+first service). The field shows only with a service picked and no key saved for it; a
+model on the iPhone picked, there is nothing about keys on the page, and a saved key stays
+saved. It is
 kept in the Keychain (`RemoteTranscriptionKeychain`, in the App Group's access group so the
 keyboard reads the key the app saved; this iPhone only, never iCloud Keychain or a restore
 onto another device), never in the App Group's defaults, and never shown again: the field
-gives way to Remove key. The line under it says where dictations go now, and why the last
-one was transcribed on the iPhone when it was (`RemoteTranscriptionProblem`: the key was
-refused, the service couldn't be reached, it took too long, it answered with an error).
-With a key saved and a local model picked in Settings › Dictation › Model it says so:
-"Key saved. Settings › Dictation › Model is on Local, so your voice stays on this iPhone."
+gives way to Remove key, which takes the key out for every model of that company. The
+line between them says where dictations go now (`TranscriptionChoice.remoteLine`), and
+why the last one was transcribed on the iPhone when it was (`RemoteTranscriptionProblem`:
+the key was refused, the service couldn't be reached, it took too long, it answered with
+an error), or that the Keychain wouldn't take the key. Until build 802 the service and
+its key were in Labs under the switch; a key saved there is the one this row finds.
 
 **Where it runs.** In the three places Hex turns speech into words, each time before the
 iPhone's own engine and with that engine as the fallback:
@@ -833,7 +840,7 @@ Nothing else here either. Three things differ from ElevenLabs:
   keyboard language outside its list is left out of `language_codes`. When the dictation's
   own language is the one it doesn't read, nothing is sent and the iPhone transcribes
   (`Failure.languageNotRead`): that is the dictation's language, not a problem with the
-  service, so Labs shows no reason for it.
+  service, so the Model row shows no reason for it.
 - **Filler words.** The service has no parameter for them, so Clean up what I say takes
   them out as it does after the iPhone's models, whatever
   `DictationPipeline.Preferences.remoteDropsFillers` says.
@@ -872,7 +879,7 @@ three requests to `https://api.assemblyai.com/v2`, each with the key in `Authori
   false with Clean up what I say on (this model writes every "um", repetition and false
   start unless told not to) and true otherwise.
 - `GET /transcript/{id}` every 0.3 s until its `status` is `completed` (the `text` is the
-  transcript) or `error` (the iPhone transcribes, Labs says the service answered with an
+  transcript) or `error` (the iPhone transcribes, the Model row says the service answered with an
   error).
 
 All three and the waits between them share the one deadline a dictation has (10 s and a

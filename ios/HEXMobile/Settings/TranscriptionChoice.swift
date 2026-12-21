@@ -45,8 +45,8 @@ enum TranscriptionChoice: Hashable {
     }
 
     /// Picked in Settings. A model on the iPhone takes dictation back from the service and
-    /// is picked as before (`SpeechModelChoice.select`); a service becomes the one in Labs
-    /// too, and leaves the iPhone's model alone.
+    /// is picked as before (`SpeechModelChoice.select`); a service becomes the one dictations
+    /// go to, and leaves the iPhone's model alone.
     @MainActor
     func select(
         remote: RemoteTranscriptionSettings = RemoteTranscriptionSettings(),
@@ -62,13 +62,29 @@ enum TranscriptionChoice: Hashable {
         }
     }
 
-    /// Under the menu with a service picked: where dictations go. Without a key it says where
-    /// to save one; with one, what Labs says (`RemoteTranscriptionSettingsSection.line`).
-    static func remoteLine(hasKey: Bool, problem: RemoteTranscriptionProblem?, company: String) -> String {
-        guard hasKey else {
-            return String(localized: "Save a key from \(company) in Labs › Remote transcription. Until then, your voice stays on this iPhone.")
+    /// Under the menu with a service picked, where dictations go right now, in one line:
+    /// the service once its key is saved, this iPhone until then, and what went wrong when
+    /// the last dictation fell back to this iPhone.
+    static func remoteLine(
+        hasKey: Bool,
+        saveFailed: Bool = false,
+        problem: RemoteTranscriptionProblem?,
+        company: String
+    ) -> String {
+        if saveFailed {
+            return String(localized: "Hex couldn't save the key. Your voice stays on this iPhone.")
         }
-        return RemoteTranscriptionSettingsSection.line(hasKey: true, saveFailed: false, problem: problem, company: company)
+        guard hasKey else {
+            return String(localized: "Until you save a key from \(company), your voice stays on this iPhone.")
+        }
+        switch problem {
+        case nil:
+            return String(localized: "Key saved. Your dictations go to \(company).")
+        case .keyRefused:
+            return String(localized: "\(company) refused this key, so Hex dictated on this iPhone.")
+        case .unreachable, .timedOut, .refused, .unreadableRecording:
+            return String(localized: "Hex couldn't get the last dictation from \(company), so it dictated on this iPhone.")
+        }
     }
 
     /// Under that: what transcribes when the service can't, the iPhone's model as picked last.
@@ -81,7 +97,10 @@ enum TranscriptionChoice: Hashable {
 }
 
 /// The Model row in the speech model card: a menu of `TranscriptionChoice`, what the picked
-/// one means, and for a model on the iPhone that switching removes the other.
+/// one means, and for a model on the iPhone that switching removes the other. With a service
+/// picked it is also where that service's API key is saved: a field and Save key until
+/// there is one, then Remove key. The key goes to the Keychain and is never shown again
+/// (`RemoteTranscriptionSettings.saveKey`); a company's models share it.
 struct TranscriptionModelRow: View {
     let choice: TranscriptionChoice
     let options: [TranscriptionChoice]
@@ -91,6 +110,12 @@ struct TranscriptionModelRow: View {
     let hasKey: Bool
     let problem: RemoteTranscriptionProblem?
     let onSelect: (TranscriptionChoice) -> Void
+    /// A key was saved or removed: the page reads the Keychain again.
+    var onKeyChange: () -> Void = {}
+
+    @State private var keyDraft = ""
+    @State private var saveFailed = false
+    @FocusState private var keyFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -109,11 +134,17 @@ struct TranscriptionModelRow: View {
                 .accessibilityValue(choice.label)
                 .accessibilityIdentifier("speech-model-choice")
             }
+            if choice.isRemote, !hasKey {
+                keyField
+            }
             Text(detail)
                 .font(.subheadline)
                 .foregroundStyle(HexTheme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("speech-model-choice-detail")
+            if choice.isRemote {
+                keyButton
+            }
             if let note {
                 Text(note)
                     .font(.footnote)
@@ -124,6 +155,65 @@ struct TranscriptionModelRow: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
+        // A key typed for one service is not the next one's.
+        .onChange(of: choice) {
+            keyDraft = ""
+            saveFailed = false
+        }
+    }
+
+    private var keyField: some View {
+        SecureField(String(localized: "API key"), text: $keyDraft)
+            .font(.body)
+            .foregroundStyle(HexTheme.textBase)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .submitLabel(.done)
+            .focused($keyFocused)
+            .onSubmit(saveKey)
+            .accessibilityIdentifier("remote-transcription-key")
+            .accessibilityLabel(String(localized: "API key"))
+            .padding(.horizontal, 12)
+            .frame(minHeight: 38)
+            .background(
+                HexTheme.layer01,
+                in: RoundedRectangle(cornerRadius: HexTheme.controlRadius, style: .continuous)
+            )
+    }
+
+    private var keyButton: some View {
+        Group {
+            if hasKey {
+                Button("Remove key") {
+                    try? RemoteTranscriptionSettings().removeKey()
+                    RemoteTranscriptionSettings().note(nil)
+                    onKeyChange()
+                }
+                .accessibilityIdentifier("remote-transcription-remove-key")
+            } else {
+                Button("Save key", action: saveKey)
+                    .disabled(keyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .accessibilityIdentifier("remote-transcription-save-key")
+            }
+        }
+        .font(.subheadline.weight(.medium))
+        .foregroundStyle(HexTheme.textBase)
+        .buttonStyle(MultilingualStatusButtonStyle())
+    }
+
+    private func saveKey() {
+        let key = keyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else { return }
+        do {
+            try RemoteTranscriptionSettings().saveKey(key)
+            RemoteTranscriptionSettings().note(nil)
+            saveFailed = false
+            keyDraft = ""
+            keyFocused = false
+        } catch {
+            saveFailed = true
+        }
+        onKeyChange()
     }
 
     private func button(_ candidate: TranscriptionChoice) -> some View {
@@ -145,7 +235,7 @@ struct TranscriptionModelRow: View {
         case .local(nil):
             String(localized: "Your voice stays on this iPhone.")
         case .remote(let vendor):
-            TranscriptionChoice.remoteLine(hasKey: hasKey, problem: problem, company: vendor.company)
+            TranscriptionChoice.remoteLine(hasKey: hasKey, saveFailed: saveFailed, problem: problem, company: vendor.company)
         }
     }
 

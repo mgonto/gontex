@@ -54,8 +54,10 @@ on:
   transcribed by a speech service instead of the model on the iPhone, with an
   API key of your own that stays in the iPhone's Keychain. There are three
   models from two companies, each company with its own key: ElevenLabs Scribe
-  v3, and AssemblyAI's Universal-3.6 Pro and STT-3.7. Turning the switch on
-  adds them to the **Model** menu in Settings › Dictation and picks one there.
+  v3, and AssemblyAI's Universal-3.6 Pro and STT-3.7. Labs has only the
+  switch: turning it on adds them to the **Model** menu in Settings ›
+  Dictation and picks one there, and the picked service's key is pasted and
+  saved right under that menu.
   That menu decides what transcribes: "Local · English", "Local ·
   Multilingual", "Remote · Scribe v3", "Remote · Universal-3.6 Pro" or
   "Remote · STT-3.7". Pick a local model to
