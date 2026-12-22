@@ -267,6 +267,7 @@ final class KeyboardViewController: UIInputViewController {
         if dictationEdits.isTracking { dictationEdits.finish(editContext) }
         TypingJournal.sharedIfEnabled()?.flush()
         AdaptiveTouch.current?.save()
+        SwipeMap.current?.save()
         isShown = false
         Self.onScreen.disappeared(keyboardID)
         launchWork.forEach { $0.cancel() }
@@ -513,7 +514,7 @@ final class KeyboardViewController: UIInputViewController {
                 TypingLogField("haptics", .bool(kbSettings.haptics)),
                 TypingLogField("learnHowIType", .bool(TypingJournalSettings().isEnabled)),
                 TypingLogField("touchLearningPlace", .text(fullKeyboard?.engine.learningPlace?.rawValue)),
-                TypingLogField("swipeTouchLearning", .bool(kbSettings.swipeReadsTouchLearning)),
+                TypingLogField("swipeMapActive", .bool(fullKeyboard?.engine.swipeMapProfile != nil)),
                 TypingLogField("cleanupTagger", .bool(CleanupTaggerSettings().isEnabled)),
                 TypingLogField("hexKeyPlacement", .string(HexKeyPlacement.current.rawValue)),
                 TypingLogField("keyboardLayout", .string(fullKeyboard?.engine.language.rawValue ?? "")),
@@ -655,6 +656,7 @@ final class KeyboardViewController: UIInputViewController {
         if dictationEdits.isTracking { dictationEdits.finish(nil) }
         TypingJournal.sharedIfEnabled()?.flush()
         AdaptiveTouch.current?.save()
+        SwipeMap.current?.save()
         fullKeyboard?.engine.commitHangulComposition()
         fullKeyboard?.tearDownKeyHaptics()
         barCoreHaptics?.tearDown()

@@ -54,6 +54,9 @@ extension FullKeyboardEngine {
         /// The next edit is this record's own (a swipe here, or a delete taking a swiped word
         /// back), not one that forgets it.
         private var ownEdit = false
+        /// Which word each swipe meant, for the swipe map (`SwipeLessons`): a word taken
+        /// back here is one its swipe did not mean.
+        let lessons = SwipeLessons()
 
         /// Lowercased words currently rejected at `before`'s position.
         func rejectedWords(before: String?) -> Set<String> {
@@ -71,7 +74,7 @@ extension FullKeyboardEngine {
         func typing(_ readings: [String], before: String?) -> [String] {
             guard !readings.isEmpty else { return readings }
             deleting = nil
-            if Self.place(of: before) == place { ownEdit = true } else { forget() }
+            if Self.place(of: before) == place { ownEdit = true } else { forgetWords() }
             return reordered(readings, before: before)
         }
 
@@ -96,10 +99,17 @@ extension FullKeyboardEngine {
 
         /// The keys edited the text (`FullKeyboardEngine.didEdit`).
         func edited() {
-            if ownEdit { ownEdit = false } else { forget() }
+            if ownEdit { ownEdit = false } else { forgetWords() }
         }
 
+        /// Another field, or text moved around the keys: the words taken back and the
+        /// swipes still waiting to be learned from are of the old text.
         func forget() {
+            forgetWords()
+            lessons.forget()
+        }
+
+        private func forgetWords() {
             place = nil
             words = []
             deleting = nil
@@ -111,11 +121,12 @@ extension FullKeyboardEngine {
             self.place = place
             words.append(word.lowercased())
             ownEdit = true
+            lessons.tookBack(place: place ?? "")
         }
 
         /// A real iPhone reports nothing before the cursor in an empty field (nil, where a
         /// swipe's record keeps ""): the same place.
-        private static func place(of before: String?) -> String {
+        static func place(of before: String?) -> String {
             var text = before ?? ""
             while text.last == " " { text.removeLast() }
             return text
@@ -128,13 +139,11 @@ extension FullKeyboardEngine {
         layerState.layer == .letters && field.takesWords && activeAccentMenu == nil
     }
 
-    /// The letter keys a swipe is read against: where they're drawn, or with Settings › Labs ›
-    /// Swipe with touch learning on, where the tap decoder reads them (`decoderOffsets`:
-    /// Adaptive touch's centres while a profile is in use, else Learn how I type's offsets).
-    /// With nothing learned, or the switch off, they are the drawn centres, as before.
+    /// The letter keys a swipe is read against, where they're drawn. What was learned of
+    /// your taps never moves them: a swipe has its own map, learned from swipes only
+    /// (`SwipeMap`), which the decoder lays over these.
     var swipeKeys: TypingDecoder.Keys {
-        TypingDecoder.Keys(layout: layout, offsets: swipeReadsTouchLearning ? decoderOffsets : [:])
-            ?? TypingDecoder.Keys(centres: [:], pitch: .zero, bottomRowY: 0)
+        TypingDecoder.Keys(layout: layout) ?? TypingDecoder.Keys(centres: [:], pitch: .zero, bottomRowY: 0)
     }
 
     /// Text before a swipe going in now, normalised to end at the word boundary right after
@@ -267,7 +276,11 @@ extension FullKeyboardEngine {
 
     /// A letter touch became a swipe: its key no longer types.
     func beginSwipe(touchID id: Int) {
-        guard touches.removeValue(forKey: id) != nil else { return }
+        guard let touch = touches.removeValue(forKey: id) else { return }
+        // Its touch-down was counted as a tap on its key: a swipe's start teaches taps
+        // nothing, as a tap teaches the swipe map nothing.
+        if let key = touch.countedTap { learning?.forgetTap(on: key, at: touch.startPoint, in: learningPlace) }
+        swipeMap?.applyResetIfNeeded()
         touchOrder.removeAll { $0 == id }
         isSwiping = true
         swipePreview = nil
@@ -290,7 +303,8 @@ extension FullKeyboardEngine {
     /// A swipe ended. `words` are its readings, best first (none when it was cancelled): the
     /// first that may be offered goes in, after a space unless the text before ends in one or
     /// in opening punctuation, as Apple's keyboard types a swiped word, with a capital when
-    /// shift is on (all capitals with caps lock); the next three wait in the strip.
+    /// shift is on (all capitals with caps lock); the next three wait in the strip. `trace`:
+    /// the swipe itself, kept until the text shows which word it meant (`SwipeLessons`).
     func endSwipe(
         typing words: [String],
         points: Int,
@@ -299,7 +313,8 @@ extension FullKeyboardEngine {
         margin: Double? = nil,
         scoredCandidates: [SwipeDecoder.Candidate] = [],
         leftContext: String? = nil,
-        neuralDiagnostic: SwipeNeuralBlend.Diagnostic? = nil
+        neuralDiagnostic: SwipeNeuralBlend.Diagnostic? = nil,
+        trace: SwipeMapTrace? = nil
     ) {
         guard isSwiping else { return }
         isSwiping = false
@@ -344,7 +359,7 @@ extension FullKeyboardEngine {
         tokenTaps.removeAll()
         adaptiveTouch?.forget()
         // The swipe ends a word typed right before it, and shows the one before that stood.
-        ownWordEnded(space ? AutocorrectEngine.currentToken(in: before) : nil, taps: taps, before: before)
+        ownWordEnded(space ? AutocorrectEngine.currentToken(in: before) : nil, taps: taps, before: before, ending: .swipe)
         ownWordSwiped(word)
         if let typingLog {
             let fields = [
@@ -393,6 +408,7 @@ extension FullKeyboardEngine {
             selectionEpoch: retroactiveRepair.selectionEpoch,
             document: target.documentIdentifier
         )
+        swipeRetries.lessons.typed(trace, word: word, before: newBefore, place: SwipeRetries.place(of: before))
         if autocorrect.typingLMReadsField, autocorrect.typingLM != nil {
             let prior: FinishedWord? = if space, let previousSwiped, previousSwiped.before == before {
                 finishedWord(from: previousSwiped, rawBeforeWordEnd: rawBeforeInsert)
@@ -442,6 +458,7 @@ extension FullKeyboardEngine {
         swiped.before = replaced
         swiped.after = target.documentContextAfterInput
         swipedWord = swiped
+        swipeRetries.lessons.picked(text, before: replaced)
         lastSpaceAt = nil
         didEdit()
         typingLog?.context("suggestion")

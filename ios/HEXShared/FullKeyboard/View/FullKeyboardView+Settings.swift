@@ -129,10 +129,8 @@ extension FullKeyboardView {
             if engine.journal !== journal {
                 engine.journal = journal
             }
-            engine.learnsPosturesApart = kbSettings.learnsPosturesApart
             syncAdaptiveTouch()
             engine.adaptiveHitTest = kbSettings.adaptiveTouchHitTest
-            engine.swipeReadsTouchLearning = kbSettings.swipeReadsTouchLearning
             syncSmartContext(kbSettings)
             engine.korean.isEnabled = kbSettings.koreanKeyboard
             engine.showsKeyPopups = kbSettings.keyPopups
@@ -225,17 +223,25 @@ extension FullKeyboardView {
         return swipeLanguages.dropFirst().compactMap { settings.typingModel(for: $0) }
     }
 
-    /// Adaptive touch's averages for where the keyboard is now: the shared ones, or with
-    /// Labs › Learn folded and unfolded separately on a Duo the ones of the screen it is on
-    /// (`FullKeyboardEngine.learningPlace`). Run again when the Duo is folded or unfolded:
-    /// the keys go on with the other screen's file, leaving the first screen's as it was.
-    /// Learn how I type's tap offsets follow by themselves (`TapOffsetsKey.place`).
+    /// Adaptive touch's averages and the swipe map for where the keyboard is now: on a Duo
+    /// the ones of the screen it is on (`FullKeyboardEngine.learningPlace`), on an iPhone
+    /// that doesn't fold its one set. Run again when the Duo is folded or unfolded: the keys
+    /// go on with the other screen's files, leaving the first screen's as they were. Learn
+    /// how I type's tap offsets follow by themselves (`TapOffsetsKey.place`).
     func syncAdaptiveTouch() {
         let adaptive = AdaptiveTouch.sharedIfEnabled(
             persistent: hostController?.hasFullAccess == true, place: engine.learningPlace
         )
         if engine.adaptiveTouch !== adaptive {
             engine.adaptiveTouch = adaptive
+        }
+        // The swipe map: learned from swipes alone, wherever Learn how I type may learn.
+        let map = SwipeMap.shared(
+            enabled: engine.journal != nil && FullKeyboardSettings().swipeTyping,
+            persistent: hostController?.hasFullAccess == true, place: engine.learningPlace
+        )
+        if engine.swipeMap !== map {
+            engine.swipeMap = map
         }
     }
 

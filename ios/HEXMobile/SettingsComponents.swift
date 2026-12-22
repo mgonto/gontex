@@ -513,8 +513,6 @@ enum SettingsSnapshotFixture {
         VoiceIsolationSettings().isEnabled = on
         AdaptiveTouchSettings().isEnabled = on
         keyboard.adaptiveTouchHitTest = on
-        keyboard.swipeReadsTouchLearning = on
-        keyboard.learnsPosturesApart = on
         keyboard.smartContextAutocorrect = on
         keyboard.trackpadHaptics = on
         keyboard.coreHapticsKeyTicks = on

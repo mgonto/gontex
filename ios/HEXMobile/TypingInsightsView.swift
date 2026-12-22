@@ -165,8 +165,10 @@ struct TypingInsightsView: View {
         return Array(allTypingFixes.prefix(Self.collapsedFixLimit))
     }
 
+    /// On a foldable iPhone each screen has its own tap averages: the ones of the screen
+    /// Hex is open on.
     private var missedKeys: [(key: String, direction: String)] {
-        snapshot.keys
+        snapshot.taps.keys(in: Self.learningPlace)
             .filter { $0.value.count >= 20 }
             .map { (key: $0.key, offset: $0.value.meanOffset) }
             .filter { hypot($0.offset.dx, $0.offset.dy) >= 0.12 }
@@ -177,6 +179,12 @@ struct TypingInsightsView: View {
                 let low = abs(item.offset.dy) < 0.08 ? nil : item.offset.dy > 0
                 return (key: item.key, direction: Self.direction(low: low, right: right))
             }
+    }
+
+    private static var learningPlace: TouchLearningPlace? {
+        guard FullKeyboardView.isFoldable else { return nil }
+        let screen = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.screen }.first
+        return screen.flatMap { KeyboardPosture.current(screenSize: $0.bounds.size, isFoldable: true).learningPlace }
     }
 
     /// "low and right": where taps land from the key's centre, empty when they're centred.

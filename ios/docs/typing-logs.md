@@ -91,8 +91,8 @@ The keyboard appeared (`trigger`: `appear`), the field changed while it showed
   `inputMode` (the field's input mode language), `fullAccess`.
 - `settings`: `autocorrect` (Hex's), `spatialAutocorrect`, `swipeTyping`, `emoji`,
   `emojiSuggestions`, `key_popups`, `haptics`, `learnHowIType`, `touchLearningPlace`
-  (`folded` or `unfolded` on a foldable iPhone with Labs › Learn folded and unfolded
-  separately on, else `null`), `swipeTouchLearning`, `cleanupTagger`,
+  (`folded` or `unfolded` on a foldable iPhone, else `null`), `swipeMapActive` (whether
+  swipes on these keys read the swipe map now), `cleanupTagger`,
   `hexKeyPlacement`, `dictationLanguage` (BCP 47, or `automatic`), `keyboardLayout`
   (`en`/`nb`/`es`/`de`, empty for the dictation bar), `style` (dictation style),
   `adaptiveTouch` (effective enabled flag), `adaptiveTouchActive` (whether personal
@@ -343,6 +343,14 @@ emits `autocorrect_undo` with `revertedVia: "retype"` and no text mutation.
 `margin` (runner-up cost minus first cost), `partnerLanguage`, and `chosenRank`
 (the committed reading's rank, or `"miss"` for an empty result). The existing
 `readings` stay local. `ms` remains available to old readers.
+
+`ui(action: "swipe_learn")` is written when the swipe map learns a swipe (see
+[the swipe map](keyboard.md#touch-learning-by-screen-and-the-swipe-map)): `quality`
+(`stood`, `retried` or `picked`: how the keyboard came to know the word the swipe
+meant), `touches` (how many of its points taught a key: its ends and turns), `gain`
+(how much better the map as it stood explained those touches than the keys without
+it, in nats a touch; negative is worse) and `active` (whether swipes on these keys read
+the map now). No word, key or coordinate is in it.
 
 These fields add no network path. Only the separate internal research app can
 project a session into a previewed zero-prose drop; see

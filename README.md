@@ -88,18 +88,23 @@ on:
   estás?", "Qué bueno!". The closing marks stay, in every style, and typing on
   the keys is unchanged. See
   [`ios/docs/dictation.md`](ios/docs/dictation.md#no-opening--and--settings--labs--output).
-- **Learn folded and unfolded separately** (Settings › Labs, off by default;
-  the row shows only on an iPhone that folds). Thumbs land differently on the
-  cover screen and on the inner screen, so the keyboard keeps what it learns
-  about your taps apart for each: Learn how I type's tap averages and Adaptive
-  touch's centres. Both start from what was learned before, and turning the
-  switch off reads exactly what it read before. See
-  [`ios/docs/keyboard.md`](ios/docs/keyboard.md#touch-learning-by-screen-and-in-swipes-settings--labs).
-- **Swipe with touch learning** (Settings › Labs, off by default). A swipe is
-  read against the key centres the keyboard learned from your taps, instead of
-  the keys as drawn. Whether it reads real swipes better is not measured yet.
-  Same section of
-  [`ios/docs/keyboard.md`](ios/docs/keyboard.md#touch-learning-by-screen-and-in-swipes-settings--labs).
+- **Touch learning by screen** (no switch; on an iPhone that folds). Thumbs
+  land differently on the cover screen and on the inner screen, so the keyboard
+  keeps what it learns about your touches apart for each: Learn how I type's
+  tap averages, Adaptive touch's centres and the swipe map. Each screen starts
+  from the taps learned before. See
+  [`ios/docs/keyboard.md`](ios/docs/keyboard.md#touch-learning-by-screen-and-the-swipe-map).
+- **The swipe map** (no switch; on with Privacy › Learn how I type and Swipe
+  typing). Swipe typing learns where your swipes pass each key and how widely,
+  from swipes alone, and reads your next swipes against that instead of the
+  keys as drawn; taps teach it nothing and it teaches taps nothing. It learns
+  from what happens to a swiped word: left alone, replaced by another reading
+  from the strip, or deleted and swiped or typed again. A map is read only
+  after about 25 swipes on a keyboard and only while swipes read better with
+  it. A foldable iPhone has four maps: taps and swipes, folded and unfolded.
+  Reset touch learning clears it. Whether it reads real swipes better is not
+  measured yet. Same section of
+  [`ios/docs/keyboard.md`](ios/docs/keyboard.md#touch-learning-by-screen-and-the-swipe-map).
 - **Swipe space to delete a word** (Settings › Labs, off by default). A quick
   slide left along the space bar deletes the last word, one word a swipe. With
   two or more keyboard languages it takes the place of the swipe to the next

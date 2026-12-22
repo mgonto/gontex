@@ -219,6 +219,11 @@ nonisolated struct SwipeDecoder: Sendable {
     let model: TypingDecoderModel
     var parameters: Parameters
     var keyGaussians: KeyGaussians?
+    /// Your own swipe map for the keys a swipe is on now (`SwipeMap`): each key's position
+    /// and size as your swipes showed them, in place of `keyGaussians`' or, where no table
+    /// describes the keys, of a neutral key's. Nil until enough was learned on those keys,
+    /// and then a swipe reads exactly as without it.
+    var personal: SwipeMapProfile?
     private var batchingWordSync = false
     var neverSuggest = TypingDecoder.NeverSuggest() {
         didSet { if !batchingWordSync { rebuildSkipBits() } }
@@ -284,7 +289,9 @@ nonisolated struct SwipeDecoder: Sendable {
         let pitch = Vec(x: Double(keys.pitch.width), y: Double(keys.pitch.height))
         guard pitch.x > 0, pitch.y > 0, path.count >= 2, limit > 0, p.samples >= 4 else { return none }
         let activeGaussians = (keyGaussians != nil && Self.isStandardQwerty(keys)) ? keyGaussians : nil
-        let grid = KeyGrid(keys, model: model, pitch: pitch, gaussians: activeGaussians, centroidScale: p.keyCentroidScale)
+        let grid = KeyGrid(
+            keys, model: model, pitch: pitch, gaussians: activeGaussians, personal: personal, centroidScale: p.keyCentroidScale
+        )
         let keyCount = grid.centres.count
         guard keyCount >= 2, keyCount <= 64 else { return none }
         guard let gesture = Gesture(path, times: times, pitch: pitch, parameters: p), gesture.length >= p.minimumLength,

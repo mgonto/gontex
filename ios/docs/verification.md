@@ -400,20 +400,36 @@ What the simulator proves and what only a physical iPhone can.
   hands, host apps' text reports, Full Access off on a device (whether the switch is
   readable, the extension's own container), and how often people retype or undo are
   unverified.
-- **Touch learning by screen, and in swipes (Labs, both off by default):**
-  `FullKeyboardEngineTests+TouchLearningPlaces` cover which screen is which place and that
-  an iPhone that doesn't fold has none; that a tap teaches only the place it landed in, in
+- **Touch learning by screen, and the swipe map (no switch):**
+  `FullKeyboardEngineTests+TouchLearningPlaces` cover which screen is which place, that
+  an iPhone that doesn't fold has none, and that the keys are in their posture's place
+  with no switch; that a tap teaches only the place it landed in, in
   the journal and its file; that both places start from what was learned before, at most
   60 taps a letter, and that neither reads the other's taps; that a journal with no place
   is written as before; Adaptive touch's file for each place (started from the shared
   one, which stays byte for byte, and dropped by a reset) and its in-memory averages
-  without Full Access; and that a swipe reads the drawn keys with its switch off and the
-  learned centres with it on, where a path through them reads as its word. In the iPhone
-  Duo simulator (iOS 27.3) both rows show in Labs, and with both on the keyboard preview
-  goes from the cover screen to the inner screen and back; a hinge at 90° keeps the inner
-  screen, so it learns as unfolded. Neither
-  switch has been tried on an iPhone, folded, unfolded or half-open, and whether a swipe
-  reads better against learned centres is unmeasured.
+  without Full Access; and that a swipe reads the drawn keys whatever Learn how I type's
+  offsets and Adaptive touch's centres hold. `FullKeyboardEngineTests+SwipeMap` cover the
+  map's arithmetic (a key moves a sixth of the way after two touches and to its bound at
+  most, its size changes far more slowly and within its range, old touches fade); that a
+  plane is read only past 60 touches' worth and only while its swipes read better with it,
+  that a lesson can be taken back, and that the ninth plane replaces the one unused
+  longest; what a swipe teaches (its two ends and the path's own turns, weighted, gated,
+  and never an end the thumb was moving fast through); which word a swipe meant (it
+  stood once the next word was finished, by a swipe, by taps or by an autocorrected word;
+  a strip pick; a take-back followed by another swipe or by the word tapped in; and
+  nothing for a take-back followed by a word the path was never read as, for an edited
+  word, or for the last word); that nothing is learned with Learn how I type off, in a
+  field without autocorrect or in a secure one; that a swipe's touch-down is no tap for
+  Learn how I type; that after forty swipes run 0.28 of a key right and 0.3 down, ten
+  other words swiped the same way fit better and read as themselves, while a path through
+  the drawn keys still reads; and the file for each place (numbers a key, no word, read
+  back as written, dropped by Reset touch learning, one from before a reset not read) and
+  the in-memory maps without Full Access. All of it is straight synthetic paths in the
+  simulator: nothing here was swiped by a thumb, on an iPhone or on a foldable one, so
+  whether real swipes read better, how fast a real map settles, and whether the monitor
+  switches a bad one off in practice are unmeasured. The four maps were not exercised
+  across a real fold; the half-open case is as unverified as before.
 - **Typing gate (`scripts/typing-gate.py`):** two launches give the same outputs input for
   input (English and Spanish, 12,504 inputs, the hash seed left to chance). Before, words
   the taps fit equally well were cut in a dictionary's own order, and five launches of one

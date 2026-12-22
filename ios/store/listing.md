@@ -264,9 +264,10 @@ Gontex is a fork of Hex (App Store ID 6836837368), which is open source under th
 What Gontex adds to Hex, each a switch in Settings › Labs:
 - Swipe in all languages: swipe typing reads every chosen language at once (the space bar says "Multi").
 - Spanish with vos: a Spanish typing model with the verb forms and words of Argentina and Uruguay.
-- Learn folded and unfolded separately, and Swipe with touch learning: touch learning for foldable iPhones.
 - Keyboard words in dictation, No opening ¿ and ¡, Pull down to undo autocorrect, Swipe space to delete a word.
 - Remote transcription: optional dictation through ElevenLabs or AssemblyAI with the person's own API key.
+
+Without a switch, while Privacy › Learn how I type is on: a foldable iPhone's keyboard learns the cover screen and the inner screen apart, and swipe typing learns where swipes pass each key. Both stay on the iPhone.
 
 To try it: open Gontex and follow the setup, which adds Gontex Keyboard in Settings › General › Keyboard › Keyboards. Then pick English and Español in Gontex › Settings › Keyboard › Languages and turn on Swipe in all languages in Labs.
 

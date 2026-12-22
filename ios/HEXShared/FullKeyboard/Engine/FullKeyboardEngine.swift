@@ -139,13 +139,6 @@ final class FullKeyboardEngine {
     /// The personal centres' offsets by letter, in points, while `adaptiveHitTest` is on and
     /// a profile is in use; else none.
     var hitOffsets: [Character: CGVector] = [:]
-    /// The offsets the tap decoder's centres are moved by now (`syncDecoderKeys`): Adaptive
-    /// touch's while a profile is in use, else Learn how I type's.
-    var decoderOffsets: [Character: CGVector] = [:]
-    /// Settings › Labs › Swipe with touch learning: a swipe is read against those centres too.
-    var swipeReadsTouchLearning = false
-    /// Settings › Labs › Learn folded and unfolded separately (`learningPlace`).
-    var learnsPosturesApart = false
 
     private func syncAdaptiveField() {
         adaptiveLearning = adaptiveTouch.flatMap { AdaptiveTouch.allows(field: field, target: target) ? $0 : nil }
@@ -662,6 +655,7 @@ final class FullKeyboardEngine {
         // offset toward a neighbour instead of this key's own grip.
         if recordsTap, key.character != nil, !touch.claimed {
             learning?.recordTap(on: key, at: point, in: learningPlace)
+            touch.countedTap = key
         }
         if key.character != nil || key.kind == .delete || key.kind == .space || key.kind == .returnKey {
             noteTypedDuringHeldLayerSwitch()
@@ -1126,7 +1120,7 @@ final class FullKeyboardEngine {
         let decodeUs = Int((DispatchTime.now().uptimeNanoseconds - decodeStarted) / 1_000)
         adaptiveLearning?.finish(token: replaced.typed, corrected: replaced.replacement, before: before)
         let prefix = before.map { String($0.dropLast(replaced.typed.count)) }
-        ownWordEnded(nil, before: prefix)
+        ownWordEnded(nil, before: prefix, ending: .corrected)
         let rendered = replaced.replacement + smartened(ending, after: replaced.replacement.last)
         rememberTypingContext(before: prefix, inserted: rendered)
         typingLog?.edit("autocorrect", [
@@ -1232,7 +1226,7 @@ final class FullKeyboardEngine {
         adaptiveLearning?.finish(token: token, corrected: fix.replacement, previousRevised: false, before: before)
         let inserted = word + ending
         let prefix = String(before.dropLast(fix.original.count))
-        ownWordEnded(nil, before: prefix)
+        ownWordEnded(nil, before: prefix, ending: .corrected)
         let rendered = smartened(inserted, after: .some(prefix.last))
         rememberTypingContext(before: prefix, inserted: rendered)
         tokenTaps.removeAll()
@@ -1401,6 +1395,8 @@ final class FullKeyboardEngine {
     // MARK: - Swipe typing (Settings › Keyboard › Swipe typing; FullKeyboardEngine+SwipeTyping.swift)
 
     var swipedWord: SwipedWord?
+    /// The swipe map for where the keyboard is now (`SwipeMap`); nil while Learn how I type is off.
+    var swipeMap: SwipeMap?
     /// Words just taken back after swipes typed them, which the next swipe there skips.
     let swipeRetries = SwipeRetries()
     /// Settings › Labs › Delete swiped words letter by letter (off by default).

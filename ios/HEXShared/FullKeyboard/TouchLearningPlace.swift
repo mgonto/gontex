@@ -1,27 +1,27 @@
 import CoreGraphics
 import Foundation
 
-/// Settings › Labs › Learn folded and unfolded separately (off by default, shown on a foldable
-/// iPhone only): the two places an iPhone Duo's taps are learned in, one for each screen.
-/// Each has its own tap averages in Learn how I type's journal
-/// (`TypingJournalSnapshot.placeKeys`) and its own Adaptive touch file
-/// (`AdaptiveTouch.fileName(for:)`), and reads and updates only those. Every other iPhone,
-/// and the Duo with the switch off, has no place: one shared learning, as before.
+/// The two places an iPhone Duo's touches are learned in, one for each screen: a thumb
+/// lands differently on the cover screen's keys than on the inner screen's. Each has its
+/// own tap averages in Learn how I type's journal (`TypingJournalSnapshot.placeKeys`), its
+/// own Adaptive touch file (`AdaptiveTouch.fileName(for:)`) and its own swipe map
+/// (`SwipeMap.fileName(for:)`), and reads and updates only those. An iPhone that doesn't
+/// fold has no place: one learning for its one screen.
 nonisolated enum TouchLearningPlace: String, CaseIterable, Sendable {
     /// The Duo folded: its cover screen, either way up.
     case folded
     /// The Duo unfolded: its inner screen, upright or turned, split or joined.
     case unfolded
 
-    /// The most taps on a letter that what was learned before the switch counts as in a
-    /// place's own average (`TypingJournalTaps.keys(in:)`). Both places start from it, and
+    /// The most taps on a letter that what was learned before each screen had its own
+    /// learning counts as in a place's own average (`TypingJournalTaps.keys(in:)`). Both places start from it, and
     /// a place's own taps on a letter weigh as much once there are this many.
     static let inheritedTaps = 60
 }
 
 extension KeyboardPosture {
-    /// The place this posture's taps are learned in with Labs › Learn folded and unfolded
-    /// separately on; nil on an iPhone that doesn't fold. The posture is the screen the
+    /// The place this posture's touches are learned in; nil on an iPhone that doesn't
+    /// fold. The posture is the screen the
     /// keyboard's window is on (`KeyboardPosture.current`), not the hinge's angle: a Duo
     /// half open counts as the screen iOS shows the keyboard on.
     var learningPlace: TouchLearningPlace? {
@@ -71,8 +71,9 @@ nonisolated struct TypingJournalTaps: Equatable, Sendable {
     }
 
     /// The averages the keys read in `place`. With no place, the shared ones as they are.
-    /// In a place, its own taps on top of what was learned before the switch, which counts
-    /// as at most `TouchLearningPlace.inheritedTaps` taps a letter at its average: nothing
+    /// In a place, its own taps on top of the shared ones, learned before each screen had
+    /// its own learning, which count as at most `TouchLearningPlace.inheritedTaps` taps a
+    /// letter at their average: nothing
     /// learned is thrown away, both places start from it, and each moves to where its own
     /// taps land as they come. The other place's taps are never read.
     func keys(in place: TouchLearningPlace?) -> [String: TypingJournalKeyStats] {
@@ -113,9 +114,7 @@ extension AdaptiveTouch {
 
 @MainActor
 extension FullKeyboardEngine {
-    /// Where this keyboard's taps are learned now: the Duo's screen with Labs › Learn folded
-    /// and unfolded separately on, else nowhere of its own (the shared learning).
-    var learningPlace: TouchLearningPlace? {
-        learnsPosturesApart ? posture.learningPlace : nil
-    }
+    /// Where this keyboard's touches are learned now: the Duo's screen it is shown on; on
+    /// an iPhone that doesn't fold, nowhere of its own (the one shared learning).
+    var learningPlace: TouchLearningPlace? { posture.learningPlace }
 }

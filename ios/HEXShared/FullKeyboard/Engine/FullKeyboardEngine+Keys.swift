@@ -16,7 +16,6 @@ extension FullKeyboardEngine {
     func syncDecoderKeys() {
         hitOffsets = [:]
         guard let keys = TypingDecoder.Keys(layout: layout, offsets: tapOffsets) else { return }
-        decoderOffsets = tapOffsets
         autocorrect.decoderGeometricKeys = tapOffsets.isEmpty ? keys : TypingDecoder.Keys(layout: layout)
         guard let adaptive = adaptiveTouch?.offsets(for: layout), !adaptive.isEmpty,
               let personal = TypingDecoder.Keys(layout: layout, offsets: adaptive) else {
@@ -24,7 +23,6 @@ extension FullKeyboardEngine {
             autocorrect.decoderBaselineKeys = nil
             return
         }
-        decoderOffsets = adaptive
         autocorrect.decoderKeys = personal
         autocorrect.decoderBaselineKeys = personal == keys ? nil : keys
         if adaptiveHitTest { hitOffsets = adaptive }

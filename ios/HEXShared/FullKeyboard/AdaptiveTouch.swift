@@ -63,13 +63,13 @@ struct AdaptiveTouchSettings {
         }
     }
 
-    /// Reset touch learning: every keyboard forgets what it learned at once, and removes
-    /// any stored file in the shared container.
+    /// Reset touch learning: every keyboard forgets what it learned at once, of taps and of
+    /// swipes (`SwipeMap`), and removes any stored file in the shared container.
     func requestReset(now: TimeInterval = Date().timeIntervalSince1970) {
         resetAt = max(now, resetAt + 0.001)
         summary = nil
         let places: [TouchLearningPlace?] = [nil] + TouchLearningPlace.allCases
-        for url in places.compactMap(AdaptiveTouch.defaultURL(for:)) {
+        for url in places.compactMap(AdaptiveTouch.defaultURL(for:)) + SwipeMap.allURLs {
             try? FileManager.default.removeItem(at: url)
         }
         if let legacy = AdaptiveTouch.legacyV1URL {
@@ -289,7 +289,7 @@ final class AdaptiveTouch {
     /// `persistent`: the keyboard has Full Access, so the switch is read where it is kept and
     /// the averages can be saved; without it Adaptive touch runs (in memory) only once
     /// turned on by hand (`AdaptiveTouchSettings.isEnabled(fullAccess:)`).
-    /// `place`: Labs › Learn folded and unfolded separately, on a Duo (`TouchLearningPlace`).
+    /// `place`: the Duo's screen the keyboard is on (`TouchLearningPlace`).
     /// Each place has its own file and reads and saves only that one; nil is the file
     /// Adaptive touch always had. Going from one to another saves the first and loads the
     /// second, as when Full Access changes.
@@ -366,8 +366,8 @@ final class AdaptiveTouch {
     private static let writer = DispatchQueue(label: "anomaly.hex.adaptive-touch.writer", qos: .utility)
 
     /// `inheriting`: a learning place's file that doesn't exist yet starts as a copy of
-    /// this one (the shared file), so nothing learned before Labs › Learn folded and
-    /// unfolded separately is thrown away. A profile is kept per key plane, and the posture
+    /// this one (the shared file), so nothing learned before each screen had its own
+    /// learning is thrown away. A profile is kept per key plane, and the posture
     /// is part of a plane (`AdaptiveTouchGeometry.key`), so each place goes on with exactly
     /// the profiles learned on its own screen; the other screen's are never read there, and
     /// give up their slots as the place needs them. The shared file is left as it is.

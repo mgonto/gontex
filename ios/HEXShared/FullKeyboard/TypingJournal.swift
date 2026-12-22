@@ -109,9 +109,10 @@ nonisolated struct TypingJournalSnapshot: Codable, Equatable, Sendable {
     static let dictationOutcomeLimit = 500
 
     var keys: [String: TypingJournalKeyStats] = [:]
-    /// Labs › Learn folded and unfolded separately: each learning place's own tap averages
-    /// (`TouchLearningPlace.rawValue`, then the letter). `keys` holds what was learned
-    /// without it, and stays as it was while the switch is on.
+    /// Each learning place's own tap averages on a foldable iPhone
+    /// (`TouchLearningPlace.rawValue`, then the letter). `keys` holds the averages of an
+    /// iPhone that doesn't fold, and on a foldable what was learned before each screen had
+    /// its own, which stays as it was.
     var placeKeys: [String: [String: TypingJournalKeyStats]] = [:]
     var corrections: [TypingJournalCorrection] = []
     /// Word-level (heard → meant) pairs from dictations, with counts.
@@ -461,6 +462,24 @@ final class TypingJournal {
         keysRevision &+= 1
         unsavedTaps += 1
         if unsavedTaps >= 40 { scheduleSave() }
+    }
+
+    /// Takes back a tap `recordTap` counted: the touch became a swipe, and where a swipe
+    /// starts is not where you tap that key.
+    func forgetTap(on key: KeyboardKey, at point: CGPoint, in place: TouchLearningPlace? = nil) {
+        guard let character = key.character?.lowercased(), character.count == 1,
+              key.frame.width > 0, key.frame.height > 0 else { return }
+        var taps = snapshot.taps
+        taps.add(pendingKeys)
+        let counted = place.map { taps.places[$0.rawValue]?[character] } ?? taps.shared[character]
+        guard let counted, counted.count >= 1 else { return }
+        let tap = TypingJournalKeyStats(
+            count: -1,
+            dx: -Double((point.x - key.frame.midX) / key.frame.width),
+            dy: -Double((point.y - key.frame.midY) / key.frame.height)
+        )
+        pendingKeys.add(tap, to: character, in: place)
+        keysRevision &+= 1
     }
 
     /// Called before a backspace removes part of the word being typed.
