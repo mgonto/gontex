@@ -21,11 +21,18 @@ extension FullKeyboardEngine {
     /// when it stays as typed (nil when a correction, a pick or a swipe took its place, or
     /// nothing was typed), with its letters' `taps`. The word staged before it has stood if
     /// it is still right before this one; then this one is staged, if it may be yours and
-    /// its taps fit its letters.
-    func ownWordEnded(_ token: String?, taps: [CGPoint?] = [], before: String?) {
+    /// its taps fit its letters. `ending`: how the word ended, for the swiped word before it
+    /// (`SwipeLessons.wordEnded`); with `corrected`, `before` is the text up to its start.
+    func ownWordEnded(
+        _ token: String?, taps: [CGPoint?] = [], before: String?, ending: SwipeLessons.Ending = .typed
+    ) {
         let staged = stagedOwnWord
         stagedOwnWord = nil
-        guard learning != nil, target.isSecureTextEntry != true, let before else { return }
+        guard learning != nil, target.isSecureTextEntry != true, let before else {
+            swipeRetries.lessons.forget()
+            return
+        }
+        swipeWordEnded(token, before: before, ending: ending)
         if let staged, Self.follows(staged, in: before, ending: token) {
             autocorrect.noteStood(staged.word)
         }

@@ -2,8 +2,9 @@ import UIKit
 import XCTest
 @testable import HEX
 
-/// Settings › Labs › Learn folded and unfolded separately (`TouchLearningPlace`) and Swipe
-/// with touch learning (`FullKeyboardEngine.swipeKeys`).
+/// Touch learning by screen on a foldable iPhone (`TouchLearningPlace`): each screen's taps
+/// are learned apart, always. Swipes read none of it (`FullKeyboardEngine.swipeKeys`); their
+/// own map is in `FullKeyboardEngineTests+SwipeMap.swift`.
 extension FullKeyboardEngineTests {
     private func learningFolder() throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("TouchLearningPlaces-\(UUID().uuidString)")
@@ -50,9 +51,9 @@ extension FullKeyboardEngineTests {
         }
     }
 
-    /// A place is the screen the keyboard is on, and only a Duo with the switch on has one:
-    /// every other iPhone, and the Duo with it off, keeps the one shared learning.
-    func testALearningPlaceIsTheDuosScreenAndOnlyWithItsSwitchOn() {
+    /// A place is the screen the keyboard is on, and only a Duo has one: every other iPhone
+    /// keeps its one learning. The keys are in their posture's place, with no switch to ask.
+    func testALearningPlaceIsTheDuosScreen() {
         XCTAssertNil(KeyboardPosture.phone.learningPlace, "an iPhone that doesn't fold has one learning")
         XCTAssertEqual(KeyboardPosture.cover.learningPlace, .folded)
         XCTAssertEqual(KeyboardPosture.unfoldedWide.learningPlace, .unfolded)
@@ -64,23 +65,8 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(KeyboardPosture.current(screenSize: CGSize(width: 669, height: 951), isFoldable: true).learningPlace, .unfolded)
         XCTAssertNil(KeyboardPosture.current(screenSize: CGSize(width: 951, height: 669), isFoldable: false).learningPlace)
 
-        let settings = FullKeyboardSettings(defaults: defaults)
-        XCTAssertFalse(settings.learnsPosturesApart, "off until turned on")
-        XCTAssertFalse(settings.swipeReadsTouchLearning, "off until turned on")
-        XCTAssertFalse(FullKeyboardSettings(defaults: nil).learnsPosturesApart)
-        XCTAssertFalse(FullKeyboardSettings(defaults: nil).swipeReadsTouchLearning)
-        settings.learnsPosturesApart = true
-        settings.swipeReadsTouchLearning = true
-        XCTAssertEqual(defaults.object(forKey: "experiments.learnPosturesApart") as? Bool, true)
-        XCTAssertEqual(defaults.object(forKey: "experiments.swipeTouchLearning") as? Bool, true)
-
-        XCTAssertFalse(engine.learnsPosturesApart)
-        XCTAssertFalse(engine.swipeReadsTouchLearning)
         for posture in [KeyboardPosture.phone, .cover, .unfoldedWide, .unfoldedTall] {
             fold(engine, to: posture)
-            engine.learnsPosturesApart = false
-            XCTAssertNil(engine.learningPlace, "off: one shared learning")
-            engine.learnsPosturesApart = true
             XCTAssertEqual(engine.learningPlace, posture.learningPlace)
         }
     }
@@ -121,9 +107,10 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(reopened.current.keys["e"]?.count, 1)
     }
 
-    /// What was learned before the switch is not thrown away: both places start from it, as at
-    /// most `inheritedTaps` taps a letter, and each moves to where its own taps land. Neither
-    /// reads the other's taps, and the shared averages stay as they were for the switch off.
+    /// What was learned before each screen had its own learning is not thrown away: both
+    /// places start from it, as at most `inheritedTaps` taps a letter, and each moves to where
+    /// its own taps land. Neither reads the other's taps, and the shared averages stay as
+    /// they were.
     func testEachPlaceStartsFromWhatWasLearnedBeforeAndItsOwnTapsTakeOver() throws {
         var taps = TypingJournalTaps()
         taps.add(TypingJournalKeyStats(count: 500, dx: 100, dy: -50), to: "e", in: nil)
@@ -175,16 +162,15 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(loaded.keys["e"]?.count, 3)
     }
 
-    /// The keys hand each tap to the place they are in: an iPhone's and a Duo's with the
-    /// switch off go to the shared averages, the Duo's with it on to its screen's own.
+    /// The keys hand each tap to the place they are in: an iPhone's go to the shared averages,
+    /// a Duo's to its screen's own.
     func testATapTeachesOnlyTheScreenItLandedOn() throws {
         let folder = try learningFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let journal = TypingJournal(directory: folder, settings: TypingJournalSettings(defaults: defaults))
         engine.journal = journal
-        engine.learnsPosturesApart = true
         type("hello ")
-        XCTAssertEqual(journal.current.keys["l"]?.count, 2, "an iPhone that doesn't fold: the shared averages, switch or not")
+        XCTAssertEqual(journal.current.keys["l"]?.count, 2, "an iPhone that doesn't fold: the shared averages")
         XCTAssertTrue(journal.current.placeKeys.isEmpty)
 
         fold(engine, to: .cover)
@@ -196,10 +182,9 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(journal.current.placeKeys["unfolded"]?["l"]?.count, 4)
         XCTAssertEqual(journal.current.placeKeys["folded"]?["l"]?.count, 2, "unfolded taps never reach the folded averages")
         XCTAssertEqual(journal.current.keys["l"]?.count, 2, "what was learned before stays as it was")
-
-        engine.learnsPosturesApart = false
+        fold(engine, to: .cover)
         type("hello ")
-        XCTAssertEqual(journal.current.keys["l"]?.count, 4, "off: the Duo's taps are the shared averages' again")
+        XCTAssertEqual(journal.current.placeKeys["folded"]?["l"]?.count, 4, "folded again: the cover screen's own")
         XCTAssertEqual(journal.current.placeKeys["unfolded"]?["l"]?.count, 4)
     }
 
@@ -220,7 +205,7 @@ extension FullKeyboardEngineTests {
             AdaptiveTouch.defaultURL(for: .folded)?.deletingLastPathComponent(), AdaptiveTouch.defaultURL?.deletingLastPathComponent()
         )
 
-        // Before the switch: one file, taught on the cover screen by thumbs that land right.
+        // Before each screen had its own: one file, taught on the cover screen by thumbs that land right.
         fold(engine, to: .cover)
         let before = AdaptiveTouch(storage: .file(sharedURL), settings: settings)
         engine.adaptiveTouch = before
@@ -308,11 +293,10 @@ extension FullKeyboardEngineTests {
         XCTAssertTrue(AdaptiveTouch.current === unfolded)
     }
 
-    /// Labs › Swipe with touch learning: off, a swipe is read against the keys as drawn,
-    /// whatever was learned; on, against the centres the tap decoder reads taps with, so a
-    /// path through where the thumbs land reads as its word, and reads better than against
-    /// the drawn centres.
-    func testSwipeTypingReadsYourCentresOnlyWithItsSwitchOn() throws {
+    /// A swipe is read against the keys as drawn, whatever taps taught: not Learn how I
+    /// type's offsets, and not Adaptive touch's centres once a profile is in use. Taps and
+    /// swipes each learn from their own kind of touch.
+    func testSwipeTypingNeverReadsWhatTapsLearned() throws {
         let (field, plane) = try swipeKeyboard()
         let keys = plane.engine
         let stock = keys.swipeKeys
@@ -324,59 +308,30 @@ extension FullKeyboardEngineTests {
         keys.tapOffsets = offsets
         let learned = try XCTUnwrap(TypingDecoder.Keys(layout: keys.layout, offsets: offsets))
         XCTAssertEqual(keys.autocorrect.decoderKeys, learned, "the tap decoder reads them")
-        XCTAssertEqual(keys.swipeKeys, stock, "off: Swipe typing reads the drawn keys")
-
-        keys.swipeReadsTouchLearning = true
-        XCTAssertEqual(keys.swipeKeys, learned, "on: the centres the tap decoder reads")
-        XCTAssertEqual(try XCTUnwrap(keys.swipeKeys.centres["e"]).y, try XCTUnwrap(stock.centres["e"]).y + 0.35 * stock.pitch.height, accuracy: 0.001)
-        XCTAssertEqual(keys.swipeKeys.centres["h"], stock.centres["h"], "a key with nothing learned stays where it is drawn")
-        XCTAssertTrue(SwipeDecoder.isStandardQwerty(learned), "still QWERTY to the swipe decoder")
-
-        // The same path, through where this thumb lands on h, e, l, o, read both ways.
-        let path = SwipePath.through("hello", keys: learned)
-        let decoder = SwipeDecoder(model: try XCTUnwrap(TypingDecoderModel.bundled("en")))
-        let withLearning = decoder.decode(path, keys: learned, limit: 8)
-        let asDrawn = decoder.decode(path, keys: stock, limit: 8)
-        XCTAssertEqual(withLearning.first?.text, "hello")
-        let fit = try XCTUnwrap(withLearning.first { $0.text == "hello" }).geo
-        if let drawn = asDrawn.first(where: { $0.text == "hello" }) {
-            XCTAssertLessThan(fit, drawn.geo, "the path fits the word better against the learned centres")
-        }
-
-        // And the key plane types it.
-        swipe(points: path, on: plane)
-        XCTAssertEqual(field.text, "hello")
+        XCTAssertEqual(keys.swipeKeys, stock, "Swipe typing reads the drawn keys")
         keys.tapOffsets = [:]
-        XCTAssertEqual(keys.swipeKeys, stock, "nothing learned: the drawn keys, switch or not")
-    }
 
-    /// The same with Adaptive touch: once a profile is in use its centres are the tap
-    /// decoder's, and with the switch on the swipe's too. Whatever a profile holds inside
-    /// its bounds, the swipe decoder still takes the keys for QWERTY.
-    func testSwipeTypingReadsAdaptiveTouchsCentresWithItsSwitchOn() throws {
-        let (_, plane) = try swipeKeyboard()
-        let keys = plane.engine
-        let stock = keys.swipeKeys
+        // Adaptive touch, with a profile in use.
         let touch = AdaptiveTouch(storage: .memory, settings: AdaptiveTouchSettings(defaults: defaults))
         keys.adaptiveTouch = touch
-        keys.swipeReadsTouchLearning = true
-        XCTAssertEqual(keys.swipeKeys, stock, "no profile in use yet: the drawn keys")
         try land(touch, dx: 0.2, dy: 0.15)
         XCTAssertTrue(touch.isActive)
-        let personal = try XCTUnwrap(keys.autocorrect.decoderKeys)
-        XCTAssertNotEqual(personal, stock)
-        XCTAssertEqual(keys.swipeKeys, personal, "on: Adaptive touch's centres")
-        XCTAssertGreaterThan(try XCTUnwrap(keys.swipeKeys.centres["e"]).x, try XCTUnwrap(stock.centres["e"]).x)
-        XCTAssertTrue(SwipeDecoder.isStandardQwerty(personal))
-        keys.swipeReadsTouchLearning = false
-        XCTAssertEqual(keys.swipeKeys, stock, "off: the drawn keys")
+        XCTAssertNotEqual(try XCTUnwrap(keys.autocorrect.decoderKeys), stock, "the tap decoder reads its centres")
+        XCTAssertEqual(keys.swipeKeys, stock, "and a swipe still reads the drawn keys")
+        XCTAssertNil(keys.swipeMapProfile, "taps teach the swipe map nothing")
 
-        // The furthest a profile can pull two keys of one row apart: one thumb a bound low, the other a bound high.
-        var extreme: [Character: CGVector] = [:]
-        let bound = CGFloat(AdaptiveTouchModel.boundY) * stock.pitch.height
-        for (letter, centre) in stock.centres {
-            extreme[letter] = CGVector(dx: 0, dy: centre.x < keys.layout.touchAreaFrame.midX ? bound : -bound)
-        }
-        XCTAssertTrue(SwipeDecoder.isStandardQwerty(try XCTUnwrap(TypingDecoder.Keys(layout: keys.layout, offsets: extreme))))
+        swipe("hello", on: plane)
+        XCTAssertEqual(field.text, "hello")
+    }
+
+    /// The bundled table of where swipes pass each key is for QWERTY as drawn: three level
+    /// rows. Keys moved off their rows are not that.
+    func testTheBundledSwipeTableIsForQwertyAsDrawn() throws {
+        let (_, plane) = try swipeKeyboard()
+        let stock = plane.engine.swipeKeys
+        XCTAssertTrue(SwipeDecoder.isStandardQwerty(stock))
+        var tilted: [Character: CGVector] = [:]
+        tilted["p"] = CGVector(dx: 0, dy: 0.4 * stock.pitch.height)
+        XCTAssertFalse(SwipeDecoder.isStandardQwerty(try XCTUnwrap(TypingDecoder.Keys(layout: plane.engine.layout, offsets: tilted))))
     }
 }

@@ -109,9 +109,10 @@ nonisolated struct TypingJournalSnapshot: Codable, Equatable, Sendable {
     static let dictationOutcomeLimit = 500
 
     var keys: [String: TypingJournalKeyStats] = [:]
-    /// Labs › Learn folded and unfolded separately: each learning place's own tap averages
-    /// (`TouchLearningPlace.rawValue`, then the letter). `keys` holds what was learned
-    /// without it, and stays as it was while the switch is on.
+    /// Each learning place's own tap averages on a foldable iPhone
+    /// (`TouchLearningPlace.rawValue`, then the letter). `keys` holds the averages of an
+    /// iPhone that doesn't fold, and on a foldable what was learned before each screen had
+    /// its own, which stays as it was.
     var placeKeys: [String: [String: TypingJournalKeyStats]] = [:]
     var corrections: [TypingJournalCorrection] = []
     /// Word-level (heard → meant) pairs from dictations, with counts.
@@ -458,8 +459,10 @@ final class TypingJournal {
     }
 
     /// Takes back the tap `recordTap` counted for the same key, point and place: its touch-down
-    /// was not where the finger was (`FullKeyboardEngine.takeBackTouchDown`). The averages are
-    /// sums, so they are left as they were before that tap.
+    /// was not where the finger was (`FullKeyboardEngine.takeBackTouchDown`), or the touch
+    /// became a swipe, and where a swipe starts is not where you tap that key
+    /// (`FullKeyboardEngine.beginSwipe`). The averages are sums, so they are left as they
+    /// were before that tap.
     func forgetTap(on key: KeyboardKey, at point: CGPoint, in place: TouchLearningPlace? = nil) {
         guard let (letter, tap) = Self.tap(on: key, at: point) else { return }
         syncExternalChanges()

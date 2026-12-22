@@ -120,10 +120,6 @@ nonisolated extension SwipeDecoder {
         }
     }
 
-    /// Whether `keys` are QWERTY's three rows. The centres may be moved by what was learned
-    /// of your taps (Labs › Swipe with touch learning): each stays within 0.40 of a row of
-    /// its keycap's (`AdaptiveTouchModel.boundY`), so two keys of one row are never 0.9 of
-    /// a row apart, and keys on rows above one another keep 0.70 of a row between them.
     static func isStandardQwerty(_ keys: TypingDecoder.Keys) -> Bool {
         guard let q = keys.centres["q"], let w = keys.centres["w"], let p = keys.centres["p"],
               let a = keys.centres["a"], let s = keys.centres["s"], let l = keys.centres["l"],
@@ -131,7 +127,7 @@ nonisolated extension SwipeDecoder {
             return false
         }
         let py = keys.pitch.height
-        return q.x < w.x && w.x < p.x && abs(q.y - p.y) <= py * 0.9
+        return q.x < w.x && w.x < p.x && abs(q.y - p.y) <= py * 0.25
             && a.x < s.x && s.x < l.x && a.y > q.y + py * 0.5
             && z.x < x.x && x.x < m.x && z.y > a.y + py * 0.5
     }
@@ -397,6 +393,7 @@ nonisolated extension SwipeDecoder {
             model: TypingDecoderModel,
             pitch: Vec,
             gaussians table: KeyGaussians?,
+            personal: SwipeMapProfile? = nil,
             centroidScale: Double
         ) {
             var index: [Character: Int] = [:]
@@ -404,7 +401,8 @@ nonisolated extension SwipeDecoder {
                 index[character] = centres.count
                 let raw = Vec(x: Double(point.x) / pitch.x, y: Double(point.y) / pitch.y)
                 rawCentres.append(raw)
-                let g = table?.entry(for: character)
+                let known = table?.entry(for: character)
+                let g = personal.map { $0.gaussian(for: character, prior: known) } ?? known
                 gaussians.append(g)
                 if let g, centroidScale != 0 {
                     centres.append(Vec(x: raw.x + g.muX * centroidScale, y: raw.y + g.muY * centroidScale))

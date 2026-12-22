@@ -277,6 +277,7 @@ extension FullKeyboardEngine {
         let language = autocorrect.language
         autocorrect.lastRevisionLanguage = language
         learning?.record(.autocorrected, typed: finished.text, final: replacement, language: language.rawValue)
+        if finished.isSwipe { swipeLessonRewritten(finished.text) }
         recordCorrection(
             original: finished.text + " " + (own?.original ?? word), corrected: correctedPlain, ending: ending,
             changes: [.init(from: finished.text, to: replacement, language: language, isRetroactiveRevision: true)] + (own?.changes ?? [])

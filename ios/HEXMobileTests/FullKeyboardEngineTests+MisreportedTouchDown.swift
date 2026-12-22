@@ -140,14 +140,18 @@ extension FullKeyboardEngineTests {
         journalSettings.isEnabled = true
         let journal = TypingJournal(directory: journalDir, settings: journalSettings)
         plane.engine.journal = journal
+        // This keyboard was told it is on the cover screen, so its taps are that screen's.
+        func taps(on letter: String) -> TypingJournalKeyStats? {
+            journal.current.placeKeys[TouchLearningPlace.folded.rawValue]?[letter]
+        }
 
         // A tap on delete, down on n.
         plane.began(id: 1, sample: at(465.67, 164.33, 500))
-        XCTAssertEqual(journal.current.keys["n"]?.count, 1, "counted at the touch-down, as every tap is")
+        XCTAssertEqual(taps(on: "n")?.count, 1, "counted at the touch-down, as every tap is")
         plane.moved(id: 1, sample: at(609.33, 164.67, 500.0083))
         plane.ended(id: 1, sample: at(609.33, 164.67, 500.0458))
         XCTAssertEqual(field.text, "hell")
-        XCTAssertNil(journal.current.keys["n"], "no tap on n: the finger was never there")
+        XCTAssertNil(taps(on: "n"), "no tap on n: the finger was never there")
 
         // A tap on p, down on i: p learns the tap, where the finger was.
         let p = try XCTUnwrap(plane.engine.layout.key(.character("p")))
@@ -155,8 +159,8 @@ extension FullKeyboardEngineTests {
         plane.moved(id: 2, sample: at(619, 63.33, 501.0083))
         plane.ended(id: 2, sample: at(619, 63.33, 501.0625))
         XCTAssertEqual(field.text, "hellp")
-        XCTAssertNil(journal.current.keys["i"])
-        let learned = try XCTUnwrap(journal.current.keys["p"])
+        XCTAssertNil(taps(on: "i"))
+        let learned = try XCTUnwrap(taps(on: "p"))
         XCTAssertEqual(learned.count, 1)
         XCTAssertEqual(learned.dx, Double((619 - p.frame.midX) / p.frame.width), accuracy: 1e-9)
 
@@ -167,7 +171,8 @@ extension FullKeyboardEngineTests {
         plane.ended(id: 3, sample: at(own.x, own.y, 502.05))
         plane.began(id: 4, sample: at(465.67, 164.33, 503))
         plane.ended(id: 4, sample: at(609.33, 164.67, 503.0083))
-        let kept = try XCTUnwrap(journal.current.keys["n"])
+        let kept = try XCTUnwrap(taps(on: "n"))
+        XCTAssertTrue(journal.current.keys.isEmpty, "none of it in the averages every screen shares")
         XCTAssertEqual(kept.count, 1)
         XCTAssertEqual(kept.dx, Double(3 / n.frame.width), accuracy: 1e-9)
     }

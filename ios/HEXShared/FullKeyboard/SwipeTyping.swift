@@ -291,6 +291,7 @@ final class SwipeTyping {
         let limit = snapshot != nil ? SwipeNeuralBlend.candidateLimit : 8
         let path = stroke.points.map(layout.joinedForSwipe)
         let keys = engine.swipeKeys, previous = engine.swipePreviousWord, startsSentence = engine.swipeStartsSentence
+        syncMap()
         let candidates = decoder.decode(
             path, times: stroke.times, keys: keys, previous: previous, startsSentence: startsSentence, limit: limit
         )
@@ -338,11 +339,21 @@ final class SwipeTyping {
                         margin: scored.count > 1 ? scored[1].cost - scored[0].cost : nil,
                         scoredCandidates: engine.autocorrect.typingLMReadsField && engine.autocorrect.typingLM != nil ? scored : [],
                         leftContext: leftContext,
-                        neuralDiagnostic: adjustedDiagnostic)
+                        neuralDiagnostic: adjustedDiagnostic,
+                        trace: engine.swipeMapTrace(path: path, times: stroke.times, keys: keys, readings: scored.map(\.text) + words))
         // What went in says which language the next swipe is likelier in.
         if !others.isEmpty, let typed = engine.swipedWord, typed != before {
             carriedLeans = SwipeLanguageMix.carried(after: typed.word, leans: leans, own: model, others: otherModels)
         }
+    }
+
+    /// Hands the decoders your swipe map for the keys as they are now
+    /// (`FullKeyboardEngine.swipeMapProfile`); none until it has learned enough there.
+    private func syncMap() {
+        let personal = engine.swipeMapProfile
+        guard decoder.personal != personal else { return }
+        decoder.personal = personal
+        for index in others.indices { others[index].personal = personal }
     }
 
     // MARK: - Several languages
@@ -566,6 +577,7 @@ final class SwipeTyping {
         guard now - lastPreviewAt >= Self.previewInterval else { return }
         previewInFlight = true
         lastPreviewAt = now
+        syncMap()
         let decoder = decoder, others = others
         let keys = engine.swipeKeys, previous = engine.swipePreviousWord, startsSentence = engine.swipeStartsSentence
         let leftContext = engine.swipeLeftContext

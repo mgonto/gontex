@@ -47,6 +47,9 @@ extension FullKeyboardEngine {
         var claimReach: CGFloat = 0
         /// Where the finger went down, before a strip touch moved onto row 1 (Adaptive touch).
         var downPoint: CGPoint = .zero
+        /// The key Learn how I type counted this touch-down as a tap on, at `startPoint`:
+        /// taken back if the touch becomes a swipe (`beginSwipe`), whose start is no tap.
+        var countedTap: KeyboardKey?
         /// A docked iPad key pulled down (`KeyboardFlicks`): how far its character has come, 0 to 1;
         /// nil until the finger goes down more than across.
         var flick: CGFloat?
