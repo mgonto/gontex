@@ -405,6 +405,50 @@ final class KeyboardLayoutTests: XCTestCase {
         XCTAssertEqual(KeyboardPosture.current(screenSize: CGSize(width: 669, height: 951), isFoldable: true), .unfoldedTall)
     }
 
+    /// A Duo's keyboard that came up after the phone was unfolded: its window reported the
+    /// 466 × 678 cover screen for as long as it was up, while the keyboard was 655 pt wide on
+    /// the inner one, so it drew the cover's keys, stretched (Record typing logs, 2026-12-22).
+    func testAKeyboardWiderThanItsScreenIsOnTheInnerScreen() {
+        let cover = CGSize(width: 466, height: 678)
+        let turnedCover = CGSize(width: 678, height: 466)
+        let wide = CGSize(width: 951, height: 669)
+        let tall = CGSize(width: 669, height: 951)
+        func screen(_ reported: CGSize, _ keyboardWidth: CGFloat, isFoldable: Bool = true) -> CGSize {
+            KeyboardPosture.screenSize(reported: reported, keyboardWidth: keyboardWidth, isFoldable: isFoldable)
+        }
+        func posture(_ reported: CGSize, _ keyboardWidth: CGFloat) -> KeyboardPosture {
+            .current(screenSize: screen(reported, keyboardWidth), isFoldable: true)
+        }
+        // The session in the log, and the same on the inner screen held upright.
+        XCTAssertEqual(screen(cover, 655), tall)
+        XCTAssertEqual(posture(cover, 655), .unfoldedTall)
+        XCTAssertEqual(screen(cover, 801), wide)
+        XCTAssertEqual(posture(turnedCover, 801), .unfoldedWide)
+        XCTAssertEqual(posture(tall, 801), .unfoldedWide)
+        // The keys come out as on the inner screen: the same window inset, so the same keys.
+        let inset = (screen(cover, 655).width - 655) / 2
+        XCTAssertEqual(inset, 7)
+        XCTAssertEqual(
+            KeyboardLayout(width: 655, posture: posture(cover, 655), windowInset: inset).keys,
+            KeyboardLayout(width: 655, posture: .unfoldedTall, windowInset: 7).keys
+        )
+        // A keyboard that fits the screen it was told is on it, as before, and before it
+        // has a width; so is one wider than its screen at no width the inner screen gives.
+        XCTAssertEqual(screen(cover, 452), cover)
+        XCTAssertEqual(screen(cover, 466), cover)
+        XCTAssertEqual(screen(cover, 0), cover)
+        XCTAssertEqual(screen(turnedCover, 664), turnedCover)
+        XCTAssertEqual(screen(turnedCover, 655), turnedCover)
+        XCTAssertEqual(screen(tall, 655), tall)
+        XCTAssertEqual(screen(wide, 801), wide)
+        XCTAssertEqual(screen(wide, 655), wide)
+        XCTAssertEqual(screen(cover, 664), cover)
+        XCTAssertEqual(screen(cover, 678), cover)
+        // Only the Duo: any other iPhone's screen is taken as reported.
+        let phone = CGSize(width: 402, height: 874)
+        XCTAssertEqual(screen(phone, 655, isFoldable: false), phone)
+    }
+
     /// Apple's keys beside Hex's in the same field (iOS 27.2 simulators), every edge within a
     /// device pixel: the numbers below are Apple's, read off screenshots.
     func testPortraitMetricsMatchApple() {

@@ -638,7 +638,13 @@ taps: Learn how I type's per-letter tap averages and Adaptive touch's personal c
     shows the keyboard on, `unfolded` while the inner screen is lit, at any angle. The
     place follows the posture as it changes (`FullKeyboardView.syncPosture`). In the
     simulator a hinge at 90° keeps the inner screen lit and the keys unfolded; half-open
-    is unverified on an iPhone.
+    is unverified on an iPhone. One correction (`KeyboardPosture.screenSize`): a keyboard
+    that comes up after the Duo is unfolded can be told it is on the cover screen for as
+    long as it stays up, while iOS lays it out at the inner screen's width (655 pt turned,
+    801 pt upright; seen twice in one day's typing log, 2026-12-22). A keyboard that wide
+    on a narrower screen is read as on the inner screen, so it draws and learns as
+    unfolded. In that state iOS also reports each touch-down past the cover's width at
+    the cover's last pixel: see `MisreportedTouchDown`.
   - **Learn how I type:** the journal keeps each place's taps apart (`placeKeys` in
     `typing-journal.json`, written only once a place has taps, so the file of an iPhone
     that doesn't fold is unchanged). Nothing learned before is thrown away: both places
