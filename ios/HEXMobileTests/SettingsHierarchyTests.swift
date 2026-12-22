@@ -87,7 +87,9 @@ final class SettingsHierarchyTests: XCTestCase {
         func line(_ state: TypingLMDownload.State, installed: Int64? = nil, eligible: Bool = true) -> String {
             SmartContextStatus.line(eligible: eligible, state: state, installedBytes: installed)
         }
-        XCTAssertEqual(line(.idle), "Not downloaded · 69.5\u{00A0}MB")
+        // A size is written as the iPhone's region writes numbers: 69.5 MB, or 69,5 MB.
+        let decimal = Locale.current.decimalSeparator ?? "."
+        XCTAssertEqual(line(.idle), "Not downloaded · 69\(decimal)5\u{00A0}MB")
         XCTAssertEqual(
             SmartContextStatus.line(eligible: true, state: .idle, installedBytes: nil, downloadBytes: 35_000_000),
             "Not downloaded · 35\u{00A0}MB"

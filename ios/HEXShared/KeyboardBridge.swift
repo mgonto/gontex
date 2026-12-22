@@ -504,9 +504,24 @@ nonisolated enum KeyboardFullAccess: Equatable, Sendable {
 @MainActor
 struct KeyboardBridge {
     nonisolated static let appGroup = "group.anomaly.hex.mobile"
+    /// Whether this process is a unit-test run: XCTest sets the variable in the app it loads
+    /// its tests into, and nothing sets it on an iPhone.
+    nonisolated static let isUnderTest = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    /// Where a unit-test run keeps what the app would keep in the App Group's defaults.
+    nonisolated static let testDefaultsSuite = "\(appGroup).tests"
     /// Single cached App Group UserDefaults handle across the app and keyboard extension,
     /// avoiding repeated CFPreferences suite setup on hot paths and timer ticks.
-    nonisolated(unsafe) static let sharedDefaults: UserDefaults? = UserDefaults(suiteName: appGroup)
+    ///
+    /// A unit-test run gets defaults of its own instead, emptied as the run starts. The tests
+    /// run inside the app on a simulator, and its App Group holds whatever was last saved
+    /// there by someone using the app: a Labs switch left on, three languages, a number row.
+    /// Read by a test, those change what the keyboard under test does, and the test fails on
+    /// that simulator alone; written by a test, a setting stays in the app after the run.
+    nonisolated(unsafe) static let sharedDefaults: UserDefaults? = {
+        guard isUnderTest else { return UserDefaults(suiteName: appGroup) }
+        UserDefaults.standard.removePersistentDomain(forName: testDefaultsSuite)
+        return UserDefaults(suiteName: testDefaultsSuite)
+    }()
 
     nonisolated static func defaults(suiteName: String) -> UserDefaults? {
         suiteName == appGroup ? sharedDefaults : UserDefaults(suiteName: suiteName)

@@ -18,17 +18,6 @@ nonisolated struct SwipeMapObservation: Equatable, Sendable {
     var dy: Double
     var weight: Double
     var kind: Kind
-
-    /// How many of a key's own spreads this kind of touch scatters by: the decoder's for a
-    /// swipe's two ends (`SwipeDecoder.applyAnisotropicEndpointCosts`), and wider at a
-    /// corner, which a thumb cuts.
-    var scale: Double {
-        switch kind {
-        case .start: 1.35
-        case .end: 1.45
-        case .corner: 1.6
-        }
-    }
 }
 
 /// A finished swipe kept until the text shows which word it meant: its path as the decoder

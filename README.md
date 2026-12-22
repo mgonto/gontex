@@ -102,8 +102,10 @@ on:
   from the strip, or deleted and swiped or typed again. A map is read only
   after about 25 swipes on a keyboard and only while swipes read better with
   it. A foldable iPhone has four maps: taps and swipes, folded and unfolded.
-  Reset touch learning clears it. Whether it reads real swipes better is not
-  measured yet. Same section of
+  Reset touch learning clears it. In tests that swipe the way a thumb does it
+  changes nothing for a thumb that lands where most do and reads more words
+  right for one that lands off-centre; against recordings of real people's
+  swipes it is not measured yet. Same section of
   [`ios/docs/keyboard.md`](ios/docs/keyboard.md#touch-learning-by-screen-and-the-swipe-map).
 - **Swipe space to delete a word** (Settings › Labs, off by default). A quick
   slide left along the space bar deletes the last word, one word a swipe. With

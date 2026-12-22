@@ -709,9 +709,16 @@ I type and Adaptive touch as before, and the swipes' side follows Learn how I ty
     up. Position: the key as it was counts as 10 touches, so 10 of yours move it halfway,
     never more than 0.30 of a key sideways or 0.35 up or down. Size: it counts as 40, and
     stays between 0.7 and 1.4 times what it was, so size takes a few hundred swipes to
-    settle. A key keeps the weight of its last 300 touches or so. Size is learned only
-    from swipes whose word the keyboard came to know, and a far touch counts for less, so
-    it reads somewhat narrower than a thumb's true scatter; its floor bounds that.
+    settle. A key keeps the weight of its last 300 touches or so. Size is the scatter of
+    your touch-downs, lifts and turns as they are, the scale `en.hxkg`'s keys are in
+    (`fit-swipe-gaussians.py` fits each key to those same three kinds of point), so
+    someone who swipes as the table says keeps the table's keys. (The map's first version
+    divided each touch's scatter by the decoder's own widening for that kind of touch,
+    1.35 to 1.6, which sized every key toward three quarters of the table's as it
+    learned, for anyone; a map saved that way starts over, `SwipeMapModel.currentVersion`
+    2.) Size is learned only from swipes whose word the keyboard came to know, and a far
+    touch counts for less, so it reads slightly narrower than a thumb's true scatter; its
+    floor bounds that.
   - **When it is read:** not until a key plane has learned 60 touches' worth (about 25
     swipes), and then only while it helps. Before each swipe is learned, the map as it
     stood is scored on it against the keys as they were; when the recent swipes (the last
@@ -727,9 +734,14 @@ I type and Adaptive touch as before, and the swipes' side follows Learn how I ty
     learned where Learn how I type may not learn (`TypingJournal.allows`) or in a secure
     field. Reset touch learning and Delete what Hex learned drop every place's files,
     Adaptive touch's and the swipe map's.
-  - Whether it reads real swipes better is unmeasured: the tests swipe straight lines
-    through keys moved by a fixed offset. Record typing logs note each lesson
-    (`swipe_learn`) and whether the map was read (`swipeMapActive`).
+  - Whether it reads real people's swipes better is unmeasured. The tests swipe straight
+    lines through keys moved by a fixed offset, and swipes shaped like a thumb's (rounded
+    turns, slowing to land, each landing drawn from `en.hxkg`'s keys, which were fitted to
+    real swipes): on those a thumb that swipes as the table says is read the same with
+    the map as without, and one that lands 0.3 of a key low and right is read right more
+    often (76 to 80 of 80 long words, 83 to 120 of 144 short ones a key from another
+    word). No recording of a person's swipes was read against it. Record typing logs note
+    each lesson (`swipe_learn`) and whether the map was read (`swipeMapActive`).
 
 ## Smart context autocorrect (Settings › Labs › Smart context autocorrect)
 

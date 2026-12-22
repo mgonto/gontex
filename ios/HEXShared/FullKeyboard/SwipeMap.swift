@@ -4,39 +4,36 @@ import Foundation
 /// What swipes taught about one key on one key plane: weighted sums of where the path was,
 /// measured from the key's drawn centre in key pitches, when that key was meant.
 ///
-/// `n`, `x`, `y` give the mean. The `q` sums are the same with each weight divided by the
-/// square of its kind's spread (`SwipeMapObservation.scale`): a touch-down, a lift and a
-/// corner each scatter by a different multiple of a key's own spread, and dividing puts them
-/// on the one scale the decoder's per-key spread is in.
+/// `n`, `x`, `y` give the mean and `xx`, `yy`, `xy` the scatter about it. A touch-down, a
+/// lift and a turn all count on the one scale, as they are: that is the scale the bundled
+/// table's keys are in (`ios/scripts/fit-swipe-gaussians.py` fits each key to those same
+/// three kinds of point, pooled), so someone who swipes as the table says people do
+/// teaches the map the table's own keys, and the decoder reads them as it always did. How
+/// much wider than a key's spread a swipe's ends land is the decoder's own to say
+/// (`SwipeDecoder.applyAnisotropicEndpointCosts`), for the table's keys and these alike.
 nonisolated struct SwipeMapKeyStats: Codable, Equatable, Sendable {
     var n = 0.0
     var x = 0.0
     var y = 0.0
-    var q = 0.0
-    var qx = 0.0
-    var qy = 0.0
-    var qxx = 0.0
-    var qyy = 0.0
-    var qxy = 0.0
+    var xx = 0.0
+    var yy = 0.0
+    var xy = 0.0
 
     mutating func add(_ o: SwipeMapObservation) {
-        let w = o.weight, v = o.weight / (o.scale * o.scale)
+        let w = o.weight
         n += w
         x += w * o.dx
         y += w * o.dy
-        q += v
-        qx += v * o.dx
-        qy += v * o.dy
-        qxx += v * o.dx * o.dx
-        qyy += v * o.dy * o.dy
-        qxy += v * o.dx * o.dy
+        xx += w * o.dx * o.dx
+        yy += w * o.dy * o.dy
+        xy += w * o.dx * o.dy
         // A touch taken back (`SwipeMapModel.unlearn`) may leave nothing.
         if n <= 1e-9 { self = SwipeMapKeyStats() }
         // Old swipes fade once a key has plenty, so the map follows a grip that changes.
         if n > SwipeMapModel.keyWeightLimit {
             let keep = SwipeMapModel.keyWeightLimit / n
             n *= keep; x *= keep; y *= keep
-            q *= keep; qx *= keep; qy *= keep; qxx *= keep; qyy *= keep; qxy *= keep
+            xx *= keep; yy *= keep; xy *= keep
         }
     }
 }
@@ -72,7 +69,10 @@ nonisolated struct SwipeMapModel: Codable, Equatable, Sendable {
         var weight: Double { keys.values.reduce(0) { $0 + $1.n } }
     }
 
-    static let currentVersion = 1
+    /// 2: a key's scatter is kept as it is. Version 1 divided each touch's by its kind's
+    /// spread, which sized every key about a quarter narrower than the table's as it
+    /// learned, for anyone; a map saved that way starts over.
+    static let currentVersion = 2
     /// Planes kept; the one unused longest gives way.
     static let planeLimit = 8
     /// What a plane must have learned before a swipe reads it: about 25 swipes.
@@ -93,6 +93,7 @@ nonisolated struct SwipeMapModel: Codable, Equatable, Sendable {
     static let disengageGain: Float = -0.05
     static let engageGain: Float = 0.02
     /// A key no table describes: read with it, a swipe's ends cost what they do without a map.
+    /// Swipes then size it as they land, within `spreadRange`.
     static let neutral = SwipeDecoder.KeyGaussian(muX: 0, muY: 0, sigmaX: 0.285, sigmaY: 0.285, rho: 0)
 
     var version = SwipeMapModel.currentVersion
@@ -180,10 +181,10 @@ nonisolated struct SwipeMapModel: Codable, Equatable, Sendable {
         var out = prior
         out.muX = prior.muX + max(-maxShiftX, min(maxShiftX, (k * prior.muX + n * meanX) / (k + n) - prior.muX))
         out.muY = prior.muY + max(-maxShiftY, min(maxShiftY, (k * prior.muY + n * meanY) / (k + n) - prior.muY))
-        // The scatter about the swipes' own mean, on the key's scale.
-        let sxx = max(0, stats.qxx - 2 * meanX * stats.qx + meanX * meanX * stats.q)
-        let syy = max(0, stats.qyy - 2 * meanY * stats.qy + meanY * meanY * stats.q)
-        let sxy = stats.qxy - meanX * stats.qy - meanY * stats.qx + meanX * meanY * stats.q
+        // The scatter about the swipes' own mean.
+        let sxx = max(0, stats.xx - n * meanX * meanX)
+        let syy = max(0, stats.yy - n * meanY * meanY)
+        let sxy = stats.xy - n * meanX * meanY
         let v = spreadStrength
         let varX = (v * prior.sigmaX * prior.sigmaX + sxx) / (v + n)
         let varY = (v * prior.sigmaY * prior.sigmaY + syy) / (v + n)
@@ -195,10 +196,11 @@ nonisolated struct SwipeMapModel: Codable, Equatable, Sendable {
         return out
     }
 
-    /// How well `key` explains one touch, in nats, as the decoder costs a swipe's ends.
+    /// How well `key` explains one touch, in nats: its own position and spread, as the map
+    /// learns them. A touch far off any key counts as no farther than 12.
     static func logLikelihood(_ o: SwipeMapObservation, _ key: SwipeDecoder.KeyGaussian) -> Double {
-        let m = min(12.0, key.mahalanobisSq(dx: o.dx - key.muX, dy: o.dy - key.muY, scale: o.scale))
-        return -0.5 * m - key.halfLogDet(scale: o.scale)
+        let m = min(12.0, key.mahalanobisSq(dx: o.dx - key.muX, dy: o.dy - key.muY))
+        return -0.5 * m - key.halfLogDet()
     }
 }
 
