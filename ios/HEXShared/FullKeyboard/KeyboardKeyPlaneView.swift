@@ -28,6 +28,8 @@ final class KeyboardKeyPlaneView: UIView {
 
     private var touchIDs: [ObjectIdentifier: Int] = [:]
     private var nextTouchID = 0
+    /// Each finger's touch-down until its next sample arrives (`restartMisreportedDown`).
+    private var freshDowns: [Int: TypingLogTouchSample] = [:]
     private var deleteTimer: Timer?
     private var deleteStartedAt: TimeInterval = 0
     /// Hold delete and slide left to delete word by word (`DeleteWordSwipe`).
@@ -715,13 +717,20 @@ final class KeyboardKeyPlaneView: UIView {
         }
         // A swipe still under way types its word before this key's letter.
         swipe?.touchWillBegin()
+        freshDowns[id] = sample
+        press(id: id, sample: sample)
+    }
+
+    /// A finger going down on the keys. `restarted`: the same press again, where the finger
+    /// really is (`restartMisreportedDown`); it already ticked, and its touch-down is logged.
+    private func press(id: Int, sample: TypingLogTouchSample, restarted: Bool = false) {
         // The key's tick and click go first, on touch-down as Apple's do: the press's own work
         // (a rollover's commit, autocorrect, suggestions) used to run before them and could
         // delay them by tens of milliseconds while typing fast.
-        if let kind = engine.keyKind(at: sample.point) {
+        if !restarted, let kind = engine.keyKind(at: sample.point) {
             onKeyDown?(kind)
         }
-        if let log = typingLog {
+        if !restarted, let log = typingLog {
             log.touch(.began, id: id, sample: sample, key: engine.key(at: sample.point), under: engine.layout.hitTest(sample.point))
         }
         engine.touchBegan(id: id, at: sample.point)
@@ -741,6 +750,12 @@ final class KeyboardKeyPlaneView: UIView {
     }
 
     func moved(id: Int, sample: TypingLogTouchSample) {
+        // A touch-down iOS reported somewhere else is pressed again here before anything reads
+        // the jump as a slide or a swipe.
+        if restartMisreportedDown(id: id, at: sample) {
+            typingLog?.touch(.moved, id: id, sample: sample, key: engine.touches[id]?.key, under: engine.layout.hitTest(sample.point))
+            return
+        }
         // Check row-2-to-space downward retargeting BEFORE swipe promotion so a low row-2
         // thumb slide onto Space never flashes the swipe trail.
         if swipe?.owns(id) != true,
@@ -794,6 +809,9 @@ final class KeyboardKeyPlaneView: UIView {
     }
 
     func ended(id: Int, sample: TypingLogTouchSample) {
+        // A tap too quick for a move between its touch-down and its lift: the lift is the
+        // first sample to say where the finger was.
+        restartMisreportedDown(id: id, at: sample)
         cancelAccentTimer(for: id)
         if let swipe, swipe.owns(id) {
             typingLog?.touch(.ended, id: id, sample: sample, key: nil, under: engine.layout.hitTest(sample.point))
@@ -807,6 +825,43 @@ final class KeyboardKeyPlaneView: UIView {
         typingLog?.touch(.ended, id: id, sample: sample, key: engine.touches[id]?.key, under: engine.layout.hitTest(sample.point))
         engine.touchEnded(id: id, at: sample.point)
         if let lingering { linger(lingering) }
+    }
+
+    /// Presses a touch again where the finger is when iOS reported its touch-down somewhere
+    /// else (`MisreportedTouchDown`: the Duo just unfolded, a tap on delete read as a swipe from
+    /// n); true when it did. Called with each touch's first sample after its touch-down. The
+    /// touch-down is taken back, as a cancelled touch is (with the tap Learn how I type counted
+    /// for it), and the press starts over at the finger with its own touch-down time. The log keeps both samples as iOS sent them, with
+    /// a `touch_down_misreported` line between them.
+    ///
+    /// A touch-down that already acted (delete, shift, a page key) or that another finger's
+    /// touch-down already typed stays as it is: neither can be taken back.
+    @discardableResult
+    private func restartMisreportedDown(id: Int, at sample: TypingLogTouchSample) -> Bool {
+        guard let down = freshDowns.removeValue(forKey: id),
+              MisreportedTouchDown.isMisreported(down, next: sample) else { return false }
+        if let touch = engine.touches[id] {
+            guard !touch.committed else { return false }
+            switch touch.key.kind {
+            case .delete, .shift, .layerSwitch: return false
+            case .character, .space, .returnKey, .hex, .globe, .emoji, .dismiss: break
+            }
+        }
+        typingLog?.ui("touch_down_misreported", [
+            TypingLogField("id", .int(id)),
+            TypingLogField("down", .array([.pt(down.point.x), .pt(down.point.y)])),
+            TypingLogField("at", .array([.pt(sample.point.x), .pt(sample.point.y)])),
+        ])
+        let ticked = engine.keyKind(at: down.point) != nil
+        cancelAccentTimer(for: id)
+        swipe?.forget(id)
+        engine.takeBackTouchDown(id: id)
+        var restart = sample
+        restart.timestamp = down.timestamp
+        // A touch-down off the keys ticked for no key: the key it meant ticks now.
+        if !ticked, let kind = engine.keyKind(at: restart.point) { onKeyDown?(kind) }
+        press(id: id, sample: restart, restarted: true)
+        return true
     }
 
     /// The function key a lifting touch leaves shaded a moment, if any.
@@ -917,6 +972,7 @@ final class KeyboardKeyPlaneView: UIView {
     }
 
     func cancelled(id: Int, sample: TypingLogTouchSample) {
+        freshDowns[id] = nil
         cancelAccentTimer(for: id)
         if let swipe, swipe.owns(id) {
             typingLog?.touch(.cancelled, id: id, sample: sample, key: nil, under: engine.layout.hitTest(sample.point))
@@ -937,6 +993,7 @@ final class KeyboardKeyPlaneView: UIView {
             typingLog?.ui("touches_cancelled", [TypingLogField("count", .int(touchIDs.count))])
         }
         touchIDs.removeAll()
+        freshDowns.removeAll()
         for work in accentHoldWork.values { work.cancel() }
         accentHoldWork.removeAll()
         stopDeleteRepeat()

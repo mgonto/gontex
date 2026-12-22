@@ -440,10 +440,12 @@ final class FullKeyboardView: UIView {
 
     /// Reads which device and posture the keyboard is on, and how far iOS set it in from the
     /// screen's sides, from its window. The Duo's unfolded screen has regular size classes either
-    /// way up, so the size classes alone can't tell its postures apart.
+    /// way up, so the size classes alone can't tell its postures apart. A window that still
+    /// reports the cover screen under a keyboard wider than it is read as the inner screen
+    /// (`KeyboardPosture.screenSize`).
     private func syncPosture() {
         guard let screen = window?.windowScene?.screen ?? window?.screen else { return }
-        let size = screen.bounds.size
+        let size = KeyboardPosture.screenSize(reported: screen.bounds.size, keyboardWidth: bounds.width, isFoldable: Self.isFoldable)
         let posture = KeyboardPosture.current(screenSize: size, isFoldable: Self.isFoldable)
         let inset = posture == .phone ? 0 : max(0, (size.width - bounds.width) / 2)
         let phoneSize = KeyboardPhoneSize.current(screenSize: size)
@@ -466,7 +468,7 @@ final class FullKeyboardView: UIView {
     }
 
     /// The posture as the keyboard's window shows it now; nil on the Duo before it has one.
-    var currentPosture: KeyboardPosture? { KeyboardPosture.current(in: window) }
+    var currentPosture: KeyboardPosture? { KeyboardPosture.current(in: window, keyboardWidth: bounds.width) }
 
     /// Hex's globe key where iOS asks for one, except floating on an iPad: iPadOS draws its own
     /// globe in the band under a floating keyboard.
