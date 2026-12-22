@@ -59,6 +59,17 @@ nonisolated struct TypingJournalTaps: Equatable, Sendable {
         }
     }
 
+    /// Takes one tap back out of `letter` where `add` put it; a letter left with no taps goes.
+    mutating func remove(_ tap: TypingJournalKeyStats, from letter: String, in place: TouchLearningPlace?) {
+        add(TypingJournalKeyStats(count: -tap.count, dx: -tap.dx, dy: -tap.dy), to: letter, in: place)
+        if let place {
+            if places[place.rawValue]?[letter]?.count == 0 { places[place.rawValue]?[letter] = nil }
+            if places[place.rawValue]?.isEmpty == true { places[place.rawValue] = nil }
+        } else if shared[letter]?.count == 0 {
+            shared[letter] = nil
+        }
+    }
+
     mutating func add(_ other: TypingJournalTaps) {
         for (letter, stats) in other.shared {
             shared[letter, default: TypingJournalKeyStats()].add(stats)

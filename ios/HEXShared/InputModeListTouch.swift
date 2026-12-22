@@ -37,10 +37,12 @@ final class InputModeListTouch {
 
 extension KeyboardPosture {
     /// The posture as `window` shows it now; nil on the Duo before the keyboard has a window,
-    /// where Hex takes Apple's keyboard to be split.
-    @MainActor static func current(in window: UIWindow?) -> KeyboardPosture? {
+    /// where Hex takes Apple's keyboard to be split. `keyboardWidth`, when the caller has it,
+    /// corrects a window that still reports the cover screen (`screenSize`).
+    @MainActor static func current(in window: UIWindow?, keyboardWidth: CGFloat = 0) -> KeyboardPosture? {
         guard FullKeyboardView.isFoldable else { return .phone }
         guard let screen = window?.windowScene?.screen ?? window?.screen else { return nil }
-        return current(screenSize: screen.bounds.size, isFoldable: true)
+        let size = screenSize(reported: screen.bounds.size, keyboardWidth: keyboardWidth, isFoldable: true)
+        return current(screenSize: size, isFoldable: true)
     }
 }

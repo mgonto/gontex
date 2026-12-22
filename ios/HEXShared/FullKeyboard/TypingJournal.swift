@@ -450,36 +450,36 @@ final class TypingJournal {
     /// `place`: where the tap is learned (`FullKeyboardEngine.learningPlace`); nil is the
     /// shared averages, as on every iPhone that doesn't fold.
     func recordTap(on key: KeyboardKey, at point: CGPoint, in place: TouchLearningPlace? = nil) {
-        guard let character = key.character?.lowercased(), character.count == 1,
-              key.frame.width > 0, key.frame.height > 0 else { return }
+        guard let (letter, tap) = Self.tap(on: key, at: point) else { return }
         syncExternalChanges()
-        let tap = TypingJournalKeyStats(
-            count: 1,
-            dx: Double((point.x - key.frame.midX) / key.frame.width),
-            dy: Double((point.y - key.frame.midY) / key.frame.height)
-        )
-        pendingKeys.add(tap, to: character, in: place)
+        pendingKeys.add(tap, to: letter, in: place)
         keysRevision &+= 1
         unsavedTaps += 1
         if unsavedTaps >= 40 { scheduleSave() }
     }
 
-    /// Takes back a tap `recordTap` counted: the touch became a swipe, and where a swipe
-    /// starts is not where you tap that key.
+    /// Takes back the tap `recordTap` counted for the same key, point and place: its touch-down
+    /// was not where the finger was (`FullKeyboardEngine.takeBackTouchDown`), or the touch
+    /// became a swipe, and where a swipe starts is not where you tap that key
+    /// (`FullKeyboardEngine.beginSwipe`). The averages are sums, so they are left as they
+    /// were before that tap.
     func forgetTap(on key: KeyboardKey, at point: CGPoint, in place: TouchLearningPlace? = nil) {
-        guard let character = key.character?.lowercased(), character.count == 1,
-              key.frame.width > 0, key.frame.height > 0 else { return }
-        var taps = snapshot.taps
-        taps.add(pendingKeys)
-        let counted = place.map { taps.places[$0.rawValue]?[character] } ?? taps.shared[character]
-        guard let counted, counted.count >= 1 else { return }
-        let tap = TypingJournalKeyStats(
-            count: -1,
-            dx: -Double((point.x - key.frame.midX) / key.frame.width),
-            dy: -Double((point.y - key.frame.midY) / key.frame.height)
-        )
-        pendingKeys.add(tap, to: character, in: place)
+        guard let (letter, tap) = Self.tap(on: key, at: point) else { return }
+        syncExternalChanges()
+        pendingKeys.remove(tap, from: letter, in: place)
         keysRevision &+= 1
+    }
+
+    /// One tap at `point` as `key`'s letter counts it; nil for a key that isn't one letter.
+    private static func tap(on key: KeyboardKey, at point: CGPoint) -> (String, TypingJournalKeyStats)? {
+        guard let character = key.character?.lowercased(), character.count == 1,
+              key.frame.width > 0, key.frame.height > 0 else { return nil }
+        let tap = TypingJournalKeyStats(
+            count: 1,
+            dx: Double((point.x - key.frame.midX) / key.frame.width),
+            dy: Double((point.y - key.frame.midY) / key.frame.height)
+        )
+        return (character, tap)
     }
 
     /// Called before a backspace removes part of the word being typed.

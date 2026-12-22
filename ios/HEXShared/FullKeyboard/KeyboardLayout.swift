@@ -164,6 +164,25 @@ nonisolated enum KeyboardPosture: Equatable, Sendable {
         return screenSize.width > screenSize.height ? .unfoldedWide : .unfoldedTall
     }
 
+    /// The Duo's inner screen each way up, and how wide iOS makes the keyboard on it: 7 pt in
+    /// from each side turned, 75 pt upright (`KeyboardLayoutTests`' measurements beside Apple's).
+    private static let innerScreens: [(size: CGSize, keyboardWidth: CGFloat)] = [
+        (CGSize(width: 669, height: 951), 655),
+        (CGSize(width: 951, height: 669), 801),
+    ]
+
+    /// The size of the screen a keyboard `keyboardWidth` points wide is on: `reported`, what
+    /// its window says, unless the keyboard is wider than that screen and as wide as the
+    /// inner screen's keyboard, which is then the screen it is on. A Duo's keyboard that
+    /// comes up after the phone is unfolded can be told for as long as it stays up that it
+    /// is on the 466 pt cover screen, while iOS lays it out 655 pt wide on the inner one
+    /// (Record typing logs, 2026-12-22, twice that day: it drew the cover's keys, stretched,
+    /// at the cover's height, and learned its taps as folded ones).
+    static func screenSize(reported: CGSize, keyboardWidth: CGFloat, isFoldable: Bool) -> CGSize {
+        guard isFoldable, keyboardWidth > reported.width + 0.5 else { return reported }
+        return innerScreens.first { abs($0.keyboardWidth - keyboardWidth) <= 1 }?.size ?? reported
+    }
+
     /// Apple splits its keyboard on the Duo unfolded and held upright (the inner screen wider
     /// than tall); Hex does too, unless Settings › Labs › Join the keyboard when
     /// unfolded asks for the joined one. Apple's Split Keyboard preference can't be read.

@@ -251,6 +251,10 @@ Taps that aren't text: `action`:
   changed, with a `reason`: `field`, `text` or `context`, and the words go in at the
   cursor);
 - `selection_cancel` (`id`: the system took a finger away, nothing changed);
+- `touch_down_misreported` (`id`; `down`, where iOS put the touch-down, and `at`, where the
+  touch's next sample put the finger, each `[x, y]`): the press started over at `at`
+  (`MisreportedTouchDown`: a Duo just unfolded reports touch-downs past the cover screen's
+  width at its last pixel). The `touch` lines around it are as iOS sent them;
 - `language_swipe` (`id`, `step`: 1 the next language, -1 the one before) and
   `keyboard_language` (`language`: the layout it switched to), with two or more
   keyboard languages;
