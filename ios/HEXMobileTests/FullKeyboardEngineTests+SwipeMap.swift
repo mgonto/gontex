@@ -79,11 +79,12 @@ extension FullKeyboardEngineTests {
         let tightMany = learned(300, dx: 0.1, dy: 0.1)
         XCTAssertEqual(tightMany.sigmaX, 0.29 * SwipeMapModel.spreadRange.lowerBound, accuracy: 1e-9)
         XCTAssertEqual(tightMany.sigmaY, 0.26 * SwipeMapModel.spreadRange.lowerBound, accuracy: 1e-9)
-        // Wide swipes make it bigger, up to its ceiling. A touch-down 0.54 of a pitch either
-        // side is 0.4 on the key's own scale (`SwipeMapObservation.scale`).
-        let wide = learned(300, dx: 0, dy: 0, spread: 0.81)
+        // Swipes that scatter as widely as the key already is leave it its size, however many.
+        XCTAssertEqual(learned(300, dx: 0.1, dy: 0, spread: 0.29).sigmaX, 0.29, accuracy: 1e-9)
+        // Wide swipes make it bigger, up to its ceiling.
+        let wide = learned(300, dx: 0, dy: 0, spread: 0.6)
         XCTAssertEqual(wide.sigmaX, 0.29 * SwipeMapModel.spreadRange.upperBound, accuracy: 1e-9)
-        let some = learned(40, dx: 0, dy: 0, spread: 0.54)
+        let some = learned(40, dx: 0, dy: 0, spread: 0.4)
         XCTAssertEqual(some.sigmaX, ((40 * 0.29 * 0.29 + 40 * 0.16) / 80).squareRoot(), accuracy: 1e-6)
         XCTAssertLessThan(some.sigmaX, 0.29 * SwipeMapModel.spreadRange.upperBound)
         XCTAssertGreaterThan(some.rho, 0, "x and y moving together lean the key")

@@ -166,15 +166,35 @@ typing, a sentence or two per change, in both localizations. The app's own What'
 stays empty in the store build: its lists are Hex's, and one for Gontex needs a picture per
 item (`WhatsNew.releases` in `store-brand.py`).
 
-### 1.1
+The fields are the newest version's; an earlier version's text stays below it as it was sent.
+
+### 1.2
 
 ```text whatsnew
+Swipe typing now learns how you swipe. Gontex learns where your swipes pass each key and reads your next swipes against that. It learns from what you do with a swiped word: leave it, pick another one from the strip, or delete it and try again. It stays on your iPhone, works while Learn how I type is on, and Reset touch learning in Labs clears it.
+
+On an iPhone Duo, the cover screen and the inner screen now always learn your touches separately, for taps and for swipes. The two Labs switches for this are gone.
+
+Fixed: on an iPhone Duo, taps right after unfolding could type stray letters, and the keyboard could draw the cover screen's keys stretched across the inner screen.
+```
+
+```text whatsnew.es
+Al deslizar, Gontex ahora aprende cómo lo hacés: por dónde pasan tus trazos en cada tecla, y lee los siguientes contra eso. Aprende de lo que hacés con una palabra deslizada: la dejás, elegís otra de la barra, o la borrás y probás de nuevo. Se queda en tu iPhone, funciona mientras Learn how I type está activado, y Reset touch learning en Labs lo borra.
+
+En un iPhone Duo, la pantalla de afuera y la de adentro ahora siempre aprenden tus toques por separado, al tocar y al deslizar. Los dos interruptores de Labs para esto ya no están.
+
+Arreglado: en un iPhone Duo, tocar justo después de desplegarlo podía escribir letras de más, y el teclado podía dibujar las teclas de la pantalla de afuera estiradas sobre la de adentro.
+```
+
+### 1.1
+
+```text
 The Multilingual speech model is now the one Gontex uses unless you pick English: it downloads the first time you open the app on Wi-Fi, and Home tells you when it is ready.
 
 Remote transcription can now use AssemblyAI as well as ElevenLabs, and its API key is entered in Settings › Dictation.
 ```
 
-```text whatsnew.es
+```text
 El modelo de voz Multilingual ahora es el que usa Gontex salvo que elijas English: se descarga la primera vez que abrís la app con Wi-Fi, y Home te avisa cuando está listo.
 
 Remote transcription ahora puede usar AssemblyAI además de ElevenLabs, y su clave de API se carga en Settings › Dictation.
@@ -200,7 +220,7 @@ Both gon.to pages have to be live before the app is sent to App Review: a review
 | Availability | Every country and region except China mainland ([why](#before-sending-it-to-review)) |
 | Age rating | 4+: every question "None" or "No" (no web access, no user content, no messaging, no ads) |
 | Copyright | `2026 Martin Gontovnikas` |
-| Version | 1.1 (`version` in `brand.json`) |
+| Version | 1.2 (`version` in `brand.json`) |
 | Devices | iPhone |
 | Primary language | English (U.S.) |
 | Content rights | Contains third-party content, with the rights to it: Hex's code (MIT) and the speech models and word lists, all under open licenses |
@@ -277,7 +297,9 @@ Background audio: a dictation the Gontex app is recording (started in the app, f
 
 Remote transcription needs an ElevenLabs or AssemblyAI API key, entered in Settings › Dictation, and is off by default. Everything else can be reviewed without it.
 
-New in 1.1: the Multilingual speech model is the one dictation uses on iPhones with 6 GB of memory, unless English is picked in Settings › Dictation › Model, and it downloads when the app is first opened on Wi-Fi. AssemblyAI is a second service for Remote transcription. No account or sign-in exists anywhere in the app.
+New in 1.2: the two kinds of touch learning above, which replace two Labs switches (Learn folded and unfolded separately, Swipe with touch learning), and a fix for stray letters typed right after an iPhone Duo is unfolded. Reset touch learning in Settings › Labs clears what was learned.
+
+Since 1.1: the Multilingual speech model is the one dictation uses on iPhones with 6 GB of memory, unless English is picked in Settings › Dictation › Model, and it downloads when the app is first opened on Wi-Fi. AssemblyAI is a second service for Remote transcription. No account or sign-in exists anywhere in the app.
 ```
 
 ## Before sending it to review

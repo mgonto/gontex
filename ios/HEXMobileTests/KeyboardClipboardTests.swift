@@ -160,7 +160,16 @@ final class KeyboardClipboardTests: XCTestCase {
         pasteboard.string = "482913"
         XCTAssertEqual(offer(canSwitch: true), .code(canPaste: true))
         XCTAssertEqual(offer(canSwitch: false), .code(canPaste: true, opensList: true), "a copied code still pastes")
-        XCTAssertEqual(FullKeyboardView(model: KeyboardViewModel(), target: FixtureTextTarget()).currentPosture, .phone, "an iPhone knows at once")
+        // Whether the keyboard may switch is its posture's to say, and a keyboard knows its
+        // posture from the screen it is on: at once on an iPhone that doesn't fold, which has
+        // one, and on the Duo once it is in a window.
+        XCTAssertEqual(
+            FullKeyboardView(model: KeyboardViewModel(), target: FixtureTextTarget()).currentPosture,
+            FullKeyboardView.isFoldable ? nil : .phone
+        )
+        XCTAssertEqual(KeyboardPosture.current(screenSize: CGSize(width: 402, height: 874), isFoldable: false), .phone)
+        XCTAssertFalse(KeyboardPosture.current(screenSize: CGSize(width: 669, height: 951), isFoldable: true).splitsKeyboard)
+        XCTAssertTrue(KeyboardPosture.current(screenSize: CGSize(width: 951, height: 669), isFoldable: true).splitsKeyboard)
     }
 
     /// TestFlight build 56: ChatGPT's and Capy's message boxes kept Paste and Code from Messages

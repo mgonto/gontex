@@ -10,6 +10,14 @@ xcodegen generate
 xcodebuild test -project HEXMobile.xcodeproj -scheme HEXMobile -destination "id=<SIM_UDID>"
 ```
 
+The tests run inside the app on the simulator, and pass on any of them: an iPhone or a
+foldable one, in any region, whatever was last done in the app there. A test run keeps its
+own shared settings (`KeyboardBridge.sharedDefaults`: the suite `<App Group>.tests`,
+emptied as each run starts) in place of the App Group's, so a Labs switch, a language or a
+number row left on in that simulator's app is not read by a test, and nothing a test sets
+stays in the app afterwards. An expectation that depends on the device or the region says
+so (`FullKeyboardView.isFoldable`, `Locale.current`).
+
 The emoji index files are generated and committed: after changing
 `scripts/emoji-aliases-en.txt` or the sources, run `scripts/build-emoji-data.py`
 (it downloads the pinned Unicode and CLDR files, or reads them from `--sources`).

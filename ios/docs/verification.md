@@ -425,11 +425,22 @@ What the simulator proves and what only a physical iPhone can.
   other words swiped the same way fit better and read as themselves, while a path through
   the drawn keys still reads; and the file for each place (numbers a key, no word, read
   back as written, dropped by Reset touch learning, one from before a reset not read) and
-  the in-memory maps without Full Access. All of it is straight synthetic paths in the
-  simulator: nothing here was swiped by a thumb, on an iPhone or on a foldable one, so
-  whether real swipes read better, how fast a real map settles, and whether the monitor
-  switches a bad one off in practice are unmeasured. The four maps were not exercised
-  across a real fold; the half-open case is as unverified as before.
+  the in-memory maps without Full Access. Those are straight paths.
+  `FullKeyboardEngineTests+SwipeMapThumbs` swipe as a thumb does (rounded turns, slowing
+  to land, sampled 60 times a second, each landing drawn from `en.hxkg`'s keys with a
+  seeded generator) and teach the map as the keyboard does, each swipe read against the
+  map as it stands and learned only if its word was among the readings: a swipe's lessons
+  are where the thumb landed (both ends exactly, each turn within a tenth of a key); after
+  300 swipes by a thumb that swipes as the table says every key is where and the size the
+  table has it (within 0.05 of a key and 5% on average), the map claims no gain, and 224
+  more swipes read the same with it as without; after 240 swipes by a thumb landing 0.3
+  of a key low and right, E is where that thumb lands for it and more swipes read as their
+  word (76 to 80 of 80 long words, 83 to 120 of 144 short ones a key from another word).
+  All of it is synthetic and in the simulator: nothing here was swiped by a thumb, on an
+  iPhone or on a foldable one, and no recording of a person's swipes was read against the
+  map, so whether real swipes read better, how fast a real map settles, and whether the
+  monitor switches a bad one off in practice are unmeasured. The four maps were not
+  exercised across a real fold; the half-open case is as unverified as before.
 - **Typing gate (`scripts/typing-gate.py`):** two launches give the same outputs input for
   input (English and Spanish, 12,504 inputs, the hash seed left to chance). Before, words
   the taps fit equally well were cut in a dictionary's own order, and five launches of one

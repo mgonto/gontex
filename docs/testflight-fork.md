@@ -131,7 +131,7 @@ signing included.
 1. The pages the app links to are live: `https://gon.to/gontex/privacy` and
    `https://gon.to/contact`. A reviewer opens both.
 2. Build as [on a Mac](#on-a-mac-by-hand) with `store-brand.py --store`, and
-   `MARKETING_VERSION` in the archive command set to the version in `brand.json` (1.1 now).
+   `MARKETING_VERSION` in the archive command set to the version in `brand.json` (1.2 now).
    TestFlight lists it under that version beside the 9.0.0 builds. On Xcode Cloud the same
    build is the tag `ios-beta-appstore-<version>`; in the GitHub workflow, the
    `IOS_MARKETING_VERSION` variable.
