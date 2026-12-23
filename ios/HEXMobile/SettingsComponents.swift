@@ -463,6 +463,8 @@ enum SettingsSnapshotFixture {
         keyboard.dvorakPunctuation = on
         keyboard.commaPeriodKeys = on
         keyboard.noCommaKey = on
+        keyboard.liveWords = on
+        keyboard.barTools = on
         keyboard.holdSpaceDictates = on
         keyboard.spaceSwipeDeletesWord = on
         keyboard.quickAccents = on
