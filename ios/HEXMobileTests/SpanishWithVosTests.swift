@@ -270,6 +270,11 @@ final class SpanishWithVosTests: XCTestCase {
             XCTAssertNotNil(vos.index(of: word), word)
             XCTAssertTrue(list.contains(word), word)
         }
+        // Their pairs were counted with them: a rebuild from pair counts made before a word
+        // joined would leave it without any.
+        for (first, second) in [("una", "peli"), ("mi", "mami"), ("mi", "papi"), ("un", "cafecito"), ("el", "viejito")] {
+            XCTAssertTrue(vos.hasPair(first, second), "\(first) \(second)")
+        }
         // Words the books have too rarely for the model: on the list, so typed they are words.
         for word in ["porfis", "holis", "chabón", "fernet", "ídola", "grosa", "pilcha", "birrita", "mensajito", "chamuyo", "choripán"] {
             XCTAssertNil(vos.index(of: word), word)

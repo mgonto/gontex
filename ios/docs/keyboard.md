@@ -549,8 +549,10 @@ Spanish for the dictation language you chose.
 Rebuild both files from `ios/` with
 `python scripts/build-spanish-vos.py <workdir> HEXKeyboard/TypingModel/es.hextm HEXKeyboard/TypingModel/es-vos.hextm`
 (`spylls` installed, as for `build-typing-model.py es`; about 50 GB of ngrams streamed,
-cached per file in `<workdir>/vos`, after which a rebuild takes seconds). The words
-`es.hextm` has must come out at their costs there, and the build stops if one does not.
+cached per file in `<workdir>/vos`, after which a rebuild takes seconds). The cache holds
+the pairs of the words it was counted over, so a word added to the lists since has none
+there: delete `<workdir>/vos/bi` and count again. The words `es.hextm` has must come out
+at their costs there, and the build stops if one does not.
 
 ## Adaptive touch (Settings › Labs › Adaptive touch)
 
