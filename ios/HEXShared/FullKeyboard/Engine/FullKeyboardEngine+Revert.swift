@@ -34,7 +34,7 @@ extension FullKeyboardEngine {
             }
             return Array(filtered.prefix(2)) + [chip]
         }
-        return suggestions
+        return offeringTyped(suggestions)
     }
 
     /// Settings › Labs › Pull down to undo autocorrect: a pull down from the strip, right after
