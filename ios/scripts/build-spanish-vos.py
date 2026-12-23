@@ -16,7 +16,18 @@ What joins, each word counted in the same Google Books Ngram v3 Spanish counts (
   "quilombo", "pucho"), as common in the books as es.hextm's rarest word, as es.hextm takes
   the other two lists' words; REGIONAL_LETTERS letters or more, since a rare short word is
   what a slip of a common one spells, and none that ends as a vos form does.
-- EXTRA_WORDS: everyday words neither list has ("pibe", "bondi", "subte").
+- EXTRA_WORDS: everyday words neither list has, or has too rarely for that rule ("pibe",
+  "bondi", "chau", "jaja", "porfa", "peli", "chabón"): a word when the books have it MIN_COUNT
+  times, at the cost the books give it.
+- REGIONAL_VERBS: everyday verbs es_ES.dic lacks ("laburar", "bancar", "boludear"), so the
+  rule above never reaches them. Each takes every form RLA-ES's rules for a regular verb make
+  of it (es_AR.aff's flags R, E and D, as es_AR.dic has "boludear/RED": "laburando",
+  "laburé", "bancá", "bancás"), its infinitive with a pronoun ("bancarme") and vos's
+  imperative with pronouns ("bancate", "bancame", "bancátela"), a word when the books have
+  it MIN_COUNT times. The books that have these verbs are written with vos ("laburás" 347
+  times and "laburas" never, "bancate" 171 and "báncate" never), so a form costs what the
+  books give it, without BOOST, and never less than its infinitive: one the books have more
+  often is something else too ("banque" is French's 26,566 times, "bancar" has 5,807).
 
 Books are written with tú: they have a vos form about 25 times less often than the tú form
 it stands for ("sabés" 145,518 times, "sabes" 3,399,180; "dejame" 20,574, "déjame" 453,096).
@@ -88,10 +99,31 @@ VOS_IN_BASE = (
     "vení", "decí", "hacé", "tené", "poné", "sabé",
     "fijate", "quedate", "imaginate", "callate", "sacate", "dejate", "cuidate",
 )
-# Everyday words of Argentina and Uruguay neither Hunspell list has.
+# Everyday words of Argentina and Uruguay neither Hunspell list has, or has too rarely for the
+# rule above: what people call each other, what is said in passing in a chat, what is eaten.
 EXTRA_WORDS = (
-    "pibe", "piba", "pibes", "pibas", "bondi", "bondis", "subte", "finde", "compu", "celu", "yuta",
-    "laburar", "chamuyo", "morfar", "garpar", "fiaca", "sánguche", "choripán", "facu", "yuyo", "yapa", "tero",
+    "pibe", "piba", "pibes", "pibas", "bondi", "bondis", "subte", "finde", "findes", "compu", "celu", "yuta",
+    "chamuyo", "fiaca", "sánguche", "sánguches", "choripán", "facu", "secu", "yuyo", "yapa", "tero",
+    "chau", "chaucito", "ey", "mmm", "sep", "ufa", "puaj", "okey", "porfa", "porfis", "plis", "tranqui", "holis",
+    "jaja", "jajaja", "jajajaja", "jeje", "jejeje", "ahre", "recontra", "wasap",
+    "chabón", "chabona", "chabones", "bolu", "gordi", "chiqui", "abue", "papi", "mami", "mamita", "papito",
+    "viejito", "viejita", "genia", "ídola", "grosa", "seño", "gurí", "gurises", "chiquilín", "chiquilines",
+    "pelotuda", "salame", "ortiva", "cheto", "cheta", "chetos", "laburante", "laburantes", "tachero", "buchón",
+    "peli", "fernet", "pilcha", "pilchas", "birome", "morfi", "palta", "paltas", "pochoclo", "pochoclos",
+    "zapallito", "zapallitos", "chaucha", "chauchas", "ñoqui", "ñoquis", "ravioles", "sorrentinos", "fainá",
+    "muzzarella", "muzza", "provoleta", "chimichurri", "chimi", "bondiola", "chinchulines", "salamín",
+    "fugazzeta", "chocotorta", "chivito", "tereré", "chipá", "chipa", "pebete", "vermut", "remís", "remis",
+    "monoambiente", "fulbo", "fulbito", "picadito", "embole", "escabio", "chupi", "mufa", "yeta", "kilombo",
+    "bolonqui", "sanata", "bolazo", "coima", "coimero", "coimeros", "escrache", "gauchadas", "boludez",
+    "pelotudez", "pelotudeces", "chusmerío", "choreo", "despiole",
+    "cafecito", "birrita", "mensajito", "mensajitos", "cortito", "rapidito", "besote", "besotes", "abrazote",
+    "matecito", "asadito", "vinito", "siestita", "fotito",
+)
+# Everyday verbs of Argentina and Uruguay es_ES.dic lacks (es_AR.dic has a few, and no list the
+# rest), conjugated as RLA-ES conjugates a regular verb.
+REGIONAL_VERBS = (
+    "laburar", "bancar", "morfar", "garpar", "chamuyar", "boludear", "pelotudear", "bardear", "manguear",
+    "macanear", "chusmear", "chorear", "escabiar", "flashear", "bajonear", "coimear", "escrachar",
 )
 REGIONAL_LETTERS = 5
 # Names es_AR.dic lists in lowercase, or accepts as a form of some other entry.
@@ -223,6 +255,35 @@ def declined(work):
     return found
 
 
+def conjugation(work, infinitive):
+    """Every form es_AR.aff's rules for a regular verb make of `infinitive`: its flags R, E and
+    D, as es_AR.dic has "boludear/RED". Vos's present and imperative are among them."""
+    path = os.path.join(work, "es_AR.aff")
+    btm.fetch(btm.RLA_ES + "es_AR.aff", path)
+    forms = set()
+    for line in open(path, encoding="utf-8"):
+        rule = line.split()
+        if len(rule) >= 5 and rule[0] == "SFX" and rule[1] in ("R", "E", "D") and re.search(rule[4] + "$", infinitive):
+            strip = "" if rule[2] == "0" else rule[2]
+            forms.add(infinitive[:len(infinitive) - len(strip)] + ("" if rule[3] == "0" else rule[3]))
+    return forms
+
+
+def regional_verb_forms(work, model, counts, total):
+    """REGIONAL_VERBS' forms that are words: form -> cost in nats, the books' and never less than
+    its infinitive's."""
+    found = {}
+    for infinitive in REGIONAL_VERBS:
+        most = counts.get(infinitive, 0)
+        forms = conjugation(work, infinitive) | {infinitive} | {infinitive + pronoun for pronoun in SINGLE}
+        forms |= {form for form, kind, _ in vos_forms(infinitive)
+                  if kind == "clitics" or (kind == "clitic" and not joined(form, model))}
+        for form in forms:
+            if min(counts.get(form, 0), most) >= MIN_COUNT:
+                found[form] = -math.log(min(counts[form], most) / total)
+    return found
+
+
 def vos_words(infinitives, counts, total, base):
     """Vos's forms that are words: form -> (cost in nats, kind, infinitive), and every form the
     rule spells, so no other list takes one this one left out."""
@@ -342,6 +403,9 @@ def select(work, model, counts, total, workers):
     for w in EXTRA_WORDS:
         if w not in base and counts.get(w, 0) >= MIN_COUNT:
             words.setdefault(w, (-math.log(counts[w] / total), "extra"))
+    for w, cost in regional_verb_forms(work, model, counts, total).items():
+        if w not in base:
+            words.setdefault(w, (cost, "regional verb"))
     # A form typed without tú's accent is never read as its accented twin ("dejame" stays, not
     # "déjame"), unless the twin is a noun: then the form is the noun typed without its accent.
     by_fold = {}

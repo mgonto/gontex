@@ -93,7 +93,7 @@ final class SpanishWithVosTests: XCTestCase {
         let book = try XCTUnwrap(TypingDecoderModel.bundled("es"))
         let vos = try XCTUnwrap(TypingDecoderModel.bundled("es-vos"))
         XCTAssertLessThanOrEqual(vos.byteCount, 3_600_000, "no larger than a language's model may be")
-        XCTAssertEqual(vos.wordCount - book.wordCount, 1_536)
+        XCTAssertEqual(vos.wordCount - book.wordCount, 1_594)
         // Every word the books gave Spanish is there at its cost, but the ones that are vos's alone.
         var raised: [String] = []
         for i in 0..<book.wordCount {
@@ -111,7 +111,10 @@ final class SpanishWithVosTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(try cost(form), try cost(tu), form)
             XCTAssertLessThan(try cost(form), try cost(tu) + 1.5, "\(form) is no rare word")
         }
-        for form in ["mirá", "andá", "pará", "decime", "contame", "dejame", "sentate", "andate", "contámelo", "laburo", "quilombo", "pibe", "bondi", "laburar"] {
+        for form in [
+            "mirá", "andá", "pará", "decime", "contame", "dejame", "sentate", "andate", "contámelo", "laburo", "quilombo", "pibe", "bondi",
+            "laburar", "bancar", "chau", "jaja", "porfa", "tranqui", "peli",
+        ] {
             XCTAssertNil(book.index(of: form), form)
             XCTAssertNotNil(vos.index(of: form), form)
         }
@@ -132,8 +135,8 @@ final class SpanishWithVosTests: XCTestCase {
 
     func testTheListHoldsEveryWordVosAdds() throws {
         let list = try XCTUnwrap(HexWordList.bundled("es-vos"))
-        XCTAssertEqual(list.byteCount, 35_412)
-        for word in ["tenés", "decime", "dejame", "pasámelo", "laburo", "bondi", "vos", "sos", "fijate"] {
+        XCTAssertEqual(list.byteCount, 38_282)
+        for word in ["tenés", "decime", "dejame", "pasámelo", "laburo", "bondi", "vos", "sos", "fijate", "chau", "chabón", "bancate", "laburando"] {
             XCTAssertTrue(list.contains(word), word)
         }
         // "pasámelo" is a word and too rare to be read from a slip: on the list, not in the model.
@@ -251,5 +254,109 @@ final class SpanishWithVosTests: XCTestCase {
         XCTAssertEqual(Array(swiped("sabes", vos, keys).prefix(2)), ["sabes", "sabés"])
         XCTAssertEqual(Array(swiped("sabes", vos, keys, after: "vos").prefix(2)), ["sabés", "sabes"])
         XCTAssertEqual(Array(swiped("mira", vos, keys).prefix(2)), ["mira", "mirá"])
+    }
+
+    // MARK: Chat words and the Río de la Plata's own verbs
+
+    func testEverydayChatWordsAreInTheModelWhereTheBooksHaveThemOftenEnough() throws {
+        let book = try XCTUnwrap(TypingDecoderModel.bundled("es"))
+        let vos = try XCTUnwrap(TypingDecoderModel.bundled("es-vos"))
+        let list = try XCTUnwrap(HexWordList.bundled("es-vos"))
+        for word in [
+            "chau", "jaja", "jajaja", "porfa", "tranqui", "peli", "okey", "genia", "seño", "cafecito", "cortito", "rapidito", "ey", "mmm",
+            "sep", "mami", "papi", "viejito", "palta", "coima", "morfi", "ñoquis",
+        ] {
+            XCTAssertNil(book.index(of: word), word)
+            XCTAssertNotNil(vos.index(of: word), word)
+            XCTAssertTrue(list.contains(word), word)
+        }
+        // Their pairs were counted with them: a rebuild from pair counts made before a word
+        // joined would leave it without any.
+        for (first, second) in [("una", "peli"), ("mi", "mami"), ("mi", "papi"), ("un", "cafecito"), ("el", "viejito")] {
+            XCTAssertTrue(vos.hasPair(first, second), "\(first) \(second)")
+        }
+        // Words the books have too rarely for the model: on the list, so typed they are words.
+        for word in ["porfis", "holis", "chabón", "fernet", "ídola", "grosa", "pilcha", "birrita", "mensajito", "chamuyo", "choripán"] {
+            XCTAssertNil(vos.index(of: word), word)
+            XCTAssertTrue(list.contains(word), word)
+        }
+    }
+
+    func testAVerbNoDictionaryHasIsConjugatedWhole() throws {
+        let vos = try XCTUnwrap(TypingDecoderModel.bundled("es-vos"))
+        let list = try XCTUnwrap(HexWordList.bundled("es-vos"))
+        // "bancar" and "laburar" are in no Hunspell list, so no rule reached them: only the
+        // infinitive "laburar" was a word, listed by hand.
+        for form in ["bancar", "laburar"] {
+            XCTAssertNotNil(vos.index(of: form), form)
+        }
+        for form in [
+            "bancá", "bancás", "bancate", "bancame", "bancátela", "bancarme", "bancando", "banqué", "laburando", "laburé", "laburás", "laburá",
+            "morfando", "garpar", "chamuyando", "boludeando",
+        ] {
+            XCTAssertTrue(list.contains(form), form)
+            XCTAssertNil(vos.index(of: form), "\(form): the books have it too rarely for the model")
+        }
+        // The books that have these verbs are written with vos, so nothing is raised; and a form
+        // they have more often than the infinitive is something else too ("banque" is French's).
+        XCTAssertEqual(vos.cost(of: "banque", after: nil), vos.cost(of: "bancar", after: nil))
+        // Tú's forms of them are not in the books, and so are no words.
+        for other in ["laburas", "báncate", "báncame"] {
+            XCTAssertFalse(list.contains(other), other)
+        }
+    }
+
+    func testChatWordsStayAsTyped() throws {
+        try read(with: "es")
+        XCTAssertEqual(typed("la seño dijo"), "la señor dijo")
+        XCTAssertEqual(typed("bancar"), "banca")
+        XCTAssertEqual(typed("porfa avisame"), "porfa avísame")
+
+        try read(with: "es-vos")
+        for words in [
+            "chau", "nos vemos chau", "jaja dale", "porfa avisame", "tranqui no pasa nada", "una peli", "la seño dijo", "ufa", "ey che",
+            "sep dale", "holis", "bancar", "bancame un toque", "que se la banque", "estoy laburando", "un cafecito", "cuenta bancaria",
+        ] {
+            XCTAssertEqual(typed(words), words)
+        }
+        // The accent of one the model has is put back.
+        XCTAssertEqual(typed("guri"), "gurí")
+        XCTAssertEqual(typed("terere"), "tereré")
+        // The words a key away from them are theirs still.
+        for word in ["pelo", "ser", "sea", "serio", "eh", "señor", "seno", "papa", "pies", "seco", "usa", "cima", "pasta", "el señor", "la ley"] {
+            XCTAssertEqual(typed(word), word)
+        }
+    }
+
+    func testSwipesWriteChatWords() throws {
+        let (book, keys) = try swipes(with: "es")
+        let (vos, _) = try swipes(with: "es-vos")
+        XCTAssertEqual(swiped("chau", book, keys).first, "chat")
+        XCTAssertEqual(swiped("peli", book, keys).first, "pelo")
+        XCTAssertEqual(swiped("bancar", book, keys).first, "bajar")
+        for word in [
+            "chau", "jaja", "jajaja", "porfa", "tranqui", "peli", "okey", "seño", "cafecito", "cortito", "rapidito", "ey", "sep", "mami",
+            "papi", "viejito", "coima", "morfi", "bancar", "laburar",
+        ] {
+            XCTAssertEqual(swiped(word, vos, keys).first, word, word)
+        }
+        // A word on the list alone can be typed, not swiped: a swipe reads the model's words.
+        for word in ["holis", "porfis", "bancame", "bancate", "laburando"] {
+            XCTAssertFalse(swiped(word, vos, keys).contains(word), word)
+        }
+        // The paths beside them read as with the book model.
+        for word in [
+            "pelo", "piel", "ser", "sea", "serio", "eh", "el", "en", "es", "señor", "seno", "chal", "papa", "pies", "seco", "usa", "cima",
+            "pasta", "plata", "bonito", "tranquilo",
+        ] {
+            XCTAssertEqual(swiped(word, vos, keys).first, swiped(word, book, keys).first, word)
+        }
+        // And after the word the books have before one of them: a scan that lost a letter left
+        // "el seño" and "la ey" there, and "la sep" is Mexico's ministry.
+        for (previous, word) in [("el", "señor"), ("los", "señores"), ("la", "ley"), ("la", "serie"), ("la", "ser"), ("y", "chal"), ("una", "pelo")] {
+            XCTAssertEqual(swiped(word, vos, keys, after: previous).first, swiped(word, book, keys, after: previous).first, "\(previous) \(word)")
+        }
+        XCTAssertEqual(swiped("señor", vos, keys, after: "el").first, "señor")
+        XCTAssertEqual(swiped("ley", vos, keys, after: "la").first, "ley")
     }
 }
