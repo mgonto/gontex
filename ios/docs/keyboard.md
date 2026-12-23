@@ -429,7 +429,7 @@ On, Español reads taps and swipes with `HEXKeyboard/TypingModel/es-vos.hextm` i
 (`FullKeyboardSettings.typingModel(for:)`, the one place the keys ask for a language's
 model, so the decoder, the letter odds, the strip, a bilingual partner, swipe typing and
 Swipe in all languages all take it): every word of `es.hextm`, at the cost it has there
-but for 14 that are vos's alone, and 1,536 more. The file is 3.6 MB more in the keyboard's
+but for 14 that are vos's alone, and 1,594 more. The file is 3.6 MB more in the keyboard's
 bundle, and the keys map it in place of `es.hextm`, not beside it.
 
 - **Vos's verb forms**, made by rule from the verbs RLA-ES's Spanish dictionary
@@ -440,8 +440,28 @@ bundle, and the keys map it in place of `es.hextm`, not beside it.
   have it 40 times.
 - **Words of Argentina and Uruguay** the Spain and Mexico lists lack: the 183 RLA-ES's
   Argentine dictionary adds that the books have as often as `es.hextm`'s rarest word
-  ("laburo", "quilombo", "pucho", "zapallo", "puntaje", "inscripto") and a short list of
-  everyday ones no dictionary has ("pibe", "bondi", "subte", "finde", "laburar").
+  ("laburo", "quilombo", "pucho", "zapallo", "puntaje", "inscripto") and a list of
+  everyday ones no dictionary has, or that the books have too rarely for that rule
+  (`EXTRA_WORDS`, 149): what is said in passing in a chat ("chau", "jaja", "porfa",
+  "tranqui", "okey", "ey", "ufa", "holis"), what people call each other ("pibe", "chabón",
+  "seño", "mami", "genia", "gurí"), short forms and diminutives ("peli", "finde", "compu",
+  "cafecito", "cortito", "besote") and what is eaten ("palta", "ñoquis", "fernet",
+  "choripán", "chimichurri"). One joins when the books have it 40 times, at the cost they
+  give it: 65 are common enough for the model, and the other 84 are words on the list
+  below.
+- **The Río de la Plata's own verbs** (`REGIONAL_VERBS`, 17: "laburar", "bancar", "morfar",
+  "garpar", "chamuyar", "boludear"). No Hunspell list has "bancar" or "laburar" as a verb,
+  so the rule above never reached them, and neither did Spanish's own: "laburando",
+  "laburé" and "bancá" were no words. Each is conjugated as RLA-ES conjugates a regular
+  verb (the rules behind `es_AR.dic`'s "boludear/RED"), with a pronoun after its
+  infinitive ("bancarme") and after vos's imperative ("bancate", "bancame",
+  "bancátela"); a form joins when the books have it 40 times, 209 of them. The books
+  that have these verbs are written with vos already ("laburás" 347 times and "laburas"
+  never, "bancate" 171 and "báncate" never), so a form costs what the books give it and
+  nothing is raised; and never less than its infinitive, since a form the books have
+  more often is something else too ("banque" is French's 26,566 times, where "bancar"
+  has 5,807). That leaves "bancar", "laburar" and three forms in the model and the rest
+  on the list.
 
 Tú stays: nothing is taken out and no tú form costs more, so the switch is for people who
 write with vos and for people who write to them.
@@ -463,14 +483,14 @@ something else is left out:
   noun is told by RLA-ES's dictionary listing it with a plural.
 
 The pairs are counted afresh, so "tenés que" is read as "tienes que" is, and the file is
-the size `es.hextm` is: 321,551 pairs where that has 326,366, the ones that told the
+the size `es.hextm` is: 321,378 pairs where that has 326,366, the ones that told the
 least having made room. After "vos" the present is vos's: the books that print it
 without its accent or with tú's ("vos tenes", "vos sabes") count as writing "vos tenés"
 and "vos sabés", or the keys would leave "vos tenes" as those books have it.
 
-Beside it, `es-vos.valid` lists every word the rules found, 4,078: the 1,550 in the
-model that are vos's and 2,528 the books have too rarely for it ("pasámelo",
-"tranquilizate", "choripán"). Español has no list of its own words otherwise, so iOS's
+Beside it, `es-vos.valid` lists every word the rules found, 4,414: the 1,608 in the
+model that are vos's and 2,806 the books have too rarely for it ("pasámelo",
+"tranquilizate", "choripán", "chabón", "bancame", "laburando"). Español has no list of its own words otherwise, so iOS's
 dictionary alone says what a Spanish word is, and it has neither "tenés" nor "decime".
 With the switch on the list's words are words as well (`AutocorrectEngine.useOwnWords`,
 `HexOwnWords.modelIsWords`), added to iOS's dictionary and never in place of it; the
@@ -496,18 +516,33 @@ What it does on the keys, each checked in `SpanishWithVosTests`:
 - A swipe over "tenes", "queres", "podes", "decime", "dejame", "sentate", "laburo" or
   "pibe" writes the vos word first; over "sabes" it writes "sabes" with "sabés" next in
   the strip, and "sabés" first after "vos".
+- "chau", "jaja dale", "porfa avisame", "tranqui no pasa nada", "una peli", "ufa", "ey
+  che", "holis", "bancame un toque" and "estoy laburando" stay as typed, and "la seño
+  dijo" too (off, "la señor dijo"); "guri" and "terere" take their accents.
+- A swipe over "chau" writes it (off, "chat"), and so over "jaja", "porfa", "tranqui",
+  "peli" (off, "pelo"), "okey", "seño", "cafecito", "mami", "papi", "bancar" (off,
+  "bajar") or "laburar"; the paths beside them ("pelo", "ser", "serio", "señor", "papa",
+  "bonito") read as they do off.
 - "manana", "aqui", "petalos" and "Madrid" come out as they do with the switch off.
 
 Limits. Someone who writes with tú and leaves the accents to the keys loses one: "llevame"
 stays, where off it is "llévame" (on the typing gate's held-out Spanish, written with tú,
-that is 10 words of 13,301, and word errors go from 8.23% to 8.28%; see
+that is 10 words of 13,301, and word errors go from 8.23% to 8.27%; see
 [`verification.md`](verification.md)). The counts are books', so vos forms rank by how
-books use them, with dialogue under-counted more than the boost corrects for some verbs. A form that is also a surname
-or a word of another language costs less than it should ("solá", "salvá", "barrete"),
-never less than its infinitive. "After vos" reaches only the verbs the model keeps a
-pair for (nine: "sabés", "tenés", "decís", "estás", "creés", "querés", "podés",
-"pensás", "venís"): "vos hablas" stays as typed. A form with two pronouns too rare for
-the model is a word but is not put back from a slip ("pasamelo" is still read as "pasa
+books use them, with dialogue under-counted more than the boost corrects for some verbs. A
+form that is also a surname or a word of another language costs less than it should
+("solá", "salvá", "barrete"), never less than its infinitive. A word on the list alone is a
+word when typed and is never read from a swipe or a slip, which read the model's words:
+that is "holis", "porfis", "chabón", "fernet" and nearly every form of the Río de la
+Plata's verbs ("bancame", "bancate", "laburando": in the books 54, 171 and 2,741 times,
+where the model's rarest word has 4,155). Nor is its accent put back: "chabon" is still
+iOS's "Chabon" and "idola" still "ido la". The counts being books', a chat word costs what
+a rare word does ("chau" 14.1 nats, "jaja" 15.8, "porfa" 16.4, "finde" 16.2, where "hola"
+costs 11.6), and a short one can cost less than it should for what else it spells ("sep" is
+September's abbreviation in the books, 641,528 times). "After vos" reaches only the verbs
+the model keeps a pair for (nine: "sabés", "tenés", "decís", "estás", "creés", "querés",
+"podés", "pensás", "venís"): "vos hablas" stays as typed. A form with two pronouns too rare
+for the model is a word but is not put back from a slip ("pasamelo" is still read as "pasa
 me lo"). And dictation is not touched: Apple Speech writes what it hears with its own
 Spanish for the dictation language you chose.
 

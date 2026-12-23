@@ -28,11 +28,15 @@ on:
   [`ios/docs/keyboard.md`](ios/docs/keyboard.md#swipe-typing-settings--keyboard--swipe-typing).
 - **Spanish with vos** (Settings › Labs, off by default). Español learns the
   Spanish of Argentina and Uruguay beside the tú it already knows: vos's verb
-  forms ("tenés", "querés", "mirá", "decime", "fijate", "sentate") and everyday
-  words ("pibe", "laburo", "quilombo", "bondi"). "queres" becomes "querés"
-  rather than "quieres", "tenes" gets its accent, "decime" and "dejame" stay
-  as typed rather than turning into "decirme" and "déjame", "vos sabes"
-  becomes "vos sabés", and swipes write them. Tú is untouched. See
+  forms ("tenés", "querés", "mirá", "decime", "fijate", "sentate"), everyday
+  words ("pibe", "laburo", "quilombo", "bondi"), what is said in a chat
+  ("chau", "jaja", "porfa", "tranqui", "peli", "seño") and the verbs no
+  dictionary has, whole ("bancar", "laburar": "bancame", "laburando").
+  "queres" becomes "querés" rather than "quieres", "tenes" gets its accent,
+  "decime" and "dejame" stay as typed rather than turning into "decirme" and
+  "déjame", "vos sabes" becomes "vos sabés", and swipes write the ones books
+  have often enough: one over "chau" writes it rather than "chat" ("holis"
+  and "bancame" are words when typed). Tú is untouched. See
   [`ios/docs/keyboard.md`](ios/docs/keyboard.md#spanish-with-vos-settings--labs--spanish-with-vos).
 - **Keyboard words in dictation** (Settings › Labs, off by default). The words
   the keyboard learned from you (a name you kept over an autocorrection, a word
