@@ -153,7 +153,7 @@ extension FullKeyboardEngineTests {
         XCTAssertLessThan(pays[2], pays[0])
     }
 
-    func testMergedReadingsKeepOneOfEachWord() {
+    func testMergedReadingsKeepOneOfEachWord() throws {
         func candidate(_ text: String, _ cost: Double) -> SwipeDecoder.Candidate {
             SwipeDecoder.Candidate(text: text, cost: cost, geo: cost - 5, lm: 5, lmWeight: 1, isOwnWord: false)
         }
@@ -169,6 +169,72 @@ extension FullKeyboardEngineTests {
         )
         XCTAssertEqual(three.map(\.candidate.text), ["son", "sont", "sin", "soon"])
         XCTAssertEqual(three.map(\.language), [2, 2, 1, 0], "each reading keeps the language that read it best")
+
+        // One of your own words another language reads cheaper: your spelling, at its price.
+        var mine = candidate("TODO", 14)
+        mine.isOwnWord = true
+        let theirs = [candidate("todo", 8)]
+        let priced = SwipeLanguageMix.merge(own: [mine, candidate("toro", 12)], others: [theirs], leans: [0], limit: 5)
+        XCTAssertEqual(priced.map(\.candidate.text), ["TODO", "toro"])
+        XCTAssertEqual(priced.map(\.language), [1, 0], "read best by the other language, whose rules it answers to")
+        XCTAssertEqual(priced.first?.candidate.isOwnWord, true)
+        let unmixed = try XCTUnwrap(SwipeLanguageMix.merge(own: [], others: [theirs], leans: [0], limit: 5).first)
+        XCTAssertEqual(try XCTUnwrap(priced.first).candidate.cost, unmixed.candidate.cost, accuracy: 1e-9, "as that language has the word")
+        mine.cost = 7
+        let kept = SwipeLanguageMix.merge(own: [mine], others: [theirs], leans: [0], limit: 5)
+        XCTAssertEqual(kept.map(\.candidate.text), ["TODO"])
+        XCTAssertEqual(kept.map(\.language), [0], "cheaper as your own word: the keyboard's reading, as before")
+    }
+
+    /// Record typing logs (iPhone Duo, English keys with Español read beside them): "todo"
+    /// swiped four times in a row came out a Contacts name, "rodó", "tosió" and "toro"; "el"
+    /// came out "we'll", "las" "léase" and "la", "para" "pasea", "somos" "átomos" and
+    /// "stomped". Each is also one of the person's own words, from Contacts or learned
+    /// ("TODO", "El", "Somos", "las", "para"). An own word was kept at a rare word's price and
+    /// Español's reading of the same path dropped, so the commonest Spanish words lost to
+    /// their neighbours; and a swipe types none of your words in capitals, but looked for
+    /// the lowercase one only in the keyboard's own list, which has no "todo". Replayed
+    /// through both decoders, the day's swipes read each of those words first without the
+    /// own words and as the phone did with them. With the old rule this test's sentence
+    /// came out "Somos todo parra él cliente de la personas".
+    func testAWordOfYourOwnIsSwipedAsTheEverydayWordAnotherLanguageHas() throws {
+        let english = try XCTUnwrap(TypingDecoderModel.bundled("en")), spanish = try XCTUnwrap(TypingDecoderModel.bundled("es"))
+        for word in ["todo", "somos", "las", "para"] {
+            XCTAssertNil(english.index(of: word), "\(word) is no English word")
+            XCTAssertNotNil(spanish.index(of: word))
+        }
+        let own = ["TODO", "El", "Somos", "las", "para"].map { (userInput: $0, documentText: $0) }
+        for autoCapitalizes in [true, false] {
+            let (field, plane) = try multilingualSwipeKeyboard("creo que ")
+            plane.engine.autoCapitalizes = autoCapitalizes
+            plane.engine.autocorrect.loadLexiconEntries(own)
+            let mode = "Auto-capitalization \(autoCapitalizes ? "on" : "off")"
+            for word in ["somos", "todo", "para", "el", "cliente", "de", "las", "personas"] {
+                swipe(word, on: plane)
+                if own.contains(where: { $0.userInput.lowercased() == word }) {
+                    XCTAssertEqual(plane.engine.swipeReadingRules[word]?.language, .spanish, "\(word) is read as Español's, \(mode)")
+                }
+            }
+            XCTAssertEqual(field.text, "creo que somos todo para el cliente de las personas", mode)
+        }
+        // Your word in capitals is still yours with caps lock, and a word no other language
+        // has is still swiped as yours.
+        let (locked, capsKeys) = try multilingualSwipeKeyboard()
+        capsKeys.engine.autocorrect.loadLexiconEntries(own + [(userInput: "zephyrterm", documentText: "zephyrterm")])
+        swipe("zephyrterm", on: capsKeys)
+        XCTAssertEqual(locked.text, "zephyrterm")
+        tap(.shift, on: capsKeys)
+        tap(.shift, on: capsKeys)
+        swipe("todo", on: capsKeys)
+        XCTAssertEqual(locked.text, "zephyrterm TODO", "caps lock")
+
+        let autocorrect = capsKeys.engine.autocorrect
+        XCTAssertEqual(autocorrect.readingsOfferingOwnCapitals(["TODO", "toro"], capsLock: false, model: english), ["toro", "TODO"],
+                       "English alone has no \"todo\" to put in")
+        XCTAssertEqual(autocorrect.readingsOfferingOwnCapitals(["TODO", "toro"], capsLock: false, model: english, others: [spanish]),
+                       ["todo", "TODO", "toro"])
+        XCTAssertEqual(autocorrect.readingsOfferingOwnCapitals(["TODO", "toro"], capsLock: true, model: english, others: [spanish]),
+                       ["TODO", "toro"])
     }
 
     /// Three languages on one keyboard: a word only one of them has is read in it, whichever

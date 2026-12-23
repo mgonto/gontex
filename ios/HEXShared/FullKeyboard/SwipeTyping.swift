@@ -307,7 +307,7 @@ final class SwipeTyping {
         }
         let scored = merged(ownScored, others: theirs, leans: leans, limit: limit)
         let capsLock = engine.shift.state == .locked
-        let words = engine.autocorrect.readingsOfferingOwnCapitals(scored.map(\.text), capsLock: capsLock, model: model)
+        let words = offeringOwnCapitals(scored.map(\.text))
         let adjustedDiagnostic = neuralDiagnostic.map { diag in
             var copy = diag
             copy.bigramReadings = engine.autocorrect.readingsOfferingOwnCapitals(
@@ -365,6 +365,15 @@ final class SwipeTyping {
         return SwipeLanguageMix.resolved(
             context: SwipeLanguageMix.leans(before: leftContext, own: decoder.model, others: otherModels),
             carried: carriedLeans
+        )
+    }
+
+    /// `readings` as a swipe puts them in: one of your own words in capitals goes first only
+    /// with caps lock (`AutocorrectEngine.readingsOfferingOwnCapitals`), and the ordinary word
+    /// in its place may be any swiped language's.
+    private func offeringOwnCapitals(_ readings: [String]) -> [String] {
+        engine.autocorrect.readingsOfferingOwnCapitals(
+            readings, capsLock: engine.shift.state == .locked, model: model, others: otherModels
         )
     }
 
@@ -596,9 +605,10 @@ final class SwipeTyping {
                     self.previewInFlight = false
                     guard self.generation == generation, self.active != nil else { return }
                     let activeSnapshot = self.engine.swipeNeuralSnapshot(leftContext: leftContext) ?? initialSnapshot
-                    self.engine.showSwipePreview(self.ranked(
+                    // The word the swipe would type now, as lifting here would put it in.
+                    self.engine.showSwipePreview(self.offeringOwnCapitals(self.ranked(
                         candidates, others: theirs, leans: leans, limit: previewLimit, snapshot: activeSnapshot
-                    ))
+                    )))
                 }
             }
         }

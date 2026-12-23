@@ -919,7 +919,18 @@ keyboard (bilingual autocorrect's second language's engine, or for a further lan
 one made for it, `AutocorrectEngine.swipeCompanion`): Español's "con" and "negro" are
 read though French and English never offer them. Before, "hola" swiped while the space
 bar said English came out "holds", and a Spanish sentence took a swipe along the space
-bar first. The figures here are for two languages; each further one read adds its
+bar first. One of your own words (they are read only on the leading language's list)
+that another of the languages has too keeps your spelling and is read as that
+language's word where that is cheaper: as likely as it is there, and cased by that
+language's rules. A Contacts name or a learned word that is an everyday word there
+("El", "Somos", "las", "para" beside English) is then "el" mid-sentence, and for one in
+capitals ("TODO") the swipe types that language's lowercase word, as it types "the" for
+a "THE" of yours; the word shown while swiping is the one lifting would type. Until
+then such a word stayed at a rare word's price under the leading language's rules and
+the other reading of the same path was dropped: Record typing logs had "todo" swiped
+four times running on English keys with Español beside them come out as four other
+words, and "el", "las", "para" and "somos" as their neighbours. The figures here are
+for two languages; each further one read adds its
 decoder's time to a swipe and one more list a path can be mistaken for. Measured
 with straight synthetic swipes on QWERTY at 390 pt (a scratch Mac Catalyst harness over
 the real `en.hextm` and `es.hextm`, 0.15 key pitches of noise on each key, 1,000 words

@@ -231,12 +231,15 @@ extension FullKeyboardEngine {
         if shift.state == .locked { return word.uppercased() }
         guard let first = word.first else { return word }
         if capital { return first.uppercased() + word.dropFirst() }
-        if !autoCapitalizes {
-            return autocorrect.isOwnSpelling(word) ? word : word.lowercased()
-        }
         // A reading in another language is cased by that language's spellings and
         // dictionary: the keyboard's own would capitalise a word it only knows as a name.
         let casing = swipeAutocorrect(for: word)
+        if !autoCapitalizes {
+            // One of your own words read as another language's ("El" from Contacts, swiped
+            // in Spanish) keeps a capital only if that language's dictionary would.
+            let own = autocorrect.isOwnSpelling(word) && (casing === autocorrect || casing.withoutStrayCapital(word, typed: "") == word)
+            return own ? word : word.lowercased()
+        }
         if let spelled = casing.modelSpelling(of: word) { return spelled }
         if swipeReadsAsName(word) { return first.uppercased() + word.dropFirst() }
         return casing.withoutStrayCapital(word, typed: "")

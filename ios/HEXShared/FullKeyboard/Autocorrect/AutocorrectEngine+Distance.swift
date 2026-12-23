@@ -39,9 +39,15 @@ extension AutocorrectEngine {
     /// A swipe's readings, best first, putting in no `isOwnCapitals` one unless caps lock is
     /// on: the model's word of the same letters in lowercase ("in" for "IN", which takes its
     /// place in the decoder), else the first ordinary reading, goes first; the strip offers yours.
-    func readingsOfferingOwnCapitals(_ readings: [String], capsLock: Bool, model: TypingDecoderModel) -> [String] {
+    /// `others` are the models of the other languages the swipe was read in (Swipe in all
+    /// languages): their word counts as `model`'s does ("todo" for a Contacts "TODO" on
+    /// English keys with Español read beside them).
+    func readingsOfferingOwnCapitals(
+        _ readings: [String], capsLock: Bool, model: TypingDecoderModel, others: [TypingDecoderModel] = []
+    ) -> [String] {
         guard !capsLock, let first = readings.first, isOwnCapitals(first, typed: "") else { return readings }
-        if model.index(of: first.lowercased()) != nil { return [first.lowercased()] + readings }
+        let lower = first.lowercased()
+        if ([model] + others).contains(where: { $0.index(of: lower) != nil }) { return [lower] + readings }
         guard let index = readings.firstIndex(where: { !isOwnCapitals($0, typed: "") }) else { return readings }
         var ordered = readings
         ordered.insert(ordered.remove(at: index), at: 0)

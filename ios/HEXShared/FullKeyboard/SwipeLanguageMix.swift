@@ -11,7 +11,9 @@ import Foundation
 /// keyboard's own), the keyboard's own language (the first chosen) gets a small head start,
 /// and the penalty is capped so a path that fits only one language's word still types it
 /// mid-sentence in another ("vamos a hacer un deploy"). A word several languages have ("no",
-/// "me", "son") keeps the best of its scores.
+/// "me", "son") keeps the best of its scores, one of your own words too: a Contacts name or a
+/// word the keyboard learned that is an everyday word in another language ("El", "Somos",
+/// "las" on English keys) is as likely as that language has it, not as rare as a name.
 ///
 /// Languages are counted from the keyboard's own, 0; the others follow in the order they are
 /// read (`SwipeTyping.others`), so `leans[k - 1]` is language k's.
@@ -109,7 +111,12 @@ nonisolated enum SwipeLanguageMix {
     /// weight first (a decoder weighs a word after one its model knows more than a word after
     /// one it doesn't, which would favour the language that doesn't know the word before),
     /// then pays its language's penalty. Texts are compared lowercased; of a word several
-    /// read, the cheapest stays.
+    /// read, the cheapest stays. One of your own words keeps your spelling of it at that
+    /// price, and answers to the rules of the language that read it best: Record typing
+    /// logs showed "todo", "el", "las", "para" and "somos" swiped on English keys with
+    /// Español read beside them typed as a neighbouring word, each also a word of the
+    /// person's own (from Contacts, or learned), kept at a rare word's price while Español's
+    /// reading of the same path was dropped.
     static func merge(
         own: [SwipeDecoder.Candidate],
         others: [[SwipeDecoder.Candidate]],
@@ -133,10 +140,13 @@ nonisolated enum SwipeLanguageMix {
                 candidate.lmWeight = weight
                 let key = candidate.text.lowercased()
                 if let at = best[key] {
-                    // Your own word or spelling stays the keyboard's reading of it.
-                    if candidate.cost < merged[at].candidate.cost, !merged[at].candidate.isOwnWord {
-                        merged[at] = Reading(candidate: candidate, language: language)
+                    guard candidate.cost < merged[at].candidate.cost else { continue }
+                    // Your own word stays spelled as you have it.
+                    if merged[at].candidate.isOwnWord {
+                        candidate.text = merged[at].candidate.text
+                        candidate.isOwnWord = true
                     }
+                    merged[at] = Reading(candidate: candidate, language: language)
                 } else {
                     best[key] = merged.count
                     merged.append(Reading(candidate: candidate, language: language))
