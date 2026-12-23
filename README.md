@@ -34,9 +34,11 @@ on:
   dictionary has, whole ("bancar", "laburar": "bancame", "laburando").
   "queres" becomes "querés" rather than "quieres", "tenes" gets its accent,
   "decime" and "dejame" stay as typed rather than turning into "decirme" and
-  "déjame", "vos sabes" becomes "vos sabés", and swipes write the ones books
-  have often enough: one over "chau" writes it rather than "chat" ("holis"
-  and "bancame" are words when typed). Tú is untouched. See
+  "déjame", "vos sabes" becomes "vos sabés", and swipes write them: one over
+  "chau" writes it rather than "chat". Books have a chat least of all, so the
+  words one has most ("jaja", "chau", "finde", "laburo", "boludo", "holis",
+  "pasame", "bancame") cost what a chat makes of them, not what the books
+  count. Tú is untouched. See
   [`ios/docs/keyboard.md`](ios/docs/keyboard.md#spanish-with-vos-settings--labs--spanish-with-vos).
 - **Keyboard words in dictation** (Settings › Labs, off by default). The words
   the keyboard learned from you (a name you kept over an autocorrection, a word

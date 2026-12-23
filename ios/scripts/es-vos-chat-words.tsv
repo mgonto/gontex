@@ -1,0 +1,219 @@
+# Everyday words of Argentina and Uruguay for the Spanish with vos typing model
+# (build-spanish-vos.py), written for Hex by its developers: ours, not copied from any corpus,
+# dictionary or other keyboard.
+# Each line: word, or word<TAB>tier. A word without a tier joins when the books have it 40
+# times, at the cost the books give it. A tier is the word's cost whatever the books say,
+# since a chat is what books have least of: tier 1 costs 10 nats (beside "mirá" and "re"),
+# tier 2 12 ("dejame", "decile"), tier 3 13.5 ("contame", "posta"), en-extra-words.tsv's
+# tiers. A word at 16.5 nats or less is in the model, where a swipe can write it and a slip
+# is read as it; a rarer one is a word when typed. Lowercase letters only, no names.
+# Which words have a tier is a judgment: after a change, sweep the common words' swipes in
+# Spanish and beside English (docs/verification.md says how it was measured), since a tier
+# can take a path from the word next to it ("avisale" at tier 3 took "advisable"'s).
+
+# What is said in passing in a chat.
+chau	1
+chaucito
+ey
+mmm
+sep
+ufa	3
+puaj
+okey	2
+porfa	2
+porfis	3
+plis	3
+tranqui	2
+holis	3
+jaja	1
+jajaja	1
+jajajaja	2
+jeje	2
+jejeje	3
+ahre
+recontra
+wasap
+
+# What people call each other.
+pibe	2
+piba	3
+pibes	3
+pibas	3
+chabón	3
+chabona
+chabones
+bolu
+gordi
+chiqui
+abue
+papi
+mami
+mamita
+papito
+viejito
+viejita
+genia	2
+ídola	3
+grosa	3
+seño	3
+gurí
+gurises
+chiquilín
+chiquilines
+pelotuda
+salame
+ortiva
+cheto	3
+cheta
+chetos
+laburante
+laburantes
+tachero
+buchón
+
+# Short forms, diminutives and what a message ends with.
+finde	2
+findes	3
+compu	3
+celu	3
+facu	3
+secu
+peli	2
+cafecito	3
+birrita	3
+mensajito	3
+mensajitos
+cortito	3
+rapidito	3
+besote	3
+besotes	3
+abrazote	3
+matecito
+asadito
+vinito
+siestita
+fotito
+
+# Everyday things.
+bondi	3
+bondis
+subte	3
+yuta
+chamuyo	3
+fiaca	3
+yuyo
+yapa
+tero
+pilcha	3
+pilchas
+birome
+remís
+remis
+monoambiente
+fulbo
+fulbito
+picadito
+embole
+escabio
+chupi
+mufa
+yeta
+kilombo
+bolonqui
+sanata
+bolazo
+coima
+coimero
+coimeros
+escrache
+gauchadas
+boludez
+pelotudez
+pelotudeces
+chusmerío
+choreo
+despiole
+
+# What is eaten and drunk.
+fernet	3
+morfi
+palta
+paltas
+pochoclo
+pochoclos
+zapallito
+zapallitos
+chaucha
+chauchas
+ñoqui
+ñoquis
+ravioles
+sorrentinos
+fainá
+muzzarella
+muzza
+provoleta
+chimichurri
+chimi
+bondiola
+chinchulines
+salamín
+fugazzeta
+chocotorta
+chivito
+tereré
+chipá
+chipa
+pebete
+vermut
+sánguche
+sánguches
+choripán	3
+
+# Words the other rules find, and words es.hextm has, at a chat's price.
+# From es_AR.dic's words and the verbs no dictionary has.
+laburo	2
+quilombo	3
+pucho	3
+pelotudo	3
+laburar	2
+laburando	3
+laburé	3
+bancar	2
+bancá	3
+bancame	3
+bancate	3
+morfar	3
+garpar	3
+chamuyar	3
+boludear	3
+
+# Vos's imperative with a pronoun, the ones a chat asks for every day.
+avisame	2
+pasame	2
+mandame	2
+avisanos	3
+traeme	3
+prestame	3
+mostrame	3
+explicame	3
+escribime	3
+disculpame	3
+comprame	3
+ponele	3
+pasale	3
+mandale	3
+
+# es.hextm's own.
+hola	1
+dale	1
+boludo	2
+boluda	3
+birra	3
+copado	3
+copada	3
+garrón	3
+groso	3
+zarpado	3
+medialunas	3
+milanesa	3

@@ -194,13 +194,21 @@ What the simulator proves and what only a physical iPhone can.
   Access, and how the deadline feels on a slow connection.
 - **Spanish with vos:** `SpanishWithVosTests` cover the switch (off by default; on, Español
   is handed `es-vos.hextm` and no other language changes), the model against `es.hextm`
-  word for word (every book word at its cost but the 14 that are vos's alone, 1,594 added,
-  no larger than a model may be, the pairs after "vos"), the list, what the keys type and
-  swipe with each model, which words are words, that "andate" and "bondi" are not made
-  names, and the chat words and the Río de la Plata's verbs: which are in the model and
-  which on the list alone, that "chau", "la seño dijo" and "bancame un toque" stay as
-  typed, that a swipe over "chau", "peli" or "bancar" writes it, and that the words and
-  paths beside them read as before. Measured on the typing gate's held-out Spanish
+  word for word (every book word at its cost but the 14 that are vos's alone and the 12
+  the chat list gives a tier, 1,626 added, no larger than a model may be, the pairs after
+  "vos"), the list, what the keys type and swipe with each model, which words are words,
+  that "andate" and "bondi" are not made names, and the chat words and the Río de la
+  Plata's verbs: which are in the model and which on the list alone, that "chau", "la
+  seño dijo" and "bancame un toque" stay as typed, that a swipe over "chau", "peli" or
+  "bancar" writes it, and that the words and paths beside them read as before. Of the
+  tiers (`scripts/es-vos-chat-words.tsv`): that a tiered word costs 10, 12 or 13.5 nats
+  whatever the books give it and one without a tier what they give, that the pair before
+  one is kept and costs less than the word alone ("una peli", "el finde"), that a slip is
+  read as one ("finfe" is "finde") and its accent put back ("idola"), that a swipe writes
+  it alone and after the word before, and that on English's keys at a Duo's cover width
+  with Español read beside (`SwipeLanguageMix`) English's words next to them keep their
+  swipes ("advisable", "setup", "key", "fine"). Measured on the typing gate's held-out
+  Spanish
   (`scripts/typing-gate.py`, `HEX_TYPING_GATE_VOS=1` for the switch; Tatoeba sentences,
   nearly all written with tú; iPhone 18 Pro simulator, iOS 27.3), switch off against on:
   noisy word errors 8.23% and 8.27% of 13,301 words, 22 of the 2,000 sentences differing
@@ -216,9 +224,29 @@ What the simulator proves and what only a physical iPhone can.
   differ, the same tú imperatives (unambiguous accents 94.86% and 93.78%). Typed in small
   letters, names keep their capital 68.30% and 67.55% of the time: "Tomás" twice, which
   typed small with its accent is the vos verb while the switch is on. Both pass the gate.
+  The tiers were measured against the model without them, switch on. Swipes, by a probe
+  test that is not kept: each word's path through its key centres and 12 pt to either
+  side or 14 pt above or below, read by both models. Of Spanish's 16,244 words of 13.5
+  nats or less (81,170 paths) one reads differently ("darle" 14 pt low is "dale"); after
+  each of 17 common words (275,978 swipes) five do, each now the word whose keys were
+  crossed ("hola" after "una" was "hoja"; "dale" after "a", "que" and "sin"; "defensas"
+  after "sin"). On English's keys with Español read beside, with no word before, after
+  English and after Spanish: none of the 84,390 paths of English's 16,907 words, and one
+  of Spanish's ("darle" again, after Spanish). Two tiers were dropped for that sweep:
+  "avisale" at 13.5 took "advisable"'s path on one of five, and "sep" made dearer than the
+  books have it gave its own to "setup". Of the 85 tiered words a swipe through the
+  centres writes 78 first where it wrote 44, and of their 425 paths off the centres 385
+  where 193; the seven still not first share their keys with a commoner word ("ufa" and
+  "usa", "pucho" and "poco", "copado" and "copiado", "ponele" and "ponerle", "boluda" and
+  "bolsa", "besotes" and "besos", "bancá" and "banca"). On the gate: noisy word errors
+  8.27% and 8.29% (1,100 and 1,103 of 13,301), 10 of the 2,000 sentences differing, one
+  word lost ("recién salió" is read "recién salido", though no pair or cost of those
+  words differs between the models: unexplained) and nine wrong both ways; typed right,
+  17 errors both and the accent and name figures the same. The gate run twice on the
+  same model gave the same output, so the ten are the model's.
   **Requires a physical iPhone:** nothing here was typed by a thumb or by someone who
-  writes with vos; the costs come from books, and whether the forms rank as such a person
-  types them is unmeasured.
+  writes with vos; the costs come from books and the tiers from judgment, and whether the
+  forms rank as such a person types them is unmeasured.
 - **Dictation languages:** `SpeechLanguagePickerTests` cover the picking rule
   and `DictationControllerTests` a language change during a dictation, Automatic
   following the keyboard's language, and Spanish never reaching Parakeet. The
