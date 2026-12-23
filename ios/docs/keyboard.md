@@ -429,8 +429,9 @@ On, Español reads taps and swipes with `HEXKeyboard/TypingModel/es-vos.hextm` i
 (`FullKeyboardSettings.typingModel(for:)`, the one place the keys ask for a language's
 model, so the decoder, the letter odds, the strip, a bilingual partner, swipe typing and
 Swipe in all languages all take it): every word of `es.hextm`, at the cost it has there
-but for 14 that are vos's alone, and 1,594 more. The file is 3.6 MB more in the keyboard's
-bundle, and the keys map it in place of `es.hextm`, not beside it.
+but for 14 that are vos's alone and 12 the chat list prices, and 1,626 more. The file is
+3.6 MB more in the keyboard's bundle, and the keys map it in place of `es.hextm`, not
+beside it.
 
 - **Vos's verb forms**, made by rule from the verbs RLA-ES's Spanish dictionary
   conjugates: the present (380 of them: "tenés", "querés", "podés", "sabés", "hablás"),
@@ -442,13 +443,12 @@ bundle, and the keys map it in place of `es.hextm`, not beside it.
   Argentine dictionary adds that the books have as often as `es.hextm`'s rarest word
   ("laburo", "quilombo", "pucho", "zapallo", "puntaje", "inscripto") and a list of
   everyday ones no dictionary has, or that the books have too rarely for that rule
-  (`EXTRA_WORDS`, 149): what is said in passing in a chat ("chau", "jaja", "porfa",
-  "tranqui", "okey", "ey", "ufa", "holis"), what people call each other ("pibe", "chabón",
-  "seño", "mami", "genia", "gurí"), short forms and diminutives ("peli", "finde", "compu",
-  "cafecito", "cortito", "besote") and what is eaten ("palta", "ñoquis", "fernet",
-  "choripán", "chimichurri"). One joins when the books have it 40 times, at the cost they
-  give it: 65 are common enough for the model, and the other 84 are words on the list
-  below.
+  (`scripts/es-vos-chat-words.tsv`, 149): what is said in passing in a chat ("chau",
+  "jaja", "porfa", "tranqui", "okey", "ey", "ufa", "holis"), what people call each other
+  ("pibe", "chabón", "seño", "mami", "genia", "gurí"), short forms and diminutives
+  ("peli", "finde", "compu", "cafecito", "cortito", "besote") and what is eaten ("palta",
+  "ñoquis", "fernet", "choripán", "chimichurri"). One joins when the books have it 40
+  times, at the cost they give it, which leaves 65 common enough for the model.
 - **The Río de la Plata's own verbs** (`REGIONAL_VERBS`, 17: "laburar", "bancar", "morfar",
   "garpar", "chamuyar", "boludear"). No Hunspell list has "bancar" or "laburar" as a verb,
   so the rule above never reached them, and neither did Spanish's own: "laburando",
@@ -460,8 +460,32 @@ bundle, and the keys map it in place of `es.hextm`, not beside it.
   never, "bancate" 171 and "báncate" never), so a form costs what the books give it and
   nothing is raised; and never less than its infinitive, since a form the books have
   more often is something else too ("banque" is French's 26,566 times, where "bancar"
-  has 5,807). That leaves "bancar", "laburar" and three forms in the model and the rest
-  on the list.
+  has 5,807). By the books' counts that leaves "bancar", "laburar" and three forms in the
+  model and the rest on the list.
+- **A chat's prices.** Books are where a chat's words are rarest: they have "chau" 47,991
+  times since 1980 where "hola" has 789,485, "jaja" 8,450, "finde" 6,055 and "bancame"
+  54, and the model's rarest word has 4,155. So the same file gives 85 words a tier, the
+  tiers of English's chat list (`TIER_COST` in `build-typing-model.py`), and a tier is the
+  word's cost whatever the books say:
+
+  | Tier | Nats | Beside | Words |
+  | --- | --- | --- | --- |
+  | 1 | 10 | "mirá", "re" | 5: "jaja", "jajaja", "chau", "hola", "dale" |
+  | 2 | 12 | "dejame", "decile" | 16: "porfa", "tranqui", "finde", "peli", "pibe", "okey", "genia", "jeje", "jajajaja", "laburo", "laburar", "bancar", "boludo", "pasame", "avisame", "mandame" |
+  | 3 | 13.5 | "contame", "posta" | 64, among them "holis", "porfis", "chabón", "fernet", "birra", "cafecito", "celu", "facu", "quilombo", "pucho", "bancame", "bancate", "laburando", "traeme", "ponele" |
+
+  A tier goes to a word of the list (44 of the 149), to one another rule finds (4 of the
+  Argentine dictionary's, 11 forms of the Río de la Plata's verbs, 14 of vos's
+  imperatives with a pronoun) or to one `es.hextm` has (12: "hola", "dale", "boludo",
+  "birra", "copado"), which is then a word of the list below too. The tiers put 32 more
+  words in the model, 22 of the 149 among them (87 of those now, the other 62 on the list
+  alone). A tiered word is as much commoner after each word the books have before it as
+  it is alone ("una peli" cost 11 nats and costs 8.6, "el finde" is kept where it was
+  not), or the tier would make it dearer there than it was. What follows one is left as
+  many times as the books have it, so it tells less: the books say little of what follows
+  "peli" in a chat. Which words have a tier, and which, is a judgment and ours, where
+  every other cost here is counted; a change to one is checked by sweeping the common
+  words' swipes, in Spanish and beside English ([`verification.md`](verification.md)).
 
 Tú stays: nothing is taken out and no tú form costs more, so the switch is for people who
 write with vos and for people who write to them.
@@ -483,14 +507,15 @@ something else is left out:
   noun is told by RLA-ES's dictionary listing it with a plural.
 
 The pairs are counted afresh, so "tenés que" is read as "tienes que" is, and the file is
-the size `es.hextm` is: 321,378 pairs where that has 326,366, the ones that told the
+the size `es.hextm` is: 321,281 pairs where that has 326,366, the ones that told the
 least having made room. After "vos" the present is vos's: the books that print it
 without its accent or with tú's ("vos tenes", "vos sabes") count as writing "vos tenés"
 and "vos sabés", or the keys would leave "vos tenes" as those books have it.
 
-Beside it, `es-vos.valid` lists every word the rules found, 4,414: the 1,608 in the
-model that are vos's and 2,806 the books have too rarely for it ("pasámelo",
-"tranquilizate", "choripán", "chabón", "bancame", "laburando"). Español has no list of its own words otherwise, so iOS's
+Beside it, `es-vos.valid` lists every word the rules found, 4,426: the 1,652 in the
+model that are vos's or the chat list's and 2,774 the books have too rarely for it
+("pasámelo", "tranquilizate", "chaucito", "pochoclo", "bancarme", "laburás"). Español has
+no list of its own words otherwise, so iOS's
 dictionary alone says what a Spanish word is, and it has neither "tenés" nor "decime".
 With the switch on the list's words are words as well (`AutocorrectEngine.useOwnWords`,
 `HexOwnWords.modelIsWords`), added to iOS's dictionary and never in place of it; the
@@ -517,12 +542,27 @@ What it does on the keys, each checked in `SpanishWithVosTests`:
   "pibe" writes the vos word first; over "sabes" it writes "sabes" with "sabés" next in
   the strip, and "sabés" first after "vos".
 - "chau", "jaja dale", "porfa avisame", "tranqui no pasa nada", "una peli", "ufa", "ey
-  che", "holis", "bancame un toque" and "estoy laburando" stay as typed, and "la seño
-  dijo" too (off, "la señor dijo"); "guri" and "terere" take their accents.
+  che", "holis", "bancame un toque", "estoy laburando", "dale boludo", "mandame la foto"
+  and "en el laburo" stay as typed, and "la seño dijo" too (off, "la señor dijo");
+  "guri" and "terere" take their accents, and by their tiers "idola" and "choripan" do
+  ("ídola", "choripán"). A slip is read as a tiered word: "jaka" is "jaja", "finfe"
+  "finde", "quilonbo" "quilombo". "labure" stays, the subjunctive and a word of the list
+  (off, it is "la ubre").
 - A swipe over "chau" writes it (off, "chat"), and so over "jaja", "porfa", "tranqui",
   "peli" (off, "pelo"), "okey", "seño", "cafecito", "mami", "papi", "bancar" (off,
   "bajar") or "laburar"; the paths beside them ("pelo", "ser", "serio", "señor", "papa",
   "bonito") read as they do off.
+- By their tiers a swipe writes "holis", "porfis", "jeje", "bancame", "bancate",
+  "laburando" (off, "labrando"), "fernet" (off, "frente"), "birrita", "celu" and "facu",
+  which it could not; over "chabon" and "choripan" it writes "chabón" and "choripán". After
+  the word before, too: "peli" after "una" or "la", "finde" after "el" or "este" (without
+  its tier, "donde"), "birra" after "una", "facu" after "la". One a commoner word shares
+  its keys with still comes after it: "pucho" after "poco" and "pico", "copado" after
+  "copiado".
+- With Swipe in all languages on English's keys (a Duo's cover), English's words beside
+  the tiered ones are read as they were ("advisable", "setup", "key", "fine", "genius",
+  "champion"), and a swipe there writes "jaja", "chau", "dale", "porfa", "peli", "laburo"
+  or "boludo"; "birra" once a Spanish word came before (alone it is English's "biota").
 - "manana", "aqui", "petalos" and "Madrid" come out as they do with the switch off.
 
 Limits. Someone who writes with tú and leaves the accents to the keys loses one: "llevame"
@@ -533,13 +573,20 @@ books use them, with dialogue under-counted more than the boost corrects for som
 form that is also a surname or a word of another language costs less than it should
 ("solá", "salvá", "barrete"), never less than its infinitive. A word on the list alone is a
 word when typed and is never read from a swipe or a slip, which read the model's words:
-that is "holis", "porfis", "chabón", "fernet" and nearly every form of the Río de la
-Plata's verbs ("bancame", "bancate", "laburando": in the books 54, 171 and 2,741 times,
-where the model's rarest word has 4,155). Nor is its accent put back: "chabon" is still
-iOS's "Chabon" and "idola" still "ido la". The counts being books', a chat word costs what
-a rare word does ("chau" 14.1 nats, "jaja" 15.8, "porfa" 16.4, "finde" 16.2, where "hola"
-costs 11.6), and a short one can cost less than it should for what else it spells ("sep" is
-September's abbreviation in the books, 641,528 times). "After vos" reaches only the verbs
+that is the 62 chat words without a tier that the books have too rarely ("chaucito",
+"pochoclo", "matecito") and most forms of the Río de la Plata's verbs ("bancarme",
+"bancando", "laburás"). Nor is its accent put back. The tiers are 85 words: the rest of a
+chat still costs what the books give it ("che" 11 nats, "posta" 13, "mami" 13, "ey"
+13.75), and so does every vos form without one ("contame" 13.1, "llamame" 13.6,
+"esperame" 14.1). What the tiers cost the words beside them, against the model without
+them: of 81,170 swipe paths over Spanish's 16,244 commonest words one reads differently
+("darle" swiped 14 pt low is "dale"), of 275,978 after a word before five do, each now the
+word whose keys were crossed ("hola" after "una" was "hoja"), and beside English none of
+English's 84,390 paths does. Two tiers were dropped for what that sweep showed: "avisale"
+at 13.5 took "advisable"'s path, and "sep", made dearer than the books have it, gave its
+own to "setup". The file is no larger, so the 54 pairs that end in a tiered word and the
+32 words took the room of 151 pairs that told the least ("limpiaba el", "de plagio").
+"After vos" reaches only the verbs
 the model keeps a pair for (nine: "sabés", "tenés", "decís", "estás", "creés", "querés",
 "podés", "pensás", "venís"): "vos hablas" stays as typed. A form with two pronouns too rare
 for the model is a word but is not put back from a slip ("pasamelo" is still read as "pasa

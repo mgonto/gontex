@@ -16,9 +16,13 @@ What joins, each word counted in the same Google Books Ngram v3 Spanish counts (
   "quilombo", "pucho"), as common in the books as es.hextm's rarest word, as es.hextm takes
   the other two lists' words; REGIONAL_LETTERS letters or more, since a rare short word is
   what a slip of a common one spells, and none that ends as a vos form does.
-- EXTRA_WORDS: everyday words neither list has, or has too rarely for that rule ("pibe",
-  "bondi", "chau", "jaja", "porfa", "peli", "chabón"): a word when the books have it MIN_COUNT
-  times, at the cost the books give it.
+- CHAT_WORDS, es-vos-chat-words.tsv beside this script: everyday words neither list has, or
+  has too rarely for that rule ("pibe", "bondi", "chau", "jaja", "porfa", "peli", "chabón"),
+  each a word when the books have it MIN_COUNT times, at the cost the books give it. The
+  file gives some a tier, build-typing-model.py's TIER_COST, and so it may any word another
+  rule here finds or es.hextm has ("pasame", "laburo", "boludo", "hola"): a tier is the
+  word's cost whatever the books say and whatever the rule made of them, since a chat is
+  what books have least of ("chau" 47,991 times, "hola" 789,485, "bancame" 54).
 - REGIONAL_VERBS: everyday verbs es_ES.dic lacks ("laburar", "bancar", "boludear"), so the
   rule above never reaches them. Each takes every form RLA-ES's rules for a regular verb make
   of it (es_AR.aff's flags R, E and D, as es_AR.dic has "boludear/RED": "laburando",
@@ -56,7 +60,11 @@ read as. es-vos.valid lists every word found, in the model or not (one per line,
 UTF-8 bytes): what Spanish with vos adds to the words the iPhone's dictionary knows.
 
 A pair's cost is P(second | first) as the books have it. A pair after a vos form is weighed
-as often as the form now counts, so "tenés que" is kept like "tienes que". After "vos" the
+as often as the form now counts, so "tenés que" is kept like "tienes que". A tier is no
+count of the books', so what follows its word stays as many times as the books have it and
+tells less (they say little of what a chat says after "peli"), and its word is as much
+commoner after each word they have before it as it is alone: "una peli" would cost more
+than it did otherwise, its pair telling too little over the tier to be kept. After "vos" the
 present is vos's: where the books leave its accent off or write tú's ("vos tenes", "vos
 sabes"), the pair counts as the one with the vos form ("vos tenés", "vos sabés"), or the
 keys would leave "vos tenes" as the books have it.
@@ -100,25 +108,8 @@ VOS_IN_BASE = (
     "fijate", "quedate", "imaginate", "callate", "sacate", "dejate", "cuidate",
 )
 # Everyday words of Argentina and Uruguay neither Hunspell list has, or has too rarely for the
-# rule above: what people call each other, what is said in passing in a chat, what is eaten.
-EXTRA_WORDS = (
-    "pibe", "piba", "pibes", "pibas", "bondi", "bondis", "subte", "finde", "findes", "compu", "celu", "yuta",
-    "chamuyo", "fiaca", "sánguche", "sánguches", "choripán", "facu", "secu", "yuyo", "yapa", "tero",
-    "chau", "chaucito", "ey", "mmm", "sep", "ufa", "puaj", "okey", "porfa", "porfis", "plis", "tranqui", "holis",
-    "jaja", "jajaja", "jajajaja", "jeje", "jejeje", "ahre", "recontra", "wasap",
-    "chabón", "chabona", "chabones", "bolu", "gordi", "chiqui", "abue", "papi", "mami", "mamita", "papito",
-    "viejito", "viejita", "genia", "ídola", "grosa", "seño", "gurí", "gurises", "chiquilín", "chiquilines",
-    "pelotuda", "salame", "ortiva", "cheto", "cheta", "chetos", "laburante", "laburantes", "tachero", "buchón",
-    "peli", "fernet", "pilcha", "pilchas", "birome", "morfi", "palta", "paltas", "pochoclo", "pochoclos",
-    "zapallito", "zapallitos", "chaucha", "chauchas", "ñoqui", "ñoquis", "ravioles", "sorrentinos", "fainá",
-    "muzzarella", "muzza", "provoleta", "chimichurri", "chimi", "bondiola", "chinchulines", "salamín",
-    "fugazzeta", "chocotorta", "chivito", "tereré", "chipá", "chipa", "pebete", "vermut", "remís", "remis",
-    "monoambiente", "fulbo", "fulbito", "picadito", "embole", "escabio", "chupi", "mufa", "yeta", "kilombo",
-    "bolonqui", "sanata", "bolazo", "coima", "coimero", "coimeros", "escrache", "gauchadas", "boludez",
-    "pelotudez", "pelotudeces", "chusmerío", "choreo", "despiole",
-    "cafecito", "birrita", "mensajito", "mensajitos", "cortito", "rapidito", "besote", "besotes", "abrazote",
-    "matecito", "asadito", "vinito", "siestita", "fotito",
-)
+# rule above, and the tiers of the ones a chat has most: word or word<TAB>tier a line.
+CHAT_WORDS = "es-vos-chat-words.tsv"
 # Everyday verbs of Argentina and Uruguay es_ES.dic lacks (es_AR.dic has a few, and no list the
 # rest), conjugated as RLA-ES conjugates a regular verb.
 REGIONAL_VERBS = (
@@ -373,6 +364,18 @@ def unigram_counts(work, workers):
     return counts, sum(counts.values())
 
 
+def chat_words():
+    """CHAT_WORDS' words, each with its tier's cost in nats, or None without a tier."""
+    words = {}
+    for line in open(os.path.join(HERE, CHAT_WORDS), encoding="utf-8"):
+        if not line.strip() or line.startswith("#"):
+            continue
+        word, _, tier = line.rstrip("\n").partition("\t")
+        assert re.fullmatch("[" + btm.LETTERS["es"] + "]+", word) and word not in words, word
+        words[word] = btm.TIER_COST[tier] if tier else None
+    return words
+
+
 def joined(word, model):
     """Whether two of the model's words spell `word` as a pair it keeps, JOINED nats or less together."""
     for i in range(1, len(word)):
@@ -400,7 +403,8 @@ def select(work, model, counts, total, workers):
         words[w] = (max(base[w] / 8 - BOOST, base[twin] / 8), "vos")
     for w in regional_words(work, counts, base, spelled, workers):
         words[w] = (-math.log(counts[w] / total), "regional")
-    for w in EXTRA_WORDS:
+    chat = chat_words()
+    for w in chat:
         if w not in base and counts.get(w, 0) >= MIN_COUNT:
             words.setdefault(w, (-math.log(counts[w] / total), "extra"))
     for w, cost in regional_verb_forms(work, model, counts, total).items():
@@ -419,6 +423,12 @@ def select(work, model, counts, total, workers):
                 del words[w]
             elif twins and cost > min(base[t] for t in twins) / 8 + TWIN_SLACK:
                 words[w] = (min(base[t] for t in twins) / 8 + TWIN_SLACK, why)
+    # A word with a tier that es.hextm has is one of the list's too; main() gives the tiers.
+    for w, tier in chat.items():
+        if tier is not None and w not in words:
+            if w not in base:
+                sys.exit(f"{w}: {CHAT_WORDS} gives it a tier, and no rule finds it")
+            words[w] = (-math.log(counts[w] / total), "extra")
     return words
 
 
@@ -441,12 +451,15 @@ def main(work, base_path, out_path):
     with multiprocessing.Pool(workers, initializer=load_vocab, initargs=(pair_vocab,)) as pool:
         files = pool.map(count_pairs, [("es", u, vos) for u in btm.urls("es", 2)])
 
+    tiers = {w: tier for w, tier in chat_words().items() if tier is not None}
     vocab = {w: counts[w] for w in base}
-    weight = {}
+    weight, tiered = {}, {}
     for w, (cost, why) in words.items():
-        if btm.cost(math.exp(-cost)) <= cutoff:
-            vocab[w] = max(1, round(total * math.exp(-cost)))
-            weight[w] = vocab[w] / counts[w]
+        if btm.cost(math.exp(-tiers.get(w, cost))) <= cutoff:
+            ruled = max(1, round(total * math.exp(-cost)))
+            vocab[w] = max(1, round(total * math.exp(-tiers[w]))) if w in tiers else ruled
+            weight[w] = ruled / counts[w]
+            tiered[w] = vocab[w] / ruled
     pairs = {}
     for p in files:
         for line in open(p, "rb"):
@@ -461,8 +474,15 @@ def main(work, base_path, out_path):
         if form:
             key = ("vos " + form).encode("utf-8")
             pairs[key] = pairs.get(key, 0) + pairs.pop(k)
-    # A pair after a raised word is as common as the word now is: P(second | first) stays the books'.
-    pairs = {k: round(c * weight.get(k.decode("utf-8").split(" ")[0], 1)) for k, c in pairs.items()}
+    # A pair after a word a rule raised is as common as the rule made the word: P(second |
+    # first) stays the books'. A tier that raises a word says nothing of what follows it, so
+    # those pairs stay as many and tell less (one that lowers it lowers them with it); and
+    # its word is as much commoner after each word the books have before it as it is alone
+    # ("una peli", "el finde"), or the tier would cost it there.
+    def scaled(k, c):
+        first, second = k.decode("utf-8").split(" ")
+        return round(c * weight.get(first, 1) * min(1, tiered.get(first, 1)) * tiered.get(second, 1))
+    pairs = {k: scaled(k, c) for k, c in pairs.items()}
     btm.write_model("es", vocab, total, pairs, out_path)
 
     # Every word the rules found, in the model or too rare for it: the keyboard's list of what
