@@ -495,8 +495,11 @@ says the rest). The books have a vos form about 25 times less often than the tú
 stands for ("sabés" 145,518 times since 1980, "sabes" 3,399,180), which says who wrote the
 books, not how often someone who uses vos writes it. So a vos form counts 3.2 nats commoner
 than the books have it, and never commoner than its tú form ("tenés" as "tienes",
-"dejame" as "déjame", "vos" as "tú", "sos" as "eres"). A token the rule spells that is
-something else is left out:
+"dejame" as "déjame", "vos" as "tú", "sos" as "eres"). An -ir verb's present is vosotros's
+as well ("venís", "salís", "decís"), so the books already gave `es.hextm` 25 of them, at
+the books' cost, where a swipe over "salis" wrote "sales"; they are raised by the same rule
+("venís" from 13.9 nats to 12.1, "vienes"'s). Its imperative is yo's past too ("salí",
+"viví") and costs what it did. A token the rule spells that is something else is left out:
 
 - one whose tú form is not commoner than it in the books ("private" and "create" are
   English, "presupuestales" an adjective, "Alzate" a surname);
@@ -512,7 +515,7 @@ least having made room. After "vos" the present is vos's: the books that print i
 without its accent or with tú's ("vos tenes", "vos sabes") count as writing "vos tenés"
 and "vos sabés", or the keys would leave "vos tenes" as those books have it.
 
-Beside it, `es-vos.valid` lists every word the rules found, 4,426: the 1,652 in the
+Beside it, `es-vos.valid` lists every word the rules found, 4,451: the 1,677 in the
 model that are vos's or the chat list's and 2,774 the books have too rarely for it
 ("pasámelo", "tranquilizate", "chaucito", "pochoclo", "bancarme", "laburás"). Español has
 no list of its own words otherwise, so iOS's
@@ -540,7 +543,9 @@ What it does on the keys, each checked in `SpanishWithVosTests`:
   letter.
 - A swipe over "tenes", "queres", "podes", "decime", "dejame", "sentate", "laburo" or
   "pibe" writes the vos word first; over "sabes" it writes "sabes" with "sabés" next in
-  the strip, and "sabés" first after "vos".
+  the strip, and "sabés" first after "vos". A swipe over "venis", "decis", "salis",
+  "vivis", "sentis" or "dormis" writes the vos word, alone and after "vos"; "seguis" is
+  still "seis", with "seguís" next.
 - "chau", "jaja dale", "porfa avisame", "tranqui no pasa nada", "una peli", "ufa", "ey
   che", "holis", "bancame un toque", "estoy laburando", "dale boludo", "mandame la foto"
   and "en el laburo" stay as typed, and "la seño dijo" too (off, "la señor dijo");
@@ -586,6 +591,9 @@ English's 84,390 paths does. Two tiers were dropped for what that sweep showed: 
 at 13.5 took "advisable"'s path, and "sep", made dearer than the books have it, gave its
 own to "setup". The file is no larger, so the 54 pairs that end in a tiered word and the
 32 words took the room of 151 pairs that told the least ("limpiaba el", "de plagio").
+The -ir presents `es.hextm` lacks ("subís", "elegís", "repetís", "vestís": 135 the books
+have often enough for the model) stay out, so a swipe never writes one: the cached pair
+counts were made without them, and adding them means counting the pairs again.
 "After vos" reaches only the verbs
 the model keeps a pair for (nine: "sabés", "tenés", "decís", "estás", "creés", "querés",
 "podés", "pensás", "venís"): "vos hablas" stays as typed. A form with two pronouns too rare

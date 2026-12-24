@@ -105,7 +105,9 @@ final class SpanishWithVosTests: XCTestCase {
         let tiered = ["birra", "boluda", "boludo", "copada", "copado", "dale", "garrón", "groso", "hola", "medialunas", "milanesa", "zarpado"]
         XCTAssertEqual(
             raised.filter { !tiered.contains($0) }.sorted(),
-            ["callate", "cuidate", "decí", "dejate", "fijate", "hacé", "imaginate", "poné", "quedate", "sabé", "sos", "tené", "vení", "vos"]
+            (Self.irPresents + [
+                "callate", "cuidate", "decí", "dejate", "fijate", "hacé", "imaginate", "poné", "quedate", "sabé", "sos", "tené", "vení", "vos",
+            ]).sorted()
         )
         XCTAssertEqual(raised.filter(tiered.contains).sorted(), tiered)
         func cost(_ word: String) throws -> Double { try XCTUnwrap(vos.cost(of: word, after: nil), word) }
@@ -138,7 +140,7 @@ final class SpanishWithVosTests: XCTestCase {
 
     func testTheListHoldsEveryWordVosAdds() throws {
         let list = try XCTUnwrap(HexWordList.bundled("es-vos"))
-        XCTAssertEqual(list.byteCount, 38_368)
+        XCTAssertEqual(list.byteCount, 38_573)
         for word in ["tenés", "decime", "dejame", "pasámelo", "laburo", "bondi", "vos", "sos", "fijate", "chau", "chabón", "bancate", "laburando"] {
             XCTAssertTrue(list.contains(word), word)
         }
@@ -257,6 +259,62 @@ final class SpanishWithVosTests: XCTestCase {
         XCTAssertEqual(Array(swiped("sabes", vos, keys).prefix(2)), ["sabes", "sabés"])
         XCTAssertEqual(Array(swiped("sabes", vos, keys, after: "vos").prefix(2)), ["sabés", "sabes"])
         XCTAssertEqual(Array(swiped("mira", vos, keys).prefix(2)), ["mira", "mirá"])
+    }
+
+    // MARK: The -ir verbs
+
+    /// The -ir presents the book model has: vosotros's too, so it had them at the books' cost.
+    private static let irPresents = [
+        "abrís", "conseguís", "cumplís", "decidís", "decís", "dormís", "escribís", "mentís", "morís", "partís", "pedís", "permitís",
+        "preferís", "producís", "recibís", "referís", "regís", "reís", "salís", "seguís", "sentís", "servís", "sufrís", "venís", "vivís",
+    ]
+
+    func testAnIrVerbsPresentIsAsCommonAsVossOtherPresents() throws {
+        let book = try XCTUnwrap(TypingDecoderModel.bundled("es"))
+        let vos = try XCTUnwrap(TypingDecoderModel.bundled("es-vos"))
+        let list = try XCTUnwrap(HexWordList.bundled("es-vos"))
+        func cost(_ word: String, in model: TypingDecoderModel) throws -> Double { try XCTUnwrap(model.cost(of: word, after: nil), word) }
+        for form in Self.irPresents {
+            XCTAssertLessThan(try cost(form, in: vos), try cost(form, in: book), form)
+            XCTAssertGreaterThanOrEqual(try cost(form, in: vos), try cost(form, in: book) - 3.2 - 0.07, "\(form): no more than the others are raised")
+            XCTAssertTrue(list.contains(form), form)
+        }
+        // As common as tú's at most.
+        for (form, tu) in [("venís", "vienes"), ("decís", "dices"), ("salís", "sales"), ("vivís", "vives"), ("seguís", "sigues"), ("sentís", "sientes")] {
+            XCTAssertGreaterThanOrEqual(try cost(form, in: vos), try cost(tu, in: vos), form)
+            XCTAssertLessThan(try cost(form, in: vos), try cost(tu, in: vos) + 0.2, form)
+        }
+        // Yo's past, which is spelled as the imperative is, and a city: as the books have them.
+        for word in ["salí", "viví", "escribí", "sentí", "parís", "oís"] {
+            XCTAssertEqual(try cost(word, in: vos), try cost(word, in: book), word)
+        }
+        // One the book model lacks has no pairs counted, and stays out.
+        for form in ["subís", "elegís", "repetís"] {
+            XCTAssertNil(book.index(of: form), form)
+            XCTAssertNil(vos.index(of: form), form)
+        }
+    }
+
+    func testSwipesAndTapsWriteIrPresents() throws {
+        let (book, keys) = try swipes(with: "es")
+        let (vos, _) = try swipes(with: "es-vos")
+        XCTAssertEqual(swiped("salis", book, keys).first, "sales")
+        for (path, word) in [("venis", "venís"), ("decis", "decís"), ("salis", "salís"), ("vivis", "vivís"), ("sentis", "sentís"), ("dormis", "dormís")] {
+            XCTAssertEqual(swiped(path, vos, keys).first, word, path)
+            XCTAssertEqual(swiped(path, vos, keys, after: "vos").first, word, "vos \(path)")
+        }
+        // A commoner word that crosses the same keys still comes first.
+        XCTAssertEqual(Array(swiped("seguis", vos, keys).prefix(2)), ["seis", "seguís"])
+        // The words whose keys are near keep their own swipes.
+        for word in ["venía", "vienes", "ven", "veías", "sales", "salía", "salió", "decía", "dices", "vives", "vivía", "sigues", "seguía", "sientes", "sentía", "partes", "París"] {
+            XCTAssertEqual(swiped(word.lowercased(), vos, keys).first, swiped(word.lowercased(), book, keys).first, word)
+        }
+        try read(with: "es-vos")
+        for (plain, form) in [("venis", "venís"), ("decis", "decís"), ("salis", "salís"), ("vivis", "vivís")] {
+            XCTAssertEqual(typed(plain), form)
+            XCTAssertEqual(typed("vos \(plain)"), "vos \(form)")
+        }
+        for word in ["vienes", "sales", "vives", "sigues", "partes", "seis"] { XCTAssertEqual(typed(word), word) }
     }
 
     // MARK: Chat words and the Río de la Plata's own verbs

@@ -50,8 +50,10 @@ commoner than the books have it, and never commoner than:
   their pair and the two cost JOINED nats or less together ("parala": "para la"), and one
   that is a word of es.hextm's without its accent where es_ES.dic has that word as one
   with a plural, a noun and not tú's form ("petalos" is "pétalos", "bufalo" "búfalo").
-An -ir verb's present and imperative are vosotros's and yo's too ("vivís", "salí"): the books
-have those as often as they are written, and es.hextm's count stands.
+An -ir verb's present is vosotros's too ("vivís", "salís"), which the books write little more
+than vos: one es.hextm has is raised like any other present, or "venís" would lose its swipe to
+"venía" and "vienes". One it lacks ("subís", "elegís") is left out, and its imperative, yo's past
+too ("salí", "viví"), keeps es.hextm's count.
 VOS_TWINS' words, which es.hextm has, are raised the same way ("vos" to "tú", "sos" to "eres"),
 and VOS_IN_BASE's, the vos forms it has, like the new ones.
 
@@ -101,8 +103,9 @@ TWIN_SLACK = 2.5
 EXTRA_VERBS = ("andar", "estar", "jugar", "poder")
 # es.hextm's words that are vos's alone, and the tú word each is as common as at most.
 VOS_TWINS = {"vos": "tú", "sos": "eres"}
-# es.hextm's words that are vos forms and nothing else, raised like the new ones. Others the
-# rule spells are words of their own ("tomate", "combate", "está") and keep their costs.
+# es.hextm's words that are vos forms and nothing else, raised like the new ones, as every -ir
+# present it has is. Others the rule spells are words of their own ("tomate", "combate", "está")
+# and keep their costs.
 VOS_IN_BASE = (
     "vení", "decí", "hacé", "tené", "poné", "sabé",
     "fijate", "quedate", "imaginate", "callate", "sacate", "dejate", "cuidate",
@@ -126,6 +129,7 @@ NOT_WORDS = {
 VOWELS = "aeiouáéíóú"
 ACCENTED = {"a": "á", "e": "é", "i": "í", "o": "ó", "u": "ú"}
 THEME = {"ar": ("a", "á"), "er": ("e", "é"), "ir": ("i", "í"), "ír": ("í", "í")}
+THIRD = ("ir", "ír")
 SINGLE = ("me", "te", "lo", "la", "le", "los", "las", "les", "nos")
 DOUBLE = tuple(a + b for a in ("me", "te", "se", "nos") for b in ("lo", "la", "los", "las"))
 # Tú's diphthong or raised vowel in the stressed stem: cuentas, piensas, pides, juegas.
@@ -288,12 +292,14 @@ def vos_words(infinitives, counts, total, base):
         stem, end = infinitive[:-2], infinitive[-2:]
         marked = THEME[end][1]
         # -ís and -í are vosotros's present and yo's past too: no evidence of vos.
-        third = end in ("ir", "ír")
+        third = end in THIRD
         evidence = 0 if third else counts.get(stem + marked, 0) + counts.get(stem + marked + "s", 0)
         floor = base[infinitive] / 8
         for form, kind, clitics in vos_forms(infinitive):
             count = counts.get(form, 0)
-            if count < MIN_COUNT or (third and kind in ("present", "imperative") and form not in VOS_IN_BASE):
+            if count < MIN_COUNT:
+                continue
+            if third and form not in VOS_IN_BASE and (kind == "imperative" or (kind == "present" and form not in base)):
                 continue
             limit = floor + OVER_INFINITIVE[kind]
             if kind == "present":
@@ -395,7 +401,8 @@ def select(work, model, counts, total, workers):
     words = {}
     for w, (cost, kind, infinitive) in forms.items():
         if w in base:
-            if w in VOS_IN_BASE and cost < base[w] / 8:
+            raised = w in VOS_IN_BASE or (kind == "present" and infinitive[-2:] in THIRD)
+            if raised and cost < base[w] / 8:
                 words[w] = (cost, kind)
         elif not (kind == "clitic" and joined(w, model)):
             words[w] = (cost, kind)
