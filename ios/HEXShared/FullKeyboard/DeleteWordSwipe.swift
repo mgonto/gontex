@@ -81,7 +81,11 @@ final class DeleteWordSwipe {
             TypingLogField("deleted", .string(text)),
             TypingLogField("src", .string("delete_swipe")),
         ])
+        engine.swipeLessonWillErase(count, from: before)
+        // The slide's next word may be the one the swipe map learned last.
+        let taught = engine.swipeRetries.lessons.lastTaught
         engine.forgetTextAroundKeys()
+        engine.swipeRetries.lessons.lastTaught = taught
         for _ in 0..<count {
             engine.target.deleteBackward()
         }
@@ -160,6 +164,7 @@ extension FullKeyboardEngine {
             TypingLogField("deleted", .string(String(before.suffix(deleteCount)))),
             TypingLogField("src", .string(source)),
         ])
+        swipeLessonWillErase(deleteCount, from: before)
         rememberShadowDelete(before: before, count: deleteCount)
         withOwnEdit {
             for _ in 0..<deleteCount {

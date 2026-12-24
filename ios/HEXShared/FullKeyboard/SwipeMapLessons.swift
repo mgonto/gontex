@@ -176,7 +176,9 @@ nonisolated struct SwipeMapTrace: Sendable {
 ///   was tapped in instead: the swipe taken back meant that word too, if the decoder had
 ///   read it as that word among others.
 /// A word taken back with nothing after it, or with something its path never read as, and
-/// the last word of a message, which nothing follows, teach nothing.
+/// the last word of a message, which nothing follows, teach nothing. A word that stood and
+/// is deleted right after, with the word that followed it, did not: what its swipe taught
+/// is taken back (`erasing`), and the swipe waits for the word that goes in there instead.
 @MainActor
 final class SwipeLessons {
     enum Quality: String {
@@ -201,6 +203,18 @@ final class SwipeLessons {
         /// The end of the text right after the word, and whether that is all of the text.
         var tail = ""
         var whole = false
+
+        /// Where the word ends in `text`, nil when it is not where it went in.
+        func end(in text: String) -> String.Index? {
+            guard !tail.isEmpty else { return nil }
+            return text.range(of: tail, options: whole ? .anchored : .backwards)?.upperBound
+        }
+    }
+
+    /// A lesson the map learned, and what each of its swipes taught, in order.
+    struct Taught {
+        var lesson: Lesson
+        var swipes: [(plane: UInt64, observations: [SwipeMapObservation])]
     }
 
     static let tailLength = 48
@@ -210,9 +224,9 @@ final class SwipeLessons {
     private(set) var staged: Lesson?
     /// Swipes whose word delete took back, and the text they went in after.
     private var takenBack: (traces: [SwipeMapTrace], place: String)?
-    /// The lesson learned last, to take back if the keyboard rewrites its word after all
-    /// (`FullKeyboardEngine.swipeLessonRewritten`).
-    var lastTaught: (word: String, plane: UInt64, observations: [SwipeMapObservation])?
+    /// The lesson learned last, to take back if its word is deleted right after (`erasing`)
+    /// or the keyboard rewrites it after all (`FullKeyboardEngine.swipeLessonRewritten`).
+    var lastTaught: Taught?
 
     /// A swipe typed `word` after `place` (the text before it, less trailing spaces);
     /// `before` is the text up to the word's end. `trace` is nil where nothing is learned.
@@ -223,30 +237,42 @@ final class SwipeLessons {
             staged = nil
             return
         }
-        staged = Lesson(
-            traces: Array(([trace] + carried).prefix(Self.traceLimit)), word: word, quality: .stood,
-            tail: String(before.suffix(Self.tailLength)), whole: before.count <= Self.tailLength
+        staged = Self.lesson(Array(([trace] + carried).prefix(Self.traceLimit)), word: word, quality: .stood, before: before)
+    }
+
+    /// `word`'s lesson, `before` being the text up to its end.
+    private static func lesson(_ traces: [SwipeMapTrace], word: String, quality: Quality, before: String) -> Lesson {
+        Lesson(
+            traces: traces, word: word, quality: quality,
+            tail: String(before.suffix(tailLength)), whole: before.count <= tailLength
         )
     }
 
     /// Another reading was picked in the strip for the word just swiped: the swipe meant
     /// that one, if it stands. A reading of several words (a text replacement) says nothing.
     func picked(_ word: String, before: String) {
-        guard staged != nil else { return }
-        guard !word.contains(where: \.isWhitespace) else {
-            staged = nil
-            return
-        }
-        staged?.word = word
-        staged?.quality = .picked
-        staged?.tail = String(before.suffix(Self.tailLength))
-        staged?.whole = before.count <= Self.tailLength
+        guard let traces = staged?.traces else { return }
+        staged = word.contains(where: \.isWhitespace)
+            ? nil : Self.lesson(traces, word: word, quality: .picked, before: before)
     }
 
     /// Delete took the swiped word back, leaving `place` before the cursor.
     func tookBack(place: String) {
         if let staged { takenBack = (staged.traces, place) }
         staged = nil
+    }
+
+    /// Delete is about to take the last `count` characters of `before`. Where that reaches
+    /// into the word learned last, its swipe did not mean it after all: returns the lesson
+    /// for the map to take back, and keeps its swipes for the word that goes in there
+    /// instead, as `tookBack` does for a word nothing followed yet.
+    func erasing(_ count: Int, from before: String) -> Taught? {
+        guard let taught = lastTaught, let end = taught.lesson.end(in: before),
+              before.distance(from: end, to: before.endIndex) < count else { return nil }
+        staged = nil
+        lastTaught = nil
+        takenBack = (taught.lesson.traces, String(Self.trimmed(before[..<end].dropLast(taught.lesson.word.count))))
+        return taught
     }
 
     /// How a word came to end at the cursor.
@@ -282,7 +308,7 @@ final class SwipeLessons {
         if Self.trimmed(Substring(before)) == taken.place { return out }
         let fits = taken.traces.filter { $0.candidates.contains(token.lowercased()) }
         if Self.trimmed(before.dropLast(token.count)) == taken.place, !fits.isEmpty {
-            out.append(Lesson(traces: fits, word: token, quality: .retried))
+            out.append(Self.lesson(fits, word: token, quality: .retried, before: before))
         }
         takenBack = nil
         return out

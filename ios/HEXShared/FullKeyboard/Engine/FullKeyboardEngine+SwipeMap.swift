@@ -50,9 +50,28 @@ extension FullKeyboardEngine {
     /// autocorrect): if the map just learned its swipe as that word, it takes that back.
     func swipeLessonRewritten(_ word: String) {
         let lessons = swipeRetries.lessons
-        guard let taught = lessons.lastTaught, taught.word == word.lowercased() else { return }
-        swipeMap?.unlearn(taught.observations, plane: taught.plane)
+        guard let taught = lessons.lastTaught, taught.lesson.word.lowercased() == word.lowercased() else { return }
         lessons.lastTaught = nil
+        unteach(taught, reason: "rewritten")
+    }
+
+    /// The keys are about to delete the last `count` characters of `before`: a swiped word
+    /// the map just learned that this reaches into was not the one meant
+    /// (`SwipeLessons.erasing`).
+    func swipeLessonWillErase(_ count: Int, from before: String?) {
+        guard let before, let taught = swipeRetries.lessons.erasing(count, from: before) else { return }
+        unteach(taught, reason: "deleted")
+    }
+
+    private func unteach(_ taught: SwipeLessons.Taught, reason: String) {
+        guard let swipeMap else { return }
+        // The last first: the map drops the newest swipe's gain each time.
+        for swipe in taught.swipes.reversed() { swipeMap.unlearn(swipe.observations, plane: swipe.plane) }
+        typingLog?.ui("swipe_unlearn", [
+            TypingLogField("reason", .string(reason)),
+            TypingLogField("swipes", .int(taught.swipes.count)),
+            TypingLogField("active", .bool(swipeMapProfile != nil)),
+        ])
     }
 
     /// Teaches the map each of `lesson`'s swipes that was read as its word among others:
@@ -60,11 +79,12 @@ extension FullKeyboardEngine {
     private func teach(_ lesson: SwipeLessons.Lesson) {
         guard let swipeMap else { return }
         let word = lesson.word.lowercased()
+        var taught = SwipeLessons.Taught(lesson: lesson, swipes: [])
         for (index, trace) in lesson.traces.enumerated() where trace.candidates.contains(word) {
             let quality = index == 0 ? lesson.quality : .retried
             let observations = trace.observations(for: word, weight: quality.weight)
             guard let gain = swipeMap.learn(observations, plane: trace.plane, priors: swipeMapPriors(for: trace.keys)) else { continue }
-            if index == 0 { swipeRetries.lessons.lastTaught = (word, trace.plane, observations) }
+            taught.swipes.append((trace.plane, observations))
             typingLog?.ui("swipe_learn", [
                 TypingLogField("quality", .string(quality.rawValue)),
                 TypingLogField("touches", .int(observations.count)),
@@ -72,5 +92,6 @@ extension FullKeyboardEngine {
                 TypingLogField("active", .bool(swipeMapProfile != nil)),
             ])
         }
+        if !taught.swipes.isEmpty { swipeRetries.lessons.lastTaught = taught }
     }
 }

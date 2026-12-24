@@ -238,7 +238,15 @@ What the simulator proves and what only a physical iPhone can.
   centres writes 78 first where it wrote 44, and of their 425 paths off the centres 385
   where 193; the seven still not first share their keys with a commoner word ("ufa" and
   "usa", "pucho" and "poco", "copado" and "copiado", "ponele" and "ponerle", "boluda" and
-  "bolsa", "besotes" and "besos", "bancá" and "banca"). On the gate: noisy word errors
+  "bolsa", "besotes" and "besos", "bancá" and "banca"). The 25 -ir presents, raised after
+  that, were swept the same way against the model before them: of Spanish's 81,265 paths one
+  reads differently ("vernos" 12 pt left is "venís", and was "venía"), of 276,301 after
+  each of 17 common words none, and beside English two readings of its 84,390 paths, both
+  after Spanish ("morris" 14 pt high is "morís"; "slid" 14 pt high is itself, and was
+  "salud"). Over the 25 forms' own paths, alone and after six words, a swipe writes the form
+  193 times of 275 where it wrote 109, and after "vos" 23 of 25 where it wrote 9; on the
+  gate's four sets no sentence comes out differently. On the gate, the tiers against the
+  model without them: noisy word errors
   8.27% and 8.29% (1,100 and 1,103 of 13,301), 10 of the 2,000 sentences differing, one
   word lost ("recién salió" is read "recién salido", though no pair or cost of those
   words differs between the models: unexplained) and nine wrong both ways; typed right,
@@ -451,7 +459,10 @@ What the simulator proves and what only a physical iPhone can.
   longest; what a swipe teaches (its two ends and the path's own turns, weighted, gated,
   and never an end the thumb was moving fast through); which word a swipe meant (it
   stood once the next word was finished, by a swipe, by taps or by an autocorrected word;
-  a strip pick; a take-back followed by another swipe or by the word tapped in; and
+  a strip pick; a take-back followed by another swipe or by the word tapped in; that a
+  word learned and then deleted with the one after it is unlearned, by single deletes, a
+  held delete's and whole-word ones, once the delete reaches it and not before, and that the
+  word swiped or edited in there instead is learned in its place; and
   nothing for a take-back followed by a word the path was never read as, for an edited
   word, or for the last word); that nothing is learned with Learn how I type off, in a
   field without autocorrect or in a secure one; that a swipe's touch-down is no tap for
