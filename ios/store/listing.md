@@ -175,6 +175,12 @@ Swipe typing now learns how you swipe. Gontex learns where your swipes pass each
 
 On an iPhone Duo, the cover screen and the inner screen now always learn your touches separately, for taps and for swipes. The two Labs switches for this are gone.
 
+Spanish with vos, in Labs, knows the words of an everyday Argentine chat: chau, porfa, finde, laburar and over a hundred more. Swiping writes verbs like venís, decís and salís far more often.
+
+Two new switches in Labs, both off until you turn them on: Tools in the bar, and Words fix themselves as you type.
+
+Fixed: with Swipe in all languages on, everyday words that are also in your Contacts, such as todo, could come out as another word.
+
 Fixed: on an iPhone Duo, taps right after unfolding could type stray letters, and the keyboard could draw the cover screen's keys stretched across the inner screen.
 ```
 
@@ -182,6 +188,12 @@ Fixed: on an iPhone Duo, taps right after unfolding could type stray letters, an
 Al deslizar, Gontex ahora aprende cómo lo hacés: por dónde pasan tus trazos en cada tecla, y lee los siguientes contra eso. Aprende de lo que hacés con una palabra deslizada: la dejás, elegís otra de la barra, o la borrás y probás de nuevo. Se queda en tu iPhone, funciona mientras Learn how I type está activado, y Reset touch learning en Labs lo borra.
 
 En un iPhone Duo, la pantalla de afuera y la de adentro ahora siempre aprenden tus toques por separado, al tocar y al deslizar. Los dos interruptores de Labs para esto ya no están.
+
+Spanish with vos, en Labs, conoce las palabras de un chat argentino de todos los días: chau, porfa, finde, laburar y más de cien otras. Al deslizar, escribe mucho más seguido verbos como venís, decís y salís.
+
+Dos interruptores nuevos en Labs, apagados hasta que los prendas: Tools in the bar y Words fix themselves as you type.
+
+Arreglado: con Swipe in all languages activado, palabras de todos los días que también están en tus contactos, como todo, podían salir como otra palabra.
 
 Arreglado: en un iPhone Duo, tocar justo después de desplegarlo podía escribir letras de más, y el teclado podía dibujar las teclas de la pantalla de afuera estiradas sobre la de adentro.
 ```
@@ -293,14 +305,29 @@ To try it: open Gontex and follow the setup, which adds Gontex Keyboard in Setti
 
 Full Access: the keyboard types without it. It is asked for so the keyboard can dictate with the microphone and share settings with the app. The keyboard makes no network requests unless Remote transcription is on.
 
-Background audio: a dictation the Gontex app is recording (started in the app, from the Action Button, or handed over by the keyboard) keeps recording when the app is not in front or the iPhone locks, so what was said is not lost. The audio is deleted once it is transcribed.
+Background audio (guideline 2.5.4): Gontex records in the background; it does not play sound there. The audio background mode keeps the microphone recording a dictation while Gontex is not on screen. Without it, going to another app or locking the iPhone would cut the dictation off. To see it, once the speech model has downloaded:
+1. Open Control Center and tap Gontex's Dictate control (added as under Widgets below). Gontex opens and starts recording.
+2. Go to the Home Screen and keep talking. The Dynamic Island, or the Lock Screen, shows the recording and its time.
+3. Touch and hold it and tap Done. What was said on the Home Screen is in the text too, which is copied: paste it in Notes.
+The Action Button, set to Gontex's Dictate shortcut, records without opening Gontex at all. Keep mic warm (Settings › Dictation › Microphone, off by default) uses the same mode so the keyboard can dictate in other apps. A dictation stops at 60 seconds, and its audio is deleted once it is transcribed. A screen recording made on an iPhone is attached.
+
+Widgets: Gontex has no Home Screen or Lock Screen widgets. Its widget extension holds two things:
+- A Control Center control, Dictate with Gontex. To add it: open Control Center, tap + at the top left, tap Add a Control, search for Gontex and tap its Dictate control.
+- A Live Activity (Dynamic Island and Lock Screen), which appears by itself while a dictation started from that control, the Action Button, Siri or Shortcuts is recording, with Done and Cancel.
 
 Remote transcription needs an ElevenLabs or AssemblyAI API key, entered in Settings › Dictation, and is off by default. Everything else can be reviewed without it.
 
-New in 1.2: the two kinds of touch learning above, which replace two Labs switches (Learn folded and unfolded separately, Swipe with touch learning), and a fix for stray letters typed right after an iPhone Duo is unfolded. Reset touch learning in Settings › Labs clears what was learned.
+New in 1.2: the two kinds of touch learning above, which replace two Labs switches (Learn folded and unfolded separately, Swipe with touch learning), more words and verb forms in Spanish with vos, two new Labs switches that are off by default (Tools in the bar, Words fix themselves as you type), and fixes to swiping in two languages and to typing right after an iPhone Duo is unfolded. Reset touch learning in Settings › Labs clears what was learned.
 
 Since 1.1: the Multilingual speech model is the one dictation uses on iPhones with 6 GB of memory, unless English is picked in Settings › Dictation › Model, and it downloads when the app is first opened on Wi-Fi. AssemblyAI is a second service for Remote transcription. No account or sign-in exists anywhere in the app.
 ```
+
+Apple rejected 1.2 (809) on 24 December 2026 over the first two of these: under guideline
+2.5.4 it could not find what the `audio` background mode is for, and under 2.1 it asked
+whether the app has widgets and how to add them. The mode stays, since recording outside the
+app depends on it. Apple asks for both answers in the notes of every version, and for a screen
+recording of the background recording made on a physical device, attached to App Review
+Information.
 
 ## Before sending it to review
 
@@ -311,7 +338,8 @@ Since 1.1: the Multilingual speech model is the one dictation uses on iPhones wi
 3. App Privacy is answered as above, and the age rating questionnaire is filled in.
 4. The screenshots are uploaded for the 6.3-inch iPhone (the required slot) and the 6.9-inch
    one.
-5. China mainland is unticked under Pricing and Availability. With it ticked, Add for Review
+5. The notes above are in App Review Information, with the screen recording attached.
+6. China mainland is unticked under Pricing and Availability. With it ticked, Add for Review
    is refused until two declarations under App Compliance are answered (Security Assessment,
    and AI Generated or Synthetic Content), and Apple's notice asks for proof of a completed
    assessment and for filing information that Gontex does not have.
