@@ -234,7 +234,7 @@ What the simulator proves and what only a physical iPhone can.
   English and after Spanish: none of the 84,390 paths of English's 16,907 words, and one
   of Spanish's ("darle" again, after Spanish). Two tiers were dropped for that sweep:
   "avisale" at 13.5 took "advisable"'s path on one of five, and "sep" made dearer than the
-  books have it gave its own to "setup". Of the 85 tiered words a swipe through the
+  books have it gave its own to "setup". Of the 85 words tiered then a swipe through the
   centres writes 78 first where it wrote 44, and of their 425 paths off the centres 385
   where 193; the seven still not first share their keys with a commoner word ("ufa" and
   "usa", "pucho" and "poco", "copado" and "copiado", "ponele" and "ponerle", "boluda" and
@@ -245,8 +245,15 @@ What the simulator proves and what only a physical iPhone can.
   after Spanish ("morris" 14 pt high is "morís"; "slid" 14 pt high is itself, and was
   "salud"). Over the 25 forms' own paths, alone and after six words, a swipe writes the form
   193 times of 275 where it wrote 109, and after "vos" 23 of 25 where it wrote 9; on the
-  gate's four sets no sentence comes out differently. On the gate, the tiers against the
-  model without them: noisy word errors
+  gate's four sets no sentence comes out differently. The tier "seguís" has on top of that,
+  against the model without it: over its own paths at 393 pt and on a Duo's cover it is
+  first in 6 of 10 alone (2 before), in all 10 after "vos", "si" or "me" (none), in 6 after
+  "que" or "no" and in 5 after "cómo" (none). With both languages read on English's keys, 11
+  of 15 alone (2), and no path of an English word reads differently. Of 292,680 paths of
+  other words and its own after 18 common words, 19 do: 13 are its own, three were wrong
+  already ("vos seguía" was "sería"), and three are "seguidas" after "vos", "si" or "me". No
+  sentence of the gate differs. On the gate, the other tiers against the model without them:
+  noisy word errors
   8.27% and 8.29% (1,100 and 1,103 of 13,301), 10 of the 2,000 sentences differing, one
   word lost ("recién salió" is read "recién salido", though no pair or cost of those
   words differs between the models: unexplained) and nine wrong both ways; typed right,

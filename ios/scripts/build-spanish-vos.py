@@ -52,7 +52,8 @@ commoner than the books have it, and never commoner than:
   with a plural, a noun and not tú's form ("petalos" is "pétalos", "bufalo" "búfalo").
 An -ir verb's present is vosotros's too ("vivís", "salís"), which the books write little more
 than vos: one es.hextm has is raised like any other present, or "venís" would lose its swipe to
-"venía" and "vienes". One it lacks ("subís", "elegís") is left out, and its imperative, yo's past
+"venía" and "vienes". "seguís" has a tier besides, or "seis", 3.5 nats commoner and across the
+same keys, keeps its swipe. One it lacks ("subís", "elegís") is left out, and its imperative, yo's past
 too ("salí", "viví"), keeps es.hextm's count.
 VOS_TWINS' words, which es.hextm has, are raised the same way ("vos" to "tú", "sos" to "eres"),
 and VOS_IN_BASE's, the vos forms it has, like the new ones.

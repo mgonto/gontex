@@ -276,11 +276,12 @@ final class SpanishWithVosTests: XCTestCase {
         func cost(_ word: String, in model: TypingDecoderModel) throws -> Double { try XCTUnwrap(model.cost(of: word, after: nil), word) }
         for form in Self.irPresents {
             XCTAssertLessThan(try cost(form, in: vos), try cost(form, in: book), form)
+            if form == "seguís" { continue } // The chat list's tier is its cost.
             XCTAssertGreaterThanOrEqual(try cost(form, in: vos), try cost(form, in: book) - 3.2 - 0.07, "\(form): no more than the others are raised")
             XCTAssertTrue(list.contains(form), form)
         }
         // As common as tú's at most.
-        for (form, tu) in [("venís", "vienes"), ("decís", "dices"), ("salís", "sales"), ("vivís", "vives"), ("seguís", "sigues"), ("sentís", "sientes")] {
+        for (form, tu) in [("venís", "vienes"), ("decís", "dices"), ("salís", "sales"), ("vivís", "vives"), ("sentís", "sientes")] {
             XCTAssertGreaterThanOrEqual(try cost(form, in: vos), try cost(tu, in: vos), form)
             XCTAssertLessThan(try cost(form, in: vos), try cost(tu, in: vos) + 0.2, form)
         }
@@ -303,8 +304,6 @@ final class SpanishWithVosTests: XCTestCase {
             XCTAssertEqual(swiped(path, vos, keys).first, word, path)
             XCTAssertEqual(swiped(path, vos, keys, after: "vos").first, word, "vos \(path)")
         }
-        // A commoner word that crosses the same keys still comes first.
-        XCTAssertEqual(Array(swiped("seguis", vos, keys).prefix(2)), ["seis", "seguís"])
         // The words whose keys are near keep their own swipes.
         for word in ["venía", "vienes", "ven", "veías", "sales", "salía", "salió", "decía", "dices", "vives", "vivía", "sigues", "seguía", "sientes", "sentía", "partes", "París"] {
             XCTAssertEqual(swiped(word.lowercased(), vos, keys).first, swiped(word.lowercased(), book, keys).first, word)
@@ -315,6 +314,30 @@ final class SpanishWithVosTests: XCTestCase {
             XCTAssertEqual(typed("vos \(plain)"), "vos \(form)")
         }
         for word in ["vienes", "sales", "vives", "sigues", "partes", "seis"] { XCTAssertEqual(typed(word), word) }
+    }
+
+    /// "seis" is on the way through its keys and 3.5 nats commoner in the books, so its tier is
+    /// what gives "seguís" its swipe.
+    func testASwipeOverSeguisWritesItAndSeisKeepsItsOwn() throws {
+        let (book, keys) = try swipes(with: "es")
+        let (vos, _) = try swipes(with: "es-vos")
+        for previous in [nil, "vos", "cómo", "si", "me", "no", "que"] {
+            XCTAssertNotEqual(swiped("seguis", book, keys, after: previous).first, "seguís", previous ?? "alone")
+            XCTAssertEqual(swiped("seguis", vos, keys, after: previous).first, "seguís", previous ?? "alone")
+        }
+        let nudges = [CGVector.zero, CGVector(dx: 12, dy: 0), CGVector(dx: -12, dy: 0), CGVector(dx: 0, dy: 14), CGVector(dx: 0, dy: -14)]
+        for previous in [nil, "a", "las", "son"] {
+            for nudge in nudges {
+                let path = SwipePath.through("seis", keys: keys, offset: nudge)
+                let read = vos.decode(path, keys: keys, previous: previous).first?.text
+                XCTAssertEqual(read, book.decode(path, keys: keys, previous: previous).first?.text, "\(previous ?? "alone") \(nudge)")
+                if previous == nil { XCTAssertEqual(read, "seis", "\(nudge)") }
+            }
+        }
+        try read(with: "es-vos")
+        XCTAssertEqual(typed("seis"), "seis")
+        XCTAssertEqual(typed("seguis"), "seguís")
+        XCTAssertEqual(typed("vos seguis"), "vos seguís")
     }
 
     // MARK: Chat words and the Río de la Plata's own verbs
@@ -352,7 +375,7 @@ final class SpanishWithVosTests: XCTestCase {
         func cost(_ word: String, in model: TypingDecoderModel) throws -> Double { try XCTUnwrap(model.cost(of: word, after: nil), word) - 0.92 }
         // scripts/es-vos-chat-words.tsv's tiers, the English chat list's: 10 nats, 12 and 13.5.
         for (tier, words) in [
-            (10.0, ["jaja", "jajaja", "chau", "hola", "dale"]),
+            (10.0, ["jaja", "jajaja", "chau", "hola", "dale", "seguís"]),
             (12.0, ["porfa", "tranqui", "finde", "peli", "pibe", "okey", "genia", "laburo", "laburar", "bancar", "boludo", "avisame", "pasame", "mandame"]),
             (
                 13.5,

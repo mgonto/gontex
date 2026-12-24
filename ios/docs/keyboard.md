@@ -464,20 +464,20 @@ beside it.
   model and the rest on the list.
 - **A chat's prices.** Books are where a chat's words are rarest: they have "chau" 47,991
   times since 1980 where "hola" has 789,485, "jaja" 8,450, "finde" 6,055 and "bancame"
-  54, and the model's rarest word has 4,155. So the same file gives 85 words a tier, the
+  54, and the model's rarest word has 4,155. So the same file gives 86 words a tier, the
   tiers of English's chat list (`TIER_COST` in `build-typing-model.py`), and a tier is the
   word's cost whatever the books say:
 
   | Tier | Nats | Beside | Words |
   | --- | --- | --- | --- |
-  | 1 | 10 | "mirá", "re" | 5: "jaja", "jajaja", "chau", "hola", "dale" |
+  | 1 | 10 | "mirá", "re" | 6: "jaja", "jajaja", "chau", "hola", "dale", "seguís" |
   | 2 | 12 | "dejame", "decile" | 16: "porfa", "tranqui", "finde", "peli", "pibe", "okey", "genia", "jeje", "jajajaja", "laburo", "laburar", "bancar", "boludo", "pasame", "avisame", "mandame" |
   | 3 | 13.5 | "contame", "posta" | 64, among them "holis", "porfis", "chabón", "fernet", "birra", "cafecito", "celu", "facu", "quilombo", "pucho", "bancame", "bancate", "laburando", "traeme", "ponele" |
 
   A tier goes to a word of the list (44 of the 149), to one another rule finds (4 of the
   Argentine dictionary's, 11 forms of the Río de la Plata's verbs, 14 of vos's
-  imperatives with a pronoun) or to one `es.hextm` has (12: "hola", "dale", "boludo",
-  "birra", "copado"), which is then a word of the list below too. The tiers put 32 more
+  imperatives with a pronoun) or to one `es.hextm` has (13: "hola", "dale", "boludo",
+  "birra", "copado", "seguís"), which is then a word of the list below too. The tiers put 32 more
   words in the model, 22 of the 149 among them (87 of those now, the other 62 on the list
   alone). A tiered word is as much commoner after each word the books have before it as
   it is alone ("una peli" cost 11 nats and costs 8.6, "el finde" is kept where it was
@@ -544,8 +544,10 @@ What it does on the keys, each checked in `SpanishWithVosTests`:
 - A swipe over "tenes", "queres", "podes", "decime", "dejame", "sentate", "laburo" or
   "pibe" writes the vos word first; over "sabes" it writes "sabes" with "sabés" next in
   the strip, and "sabés" first after "vos". A swipe over "venis", "decis", "salis",
-  "vivis", "sentis" or "dormis" writes the vos word, alone and after "vos"; "seguis" is
-  still "seis", with "seguís" next.
+  "vivis", "sentis" or "dormis" writes the vos word, alone and after "vos". So does one over
+  "seguis", by its tier: "seis" crosses the same keys but for the dip to the g, which is
+  worth 1 to 2 nats, and the books have it 3.5 nats commoner. "seis" keeps its own swipe,
+  and one over "seguis" after "las" or "los" is still "seis".
 - "chau", "jaja dale", "porfa avisame", "tranqui no pasa nada", "una peli", "ufa", "ey
   che", "holis", "bancame un toque", "estoy laburando", "dale boludo", "mandame la foto"
   and "en el laburo" stay as typed, and "la seño dijo" too (off, "la señor dijo");
@@ -580,7 +582,7 @@ form that is also a surname or a word of another language costs less than it sho
 word when typed and is never read from a swipe or a slip, which read the model's words:
 that is the 62 chat words without a tier that the books have too rarely ("chaucito",
 "pochoclo", "matecito") and most forms of the Río de la Plata's verbs ("bancarme",
-"bancando", "laburás"). Nor is its accent put back. The tiers are 85 words: the rest of a
+"bancando", "laburás"). Nor is its accent put back. The tiers are 86 words: the rest of a
 chat still costs what the books give it ("che" 11 nats, "posta" 13, "mami" 13, "ey"
 13.75), and so does every vos form without one ("contame" 13.1, "llamame" 13.6,
 "esperame" 14.1). What the tiers cost the words beside them, against the model without
