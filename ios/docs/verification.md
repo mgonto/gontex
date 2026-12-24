@@ -244,8 +244,9 @@ What the simulator proves and what only a physical iPhone can.
   each of 17 common words none, and beside English two readings of its 84,390 paths, both
   after Spanish ("morris" 14 pt high is "morís"; "slid" 14 pt high is itself, and was
   "salud"). Over the 25 forms' own paths, alone and after six words, a swipe writes the form
-  193 times of 275 where it wrote 109, and after "vos" 23 of 25 where it wrote 9. On the
-  gate, the tiers against the model without them: noisy word errors
+  193 times of 275 where it wrote 109, and after "vos" 23 of 25 where it wrote 9; on the
+  gate's four sets no sentence comes out differently. On the gate, the tiers against the
+  model without them: noisy word errors
   8.27% and 8.29% (1,100 and 1,103 of 13,301), 10 of the 2,000 sentences differing, one
   word lost ("recién salió" is read "recién salido", though no pair or cost of those
   words differs between the models: unexplained) and nine wrong both ways; typed right,
