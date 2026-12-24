@@ -774,10 +774,14 @@ I type and Adaptive touch as before, and the swipes' side follows Learn how I ty
     space. Another reading picked in the strip is the word the swipe meant, once that
     stands the same way. A swiped word taken back with Delete was not: the swipe meant
     the word that goes in there next and stands, if the swipe was read as that word among
-    its readings, whether it comes from swiping again or from tapping it in. Delete
-    followed by nothing, by another place, or by a word the path was never read as
-    teaches nothing; so does a word edited afterwards, and the last word of a message,
-    which nothing follows. Smart context autocorrect rewriting a swiped word after the
+    its readings, whether it comes from swiping again or from tapping it in. The same
+    goes for a word that had stood: often a wrong word is seen only once the next one is
+    swiped, and both are deleted. When a delete reaches into the word learned last, the map
+    takes that lesson back, and its swipe waits for the word that goes in there instead
+    (`SwipeLessons.erasing`). Only the word learned last is followed, and not once the
+    cursor moves. Delete followed by nothing, by another place, or by a word the path was
+    never read as teaches nothing; so does a word edited afterwards, and the last word of a
+    message, which nothing follows. Smart context autocorrect rewriting a swiped word after the
     next one takes its lesson back (`swipeLessonRewritten`).
   - **What a swipe teaches:** where it went down for the word's first key, where it lifted
     for the last, and where the path turned for each key between that the word turns at

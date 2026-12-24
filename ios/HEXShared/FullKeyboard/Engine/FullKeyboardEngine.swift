@@ -573,6 +573,7 @@ final class FullKeyboardEngine {
                 overCorrection: suggestion.kind == .keepLiteral && suggestions.contains(where: \.willAutoReplace),
                 before: typingContext
             )
+            if token != suggestion.replacement { swipeLessonWillErase(token.count, from: typingContext) }
             rememberShadowDelete(before: before, count: token.count)
             withOwnEdit {
                 for _ in 0..<token.count {
@@ -1039,6 +1040,7 @@ final class FullKeyboardEngine {
         } else {
             tokenTaps.removeAll()
         }
+        swipeLessonWillErase(1, from: before)
         rememberShadowDelete(before: before, count: 1)
         withOwnEdit { target.deleteBackward() }
         autocorrect.noteDeleteAcrossCorrection(beforeDelete: before, afterDelete: typingContext)

@@ -359,6 +359,11 @@ meant), `touches` (how many of its points taught a key: its ends and turns), `ga
 it, in nats a touch; negative is worse) and `active` (whether swipes on these keys read
 the map now). No word, key or coordinate is in it.
 
+`ui(action: "swipe_unlearn")` is written when the map takes the lesson learned last back:
+`reason` (`deleted`: a delete reached its word; `rewritten`: Smart context autocorrect
+replaced it), `swipes` (how many swipes that lesson had taught, each its own `swipe_learn`)
+and `active`, as above. The word is not in it either.
+
 These fields add no network path. Only the separate internal research app can
 project a session into a previewed zero-prose drop; see
 [keyboard research](keyboard-research.md). Public builds exclude that module.

@@ -451,7 +451,10 @@ What the simulator proves and what only a physical iPhone can.
   longest; what a swipe teaches (its two ends and the path's own turns, weighted, gated,
   and never an end the thumb was moving fast through); which word a swipe meant (it
   stood once the next word was finished, by a swipe, by taps or by an autocorrected word;
-  a strip pick; a take-back followed by another swipe or by the word tapped in; and
+  a strip pick; a take-back followed by another swipe or by the word tapped in; that a
+  word learned and then deleted with the one after it is unlearned, by single deletes, a
+  held delete's and whole-word ones, once the delete reaches it and not before, and that the
+  word swiped or edited in there instead is learned in its place; and
   nothing for a take-back followed by a word the path was never read as, for an edited
   word, or for the last word); that nothing is learned with Learn how I type off, in a
   field without autocorrect or in a secure one; that a swipe's touch-down is no tap for

@@ -374,6 +374,174 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(map.model.planes.first?.keys["y"]?.n, 2, "only that one")
     }
 
+    /// A word that stood because the next one was swiped, then deleted with it: its swipe did
+    /// not mean it, so the map takes back what it learned from it, once delete reaches the
+    /// word and not before.
+    func testAWordDeletedRightAfterTheNextOneIsUnlearned() throws {
+        let (field, plane, map) = try learningSwipeKeyboard()
+        swipe("hello", on: plane)
+        swipe("world", on: plane)
+        let kept = try XCTUnwrap(map.model.planes.first)
+        XCTAssertEqual(kept.swipes, 1)
+        swipe("there", on: plane)
+        XCTAssertEqual(field.text, "hello world there")
+        XCTAssertEqual(map.model.planes.first?.swipes, 2)
+        XCTAssertEqual(map.model.planes.first?.keys["w"]?.n, 1)
+
+        tap(.delete, on: plane)
+        XCTAssertEqual(field.text, "hello world", "the whole swiped word")
+        XCTAssertEqual(map.model.planes.first?.swipes, 2, "\"world\" is still there")
+        XCTAssertEqual(plane.engine.swipeRetries.lessons.lastTaught?.lesson.word, "world")
+
+        tap(.delete, on: plane)
+        XCTAssertEqual(field.text, "hello worl")
+        XCTAssertNil(plane.engine.swipeRetries.lessons.lastTaught)
+        let left = try XCTUnwrap(map.model.planes.first)
+        XCTAssertEqual(left.swipes, 1)
+        XCTAssertEqual(left.gains, kept.gains)
+        XCTAssertEqual(left.keys["w"], SwipeMapKeyStats())
+        for key in ["h", "e", "l", "o"] {
+            XCTAssertEqual(left.keys[key]?.n ?? 0, kept.keys[key]?.n ?? 0, accuracy: 1e-9, key)
+            XCTAssertEqual(left.keys[key]?.x ?? 0, kept.keys[key]?.x ?? 0, accuracy: 1e-9, key)
+        }
+
+        // Deleting on, into words from before it, takes nothing more back.
+        for _ in 0..<8 { tap(.delete, on: plane) }
+        XCTAssertEqual(field.text, "he")
+        XCTAssertEqual(map.model.planes.first?.swipes, 1)
+    }
+
+    /// The word that goes in where the unlearned one was is the one both swipes meant, if the
+    /// first was read as it among others: swiped, or the word edited into it.
+    func testTheWordThatReplacesAnUnlearnedOneIsLearnedInItsPlace() throws {
+        // Swiped again.
+        var (field, plane, map) = try learningSwipeKeyboard("so")
+        swipe(["two", "yep", "tip"], through: "yep", on: plane)
+        swipe("hello", on: plane)
+        XCTAssertNotNil(map.model.planes.first?.keys["t"], "learned as the word it typed")
+        tap(.delete, on: plane)
+        for _ in 0..<3 { tap(.delete, on: plane) }
+        XCTAssertEqual(field.text, "so ")
+        XCTAssertEqual(map.model.planes.first?.swipes, 0)
+        swipe("yep", on: plane)
+        XCTAssertEqual(field.text, "so yep")
+        XCTAssertEqual(plane.engine.swipeRetries.lessons.staged?.traces.count, 2)
+        swipe("world", on: plane)
+        XCTAssertEqual(map.model.planes.first?.swipes, 2)
+        XCTAssertEqual(map.model.planes.first?.keys["y"]?.n, 2.5, "the swipe that stood, and the one taken back")
+        XCTAssertEqual(map.model.planes.first?.keys["t"], SwipeMapKeyStats())
+
+        // Both go again if that word is deleted too.
+        tap(.delete, on: plane)
+        tap(.delete, on: plane)
+        XCTAssertEqual(field.text, "so ye")
+        XCTAssertEqual(map.model.planes.first?.swipes, 0)
+        XCTAssertEqual(map.model.planes.first?.keys["y"]?.n ?? 0, 0, accuracy: 1e-9)
+
+        // Its end deleted and typed again.
+        (field, plane, map) = try learningSwipeKeyboard("so")
+        swipe(["then", "they"], through: "they", on: plane)
+        swipe("hello", on: plane)
+        tap(.delete, on: plane)
+        tap(.delete, on: plane)
+        XCTAssertEqual(field.text, "so the")
+        XCTAssertEqual(map.model.planes.first?.swipes, 0)
+        tap(.character("y"), on: plane)
+        tap(.space, on: plane)
+        XCTAssertEqual(field.text, "so they ")
+        XCTAssertEqual(map.model.planes.first?.swipes, 1)
+        XCTAssertEqual(map.model.planes.first?.keys["y"]?.n, 1.5)
+        XCTAssertEqual(map.model.planes.first?.keys["n"]?.n ?? 0, 0, "nothing as the word it typed")
+        // A tapped word that taught a swipe is taken back the same way.
+        tap(.delete, on: plane)
+        XCTAssertEqual(map.model.planes.first?.swipes, 1, "the space after it")
+        tap(.delete, on: plane)
+        XCTAssertEqual(field.text, "so the")
+        XCTAssertEqual(map.model.planes.first?.swipes, 0)
+    }
+
+    /// However it goes: letter by letter, by a held delete's whole words, by a slide on the
+    /// delete key or by a pick in the strip; and moving away from the text ends it, as for a
+    /// word not yet learned.
+    func testEveryDeleteThatReachesTheWordUnlearnsIt() throws {
+        func taught() throws -> (FixtureTextTarget, KeyboardKeyPlaneView, SwipeMap) {
+            let (field, plane, map) = try learningSwipeKeyboard("so")
+            swipe("hello", on: plane)
+            swipe("world", on: plane)
+            XCTAssertEqual(field.text, "so hello world")
+            XCTAssertEqual(map.model.planes.first?.swipes, 1)
+            return (field, plane, map)
+        }
+        var (field, plane, map) = try taught()
+        plane.engine.deleteWordBackward()
+        XCTAssertEqual(map.model.planes.first?.swipes, 1)
+        plane.engine.deleteWordBackward()
+        XCTAssertEqual(field.text, "so ")
+        XCTAssertEqual(map.model.planes.first?.swipes, 0)
+
+        (field, plane, map) = try taught()
+        for _ in 0..<6 { plane.engine.deleteBackward(takesSwipeBack: false, source: "repeat") }
+        XCTAssertEqual(field.text, "so hello")
+        XCTAssertEqual(map.model.planes.first?.swipes, 1)
+        plane.engine.deleteBackward(takesSwipeBack: false, source: "repeat")
+        XCTAssertEqual(map.model.planes.first?.swipes, 0)
+
+        // The slide on delete, a word a step.
+        (field, plane, map) = try taught()
+        let slide = DeleteWordSwipe(engine: plane.engine, touchID: 1, startX: 0)
+        let step = max(1, plane.engine.layout.letterWidth)
+        slide.move(to: -step * 1.1)
+        XCTAssertEqual(field.text, "so hello ")
+        XCTAssertEqual(map.model.planes.first?.swipes, 1)
+        slide.move(to: -step * 2.1)
+        XCTAssertEqual(field.text, "so ")
+        XCTAssertEqual(map.model.planes.first?.swipes, 0)
+        slide.finish()
+
+        // A word picked in the strip over it, once the one after it is gone.
+        (field, plane, map) = try taught()
+        for _ in 0..<6 { plane.engine.deleteBackward(takesSwipeBack: false) }
+        XCTAssertEqual(field.text, "so hello")
+        plane.engine.acceptSuggestion(KeyboardSuggestion(displayText: "hell", replacement: "hell", kind: .secondary))
+        XCTAssertTrue(field.text.hasPrefix("so hell "), field.text)
+        XCTAssertEqual(map.model.planes.first?.swipes, 0)
+
+        (field, plane, map) = try taught()
+        plane.engine.forgetTextAroundKeys()
+        for _ in 0..<8 { plane.engine.deleteBackward(takesSwipeBack: false) }
+        XCTAssertEqual(field.text, "so hel")
+        XCTAssertEqual(map.model.planes.first?.swipes, 1, "the cursor had moved: the word is not followed any more")
+    }
+
+    /// Where a learned word ends in the text, and what a delete reaches.
+    func testADeleteReachesTheLearnedWordOnlyWhereItWentIn() {
+        func lessons(_ word: String, after text: String) -> SwipeLessons {
+            let lessons = SwipeLessons()
+            let before = text + word
+            lessons.lastTaught = SwipeLessons.Taught(
+                lesson: SwipeLessons.Lesson(
+                    traces: [], word: word, quality: .stood,
+                    tail: String(before.suffix(SwipeLessons.tailLength)), whole: before.count <= SwipeLessons.tailLength
+                ),
+                swipes: []
+            )
+            return lessons
+        }
+        XCTAssertNil(lessons("no", after: "").erasing(1, from: "no se"), "the word after it")
+        XCTAssertNil(lessons("no", after: "").erasing(3, from: "no se"), "and the space")
+        XCTAssertNotNil(lessons("no", after: "").erasing(4, from: "no se"))
+        XCTAssertNotNil(lessons("no", after: "").erasing(1, from: "no"))
+        XCTAssertNil(lessons("no", after: "so ").erasing(1, from: "no"), "other text")
+        XCTAssertNil(lessons("no", after: "").erasing(1, from: ""))
+        // Long text is known by its end.
+        let long = String(repeating: "word ", count: 20)
+        XCTAssertNil(lessons("no", after: long).erasing(3, from: long + "no se"))
+        XCTAssertNotNil(lessons("no", after: long).erasing(4, from: long + "no se"))
+        let once = lessons("no", after: long)
+        XCTAssertNotNil(once.erasing(1, from: long + "no"))
+        XCTAssertNil(once.erasing(1, from: long + "n"), "taken back once")
+    }
+
     /// Nothing is learned where Learn how I type may not learn: with it off, in a field that
     /// takes no autocorrect, and in a secure one.
     func testNothingIsLearnedWhereLearningIsOff() throws {
