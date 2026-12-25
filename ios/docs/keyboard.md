@@ -1006,7 +1006,7 @@ On by default (stored as
 is on, false off, so testers who turned it off keep it off), for the
 English and Spanish layouts (every other layout keeps a drag as a slide to
 another key), and with Settings › Labs › Swipe typing in more languages on
-(`experiments.swipeMoreLanguages`, off by default) for every language with a typing
+(`experiments.swipeMoreLanguages`, on until turned off) for every language with a typing
 model too: French (France), Polish, Italian, Portuguese, Norwegian Bokmål, and German while Spatial autocorrect and German
 spatial autocorrect are on. Off under VoiceOver. A touch that goes down on a letter and
 travels more than a key's pitch (width plus gap) is a swipe (`SwipeTyping`): its key
