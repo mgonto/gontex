@@ -40,8 +40,9 @@ than starting needs (`os_proc_available_memory`: 32 MB for the first
 dictation, 24 MB once the capture web view is loaded) Dictate and the Hex key
 say "Not enough memory to dictate here" in one line with **Open Hex** and ✕
 instead, and nothing opens unless Open Hex is tapped (`KeyboardDictationBlock`);
-Dictate works again by itself once there is room. Audio never leaves the iPhone unless
-Labs › Remote transcription is on ([below](#remote-transcription-settings--labs--remote-transcription)). From iOS 26 Hex
+Dictate works again by itself once there is room. Audio never leaves the iPhone unless a
+Remote model is picked in Settings › Dictation › Model and has a key
+([below](#remote-transcription-settings--dictation--model-remote)). From iOS 26 Hex
 never asks for Speech Recognition access: that permission covers `SFSpeechRecognizer`,
 which Hex uses only before iOS 26, and `SpeechAnalyzer` runs without it in the app and
 the keyboard alike (a TestFlight tester who turned it off dictated, iOS 27.0.1, build 51).
@@ -316,7 +317,7 @@ of what was said away, since the recogniser is stopped and the whole recording i
 again for the text. Two passes, by design: the preview is one streaming read (Apple's,
 always the dictation language alone) and the text is a second, full read of the clip
 through the speech model in keyboard (Parakeet V2 or the Multilingual model when the
-keyboard uses it), Labs › Two-language dictation's merge, Clean up what I say, Spoken
+keyboard uses it), Two-language dictation's merge, Clean up what I say, Spoken
 punctuation, Numbers as digits and the style, so numbers, names and wording can come out
 differently, and it is never the same text the preview showed. Settings › Labs › **Show
 what goes in** (off by default, `experiments.showWhatGoesIn`) holds the text it inserts:
@@ -403,9 +404,9 @@ Settings › Dictation's speech model card has a **Model** menu (`TranscriptionC
 `TranscriptionModelRow`) under Speech model in keyboard: **Local · English** and
 **Local · Multilingual** (`SpeechModelChoice`), Multilingual unless English was picked
 (this fork, from build 804; [below](#multilingual-by-default-this-fork)), on
-iPhones with 6 GB or more (under that the switch above says it needs 6 GB, and the row
-doesn't show). While Labs › Remote transcription is on the menu lists its services too
-([below](#remote-transcription-settings--labs--remote-transcription)); until 2026-12-20
+iPhones with 6 GB or more (under that the switch above says it needs 6 GB, and the menu has
+one **Local** in their place). The menu lists Remote transcription's services after them
+([below](#remote-transcription-settings--dictation--model-remote)); until 2026-12-20
 the row was two segments, English · Multilingual. It moved there from Experiments on
 2026-11-24. Each choice says what it means before anything downloads: English, "A 464.4 MB
 download on Wi-Fi"; Multilingual, "25 European languages, even mixed in one sentence. A
@@ -512,10 +513,6 @@ What the person is told, since nobody picked anything:
   English's counts (once a day, three times, never after Open Hex or its ✕). The keyboard
   says nothing when the model is ready; it just dictates with it.
 
-Not handled: with Labs › Two-language dictation on, the keyboard keeps that over the
-multilingual model, yet Hex still downloads it for its own dictation and the card's line reads
-as if the keyboard would load it (as the line under Model always did there).
-
 Tests never fetch it: a `ParakeetUltraDownload` no test gave a transfer starts nothing under
 XCTest (`startsNothing`). Before that guard, the first full run with the new default pulled
 538 MB into the test simulator, since every controller a test makes wants the model now.
@@ -536,7 +533,7 @@ as before. On, Hex downloads Parakeet V2 (464 MB, about 700 MB with the keyboard
 compiled copy) into the App Group (`KeyboardParakeetDownload`; turning it off stops and
 deletes it unless Hex itself dictates with V2). By itself it downloads only where the
 keyboard would use it (`KeyboardParakeetDownload.hold`): English dictation without
-Two-language dictation or the Multilingual model, the keyboard's own memory limit
+the Multilingual model, the keyboard's own memory limit
 measured on this iPhone (the keyboard writes footprint plus `os_proc_available_memory`
 to the App Group at each launch and tells Hex with a Darwin notification) and at least
 `KeyboardParakeetBudget.requiredLimit`, a connection that isn't expensive, constrained or
@@ -716,21 +713,21 @@ in-keyboard dictation (through build 130 the keyboard sent only Learn how I
 type's words: #2103 added the list's rewrite there but not its hint);
 Parakeet's batch path gets no hint.
 
-## Keyboard words in dictation (Settings › Labs › Keyboard words in dictation)
+## Keyboard words in dictation
 
-Off by default (`experiments.keyboardWordsInDictation`, App Group;
-`KeyboardWordsInDictationSettings`). The keys keep a list of your own words
+Always on, with no switch (`KeyboardWordsInDictation`): it had one in Labs, off by default
+(`experiments.keyboardWordsInDictation`), which is read no more. The keys keep a list of your own words
 (`LearnedWordsStore`: a word you kept over an autocorrection, or one no dictionary knows
 that you typed and left to stand in three sessions; see Learn how I type in
 [`keyboard.md`](keyboard.md)), and dictation never heard of them: a name the keys had
-learned still came out as the nearest word the speech model knew. On, those words join
+learned still came out as the nearest word the speech model knew. Those words join
 the recognition hints Apple Speech gets on iOS 26, in the app and in in-keyboard
 dictation, after Custom vocabulary's terms and the learned fixes' meant words
-(`DictationCorrections.recognitionHints`). Off, dictation is exactly as before.
+(`DictationCorrections.recognitionHints`).
 
 The hints stop at 100, Custom vocabulary's limit, and the keys may hold 10,000 words, so
 the words are ranked by how well a hint would serve each, afresh every time a dictation
-starts (`KeyboardWordsInDictationSettings.words`):
+starts (`KeyboardWordsInDictation.words`):
 
 - Your list first, then the learned fixes, then the keys' words: a word you listed by hand
   is never crowded out, and one listed there already is not repeated.
@@ -747,7 +744,7 @@ starts (`KeyboardWordsInDictationSettings.words`):
   sessions, or kept by hand): it is hinted at once, the word you are likeliest to say
   next, and keeps its place for a few weeks; after that it has to be used to stay ahead
   of the words you do use. Words used alike go by which was learned last, which is also
-  the whole order for words learned before the switch was turned on.
+  the whole order for words learned before uses were counted.
 - A token nobody says is no hint at all (`looksSpoken`): one with a letter three times
   running ("holaaa", "siii": a hint would have dictation write the long one where you
   said the word), and in Latin letters one without a vowel ("tmb", "xq", "kkk") or made
@@ -758,10 +755,10 @@ starts (`KeyboardWordsInDictationSettings.words`):
 
 Only the day and the count are kept for a word, no text around it and no time of day, for
 500 words a list at most (past that the least used lose their count, never the one just
-used), and only for words that are on the list. They are counted where Learn how I type
-may learn (its switch on; never a password, code, address or secure field) and only while
-this switch is on: with either off the keys count nothing and write nothing, the list is
-what it was, and the hints go by which word was learned last. The typing models are asked about the 1,000 best-ranked words at most, so a long
+used), and only for words that are on the list. They are counted only where Learn how I type
+may learn (its switch on; never a password, code, address or secure field): with it off the
+keys count nothing and write nothing, the list is what it was and is still hinted, and the
+hints go by the counts there were and which word was learned last. The typing models are asked about the 1,000 best-ranked words at most, so a long
 list costs a dictation's start no more than a short one.
 
 They are hints only. The keys keep a word in lowercase, so it never rewrites a
@@ -772,39 +769,42 @@ best effort and Apple Speech's alone, as Custom vocabulary's are: Parakeet's bat
 gets none. Delete what Hex learned empties the keys' list and the counts, and with them
 these hints.
 
-## Remote transcription (Settings › Labs › Remote transcription)
+## Remote transcription (Settings › Dictation › Model: Remote)
 
-Off by default (`experiments.remoteTranscription`, App Group; `RemoteTranscriptionSettings`).
-This is the one switch in Hex that sends audio off the iPhone, and in Labs it is a switch
-and nothing more: the service and its key are in Settings › Dictation › Model (below). On,
-with a service picked in that menu and its key saved under it, a
-finished dictation's recording goes to that service and the transcript it sends back is
-what Hex formats and types. Off, on without a key, or with a model on the iPhone picked in
-that menu, nothing leaves the iPhone and dictation is exactly as it is without the switch:
+The one thing in Hex that sends audio off the iPhone (`RemoteTranscriptionSettings`, App
+Group). With a service picked in Settings › Dictation › Model and its key saved under that
+menu, a finished dictation's recording goes to that service and the transcript it sends back
+is what Hex formats and types. With a model on the iPhone picked there, as it is until
+someone picks a service, or without a key, nothing leaves the iPhone:
 `RemoteTranscriptionSettings.active` is the only place that decides, and it is nil unless
-all three hold.
+both hold.
 
 **Model (Settings › Dictation › Model).** The speech model card's Model row is a menu of
 what transcribes (`TranscriptionChoice`, `TranscriptionModelRow`): the models on the
 iPhone, **Local · English** and **Local · Multilingual** (`SpeechModelChoice`,
-[above](#multilingual-model-settings--dictation--model-multilingual-ios-18)), and, only
-while this switch is on, each service as **Remote ·** and its model's name
+[above](#multilingual-model-settings--dictation--model-multilingual-ios-18)), and then
+each service as **Remote ·** and its model's name
 (`RemoteTranscriptionVendor.modelName`), today **Remote · Scribe v3**, **Remote ·
-Universal-3.6 Pro** and **Remote · STT-3.7**; the line under the menu names the company. Turning the switch on moves the menu to the service, every time it
-is turned on (`RemoteTranscriptionSettings.isPicked`, `experiments.remoteTranscription.picked`,
-written true by the switch). Picking a local model there writes it false: the switch, the
-service and its key stay as they are, nothing is sent, and picking the service again sends
-again. Unset reads as picked, so a switch that was on before the menu listed services
-keeps sending. Picking a service there is the only way to pick one
-(`RemoteTranscriptionSettings.vendor`), and leaves the iPhone's model alone: the one picked last stays downloaded and
-loaded, and transcribes whenever the service can't. Under the menu with a service picked
+Universal-3.6 Pro** and **Remote · STT-3.7**; the line under the menu names the company. On
+an iPhone without the memory for the models (under 6 GB) it is **Local** and the services.
+Picking a service there is the only way to pick one (`RemoteTranscriptionSettings.isPicked`,
+`experiments.remoteTranscription.picked`, and `vendor`), and leaves the iPhone's model
+alone: the one picked last stays downloaded and loaded, and transcribes whenever the service
+can't. Picking a local model keeps the service and its key as they are and sends nothing;
+picking the service again sends again. Under the menu with a service picked
 are its key (below), one line saying where dictations go ("Until you save a key from
 ElevenLabs, your voice stays on this iPhone."; "Key saved. Your dictations go to
 ElevenLabs."; or why the last one was transcribed on the iPhone) and one saying what steps
 in ("If ElevenLabs can't be reached, Hex uses Local ·
 English."), each naming the company of the service picked. A key is one company's, so
-the row asks again whether there is one when another service is picked. On an iPhone without the memory for the models (under 6 GB), where the row
-doesn't show otherwise, it shows while the switch is on, as **Local** and the services.
+the row asks again whether there is one when another service is picked.
+
+**The Labs switch it had.** Until build 815 a switch in Labs, off by default
+(`experiments.remoteTranscription`), had to be on before the menu listed the services. The
+switch is gone, and what it was left at is still read, so that taking it away starts or stops
+nobody's sending: left off, nothing is picked even with a key saved and whatever the row had
+before; left on, the service goes on being used unless a local model was picked. Picking a
+service in the menu writes it true (`RemoteTranscriptionSettings.formerSwitchKey`).
 
 **Service.** A `RemoteTranscriptionVendor`, today three: ElevenLabs Scribe v3,
 AssemblyAI Universal-3.6 Pro and AssemblyAI STT-3.7
@@ -832,7 +832,7 @@ line between them says where dictations go now (`TranscriptionChoice.remoteLine`
 why the last one was transcribed on the iPhone when it was (`RemoteTranscriptionProblem`:
 the key was refused, the service couldn't be reached, it took too long, it answered with
 an error), or that the Keychain wouldn't take the key. Until build 802 the service and
-its key were in Labs under the switch; a key saved there is the one this row finds.
+its key were in Labs; a key saved there is the one this row finds.
 
 **Where it runs.** In the three places Hex turns speech into words, each time before the
 iPhone's own engine and with that engine as the fallback:
@@ -845,8 +845,7 @@ iPhone's own engine and with that engine as the fallback:
   `RemoteTranscription.liveSource`), below.
 
 The model on the iPhone picked in Settings › Dictation is untouched and stays loaded as
-before, so turning the switch off, picking Local in the Model menu, or losing the
-connection, costs nothing.
+before, so picking Local in the Model menu, or losing the connection, costs nothing.
 
 **What is sent, to ElevenLabs.** A finished recording goes up once to
 `POST /v1/speech-to-text` with `model_id=scribe_v3` (`ElevenLabsScribe.request`):
@@ -862,7 +861,7 @@ connection, costs nothing.
   was said in.
 - The recognition hints as `keyterms`: the same list the iPhone's model gets
   (`DictationCorrections.recognitionHints`: Custom vocabulary, the learned fixes' meant
-  words, and the keyboard's words while Labs › Keyboard words in dictation is on), at most
+  words, and the words the keys learned, [above](#keyboard-words-in-dictation)), at most
   100. `ElevenLabsScribe.keyterms` leaves out what the service refuses: a term over 50
   characters or five words, or with any of `< > { } [ ] \`.
 - `no_verbatim=true`, which has the service leave out filler words and false starts, only
@@ -910,7 +909,7 @@ Nothing else here either. Three things differ from ElevenLabs:
 **Hints, for AssemblyAI.** Its documentation says to start with no keyterms at all, to
 keep to the names and terms the model might mishear, and that many terms or common ones
 "could lead to overcorrections and hallucinations". Hex's hints are Custom vocabulary,
-the meant words of learned fixes and, with Labs › Keyboard words in dictation on, up to a
+the meant words of learned fixes and, from Keyboard words in dictation, up to a
 hundred words the keys learned, most of them everyday words. So for both of AssemblyAI's
 models the ordinary ones are left out first (`AssemblyAISync.uncommon`): a hint all in
 lower case whose every word is usual in one of the languages dictated in (about two in a
@@ -1011,11 +1010,12 @@ the number of characters and the language; a failure's line has its kind. Never 
 words, the key, or an address. With Record typing logs on, a dictation the service wrote
 names the service as its engine.
 
-**What Hex says about privacy.** While dictations go to the service (the switch on, a key
-saved, the service picked in the Model menu), the lock line in onboarding
-(`OnboardingPrivacyLine`) and the top of Settings › Privacy say that what you dictate goes
-to the service; with a local model picked they say what they say with the switch off. The
-microphone prompt says audio stays on the iPhone unless Remote transcription is on.
+**What Hex says about privacy.** While dictations go to the service (picked in the Model
+menu, with a key saved), the lock line in onboarding (`OnboardingPrivacyLine`) says your
+voice goes to it, and the top of Settings › Privacy that what you dictate and the words Hex
+listens for do; with a local model picked, or no key, both say everything stays on this
+iPhone. The microphone prompt says audio stays on the iPhone unless you pick a Remote model
+in Settings › Dictation.
 
 ## Word replacements and Hex words files (Settings › Dictation › Custom vocabulary)
 
@@ -1193,9 +1193,10 @@ profile. With it off, both record exactly as before. Not verified on a
 device: that Control Center actually offers Voice Isolation for Hex, and how
 the mode changes a recording's level.
 
-## Two-language dictation (Settings › Labs › Two-language dictation, iOS 26+)
+## Two-language dictation (iOS 26+)
 
-Off by default (`experiments.twoLanguageDictation`, App Group). While on, and while
+Always on, with no switch: it had one in Labs, off by default
+(`experiments.twoLanguageDictation`), which is read no more. Whenever
 dictation uses Apple Speech's `SpeechTranscriber`, one recording is read twice: in the
 language dictation resolved (unchanged) and in the first other language in Settings ›
 Keyboard › Languages whose base language differs from it, mapped by the same rule the
@@ -1203,11 +1204,14 @@ keyboard-follow language uses (`LanguageSettings.dictationLanguage(for:)`), else
 iPhone's next preferred language (`AppleSpeechTwoLanguage.secondaryCandidates`): with
 the keyboard on Automatic there was no second language, and an English iPhone's German was
 read only in English, which writes German as German-looking pseudo-words ("über
-dieschbrach, erke nunges sprockhen"). In Hex, Multilingual takes its languages ahead of
-it; the keyboard keeps Two-language over Multilingual (`KeyboardParakeetPlan`, #2526). Both must
+dieschbrach, erke nunges sprockhen"). A speech model that takes the dictation goes ahead of
+it, in Hex and in the keyboard alike (`KeyboardParakeetPlan`): Multilingual hears its
+languages mixed in one sentence by itself. So with Local · English picked, English is
+dictated by that model alone. While it was a switch, the keyboard kept Two-language over
+the models (#2526). Both must
 resolve to `SpeechTranscriber`, and the second language's model must already be installed
 (`AssetInventory.status`): dictation never downloads for it, and a language whose
-`SpeechTranscriber` model was set aside as failing is skipped. So the switch does
+`SpeechTranscriber` model was set aside as failing is skipped. So it does
 nothing for a language Apple reads only with `DictationTranscriber` (on macOS 27.2.1
 `SpeechTranscriber` lists 45 locales, without Ukrainian, Czech, Polish, Russian, Hebrew
 or Dutch), on either side of the pair. Two `SpeechAnalyzer`s
@@ -1242,7 +1246,7 @@ the other language into long, fairly confident words ("weil" + "deployment" ->
 expected failure). No second installed language, a second analyzer that throws,
 or no timed words in either reading dictates exactly as before; a primary reading that
 finished without hearing anything reports empty so its caller throws its own no-speech
-error without transcribing again; with the switch off no two-language work starts.
+error without transcribing again.
 `TwoLanguageMergeTests` cover the merge and the run extraction. The app, keyboard,
 widgets, and tests built on a macOS 26 GitHub runner with 33 tests passing (run
 45005571072, the latest observed verification); nothing here has been measured on an

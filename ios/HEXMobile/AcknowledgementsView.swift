@@ -42,7 +42,7 @@ struct AcknowledgementsView: View {
 
     /// Spatial autocorrect's word lists (`scripts/build-typing-model.py`), the keyboard's
     /// never-suggest list (`OffensiveWords`), the speech models Hex downloads (Parakeet V2,
-    /// and Parakeet Ultra for Settings › Dictation › Model: Multilingual), and what Labs › Smart
+    /// and Parakeet Ultra for Settings › Dictation › Model: Multilingual), and what Smart
     /// context autocorrect's typing model was trained on; keep in step with ios/README.md.
     static let entries: [Entry] = [
         Entry(
@@ -250,7 +250,7 @@ struct AcknowledgementsView: View {
         Entry(
             title: "FineWeb, OpenAssistant and Aya",
             body: """
-            Settings › Labs › Smart context autocorrect downloads a typing model that Hex trained \
+            Smart context autocorrect downloads a typing model that Hex trained \
             from scratch on text from FineWeb, FineWeb-Edu and FineWeb-2 by Hugging Face \
             (huggingface.co/datasets/HuggingFaceFW/fineweb, fineweb-edu and fineweb-2), made \
             available under the Open Data Commons Attribution License v1.0 \

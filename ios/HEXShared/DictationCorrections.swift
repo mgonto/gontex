@@ -67,7 +67,7 @@ nonisolated enum DictationCorrections {
     }
 
     /// The custom vocabulary terms, then the meant words of learned fixes, then the words the
-    /// keys learned (`KeyboardWordsInDictationSettings`, best first), without duplicates and
+    /// keys learned (`KeyboardWordsInDictation`, best first), without duplicates and
     /// within Apple's contextual-string limit: what you listed yourself is never crowded out
     /// by what Hex picked up.
     static func recognitionHints(

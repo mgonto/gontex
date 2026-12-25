@@ -7,10 +7,9 @@ import Foundation
 /// keyboard sessions. The sessions on the way (`Pending`) are counted beside the list while
 /// Learn how I type is on, so they add up across keyboard processes (iOS ends the keyboard
 /// between them more often than not); off, they live in the keyboard's memory and nothing
-/// new is stored. While Labs › Keyboard words in dictation is on, how much each learned word
-/// is used is kept beside the list too (`Use`, `noteUsed`), for dictation to pick its hints
-/// by. Delete what Hex learned removes the words, the counts and the uses, and a keyboard
-/// that loaded them earlier drops its copy.
+/// new is stored. How much each learned word is used is kept beside the list too (`Use`,
+/// `noteUsed`), for dictation to pick its hints by. Delete what Hex learned removes the words,
+/// the counts and the uses, and a keyboard that loaded them earlier drops its copy.
 @MainActor
 final class LearnedWordsStore {
     nonisolated static let defaultsKey = "keyboard.learnedWords"
@@ -53,7 +52,7 @@ final class LearnedWordsStore {
         }
     }
 
-    /// How much a learned word is used (Labs › Keyboard words in dictation): a count of the days
+    /// How much a learned word is used (`KeyboardWordsInDictation`): a count of the days
     /// it was typed or swiped and left in place, halved for every `halfLife` days since, and the
     /// day of the last one (days since 1970). No text around it and no time of day, and
     /// nothing for a word that is not on the list.
@@ -247,10 +246,9 @@ final class LearnedWordsStore {
     }
 
     /// `raw`, one of the learned words, was typed or swiped again and left in place: one more
-    /// day of use for it, once a day however often it is typed (`Use`). Kept only while Labs ›
-    /// Keyboard words in dictation is on, which is all that reads it
-    /// (`KeyboardWordsInDictationSettings`), and Learn how I type is: with either off, nothing
-    /// is counted and nothing is written. True when the day was counted.
+    /// day of use for it, once a day however often it is typed (`Use`), which dictation reads
+    /// (`KeyboardWordsInDictation`). Kept only while Learn how I type is on: off, nothing is
+    /// counted and nothing is written. True when the day was counted.
     @discardableResult
     func noteUsed(_ raw: String) -> Bool {
         dropIfErased()
@@ -265,7 +263,7 @@ final class LearnedWordsStore {
     /// could never earn a place.
     @discardableResult
     private func addUse(_ key: String, _ amount: Double) -> Bool {
-        guard let defaults, storesPending, KeyboardWordsInDictationSettings(defaults: defaults).isEnabled else { return false }
+        guard let defaults, storesPending else { return false }
         let day = today
         if usedDay != day {
             usedDay = day

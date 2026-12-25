@@ -42,10 +42,10 @@ What the simulator proves and what only a physical iPhone can.
   recorder can't start, so how long a real microphone takes to open
   (getUserMedia, the audio session, the recorder) shows only on an iPhone, in
   the probe log's `first audio` and `warm start` lines.
-- **Smart context autocorrect (Labs):** In the simulator the typing model runs on the CPU
+- **Smart context autocorrect:** In the simulator the typing model runs on the CPU
   from a folder (`HEX_TYPING_LM_DIR`, [build and test](build-and-test.md)), and the tests
   cover the download's checks (size, digest, the zip's four entries, compiling, the marker
-  written last, Remove), the tokenizer against the trainer's own (1,769 cases in nine
+  written last), the tokenizer against the trainer's own (1,769 cases in nine
   languages, none different), the model's answers against the unquantized weights'
   (single-token odds and whole clauses), the memory rules (a first load by how the weights
   are stored, a memory warning's five minutes, stepping aside for dictation, a load cut
@@ -57,10 +57,10 @@ What the simulator proves and what only a physical iPhone can.
   first doesn't spare the keyboard its own. That is why the release is the 16-bit package
   (69.5 MB), not the 8-bit one at half the size: a keyboard's limit is 131 to 177 MB. The
   release installs from its zip in the simulator and answers (`HEX_TYPING_LM_ZIP`). On the
-  typing gate's held-out sentences with its weights, the switch takes noisy word errors
+  typing gate's held-out sentences with its weights, it takes noisy word errors
   from 83 to 73 of 2,131 words in English (the first 300 sentences), 100 to 93 of 1,350 in
   Spanish, 80 to 77 of 1,368 in German and 125 to 119 of 1,365 in French (the first 200
-  each), with the clean sets unchanged in all four; with the switch off every output is
+  each), with the clean sets unchanged in all four; without the model every output is
   the build before it's. **Requires a physical iPhone:** that the model runs on the Neural
   Engine there and how long a word boundary takes, the first load's rise inside the
   keyboard's limit, what iOS does on a memory warning with both models loaded, and the
@@ -78,15 +78,16 @@ What the simulator proves and what only a physical iPhone can.
   keys' words are hinted and in what order (a dictionary's words last, then by days of
   use halved every 30, a new word's start, the hundred, tokens nobody says, two-letter
   tokens, every language's list), what the keys count and when (once a day, a learned
-  word only, typed or swiped, never with the switch or Learn how I type off, never from a
+  word only, typed or swiped, never with Learn how I type off, never from a
   secure field, 500 a list), Delete what Hex learned, and that a dictation carries them
   after Custom vocabulary's terms as hints only. **Requires a physical iPhone:** whether a
   hinted word is heard, which is the Apple Speech hint's question above and as unmeasured
   there; and the ranking's numbers (three for a new word, 30 days, 500) are reasoned, not
   measured against anyone's typing.
 - **Remote transcription:** `RemoteTranscriptionTests` answer for the service with a
-  transport of their own and cover the switch (off by default; nothing is sent without
-  both the switch and a key), the request (the key in a header, the languages, the hints
+  transport of their own and cover what it takes to send (nothing goes without both a
+  service picked and a key, and what the Labs switch it had was left at still counts), the
+  request (the key in a header, the languages, the hints
   as keyterms and which are left out, `no_verbatim` only where Clean up what I say would
   drop fillers, the recording as raw samples found by walking the file's chunks), the
   answer, every failure leaving the recording to the iPhone with its reason noted (a
@@ -178,8 +179,8 @@ What the simulator proves and what only a physical iPhone can.
   dictation better than Universal-3.6 Pro, which the service doesn't compare, and how
   much the trimmed hints change what either model writes.
 
-  **Where the key is entered** (from build 803: Labs has only the switch, and the key is
-  under Settings › Dictation › Model). On the iPhone Duo simulator (iOS 27.3) on
+  **Where the key is entered** (from build 803: Labs had only the switch, gone since, and the
+  key is under Settings › Dictation › Model). On the iPhone Duo simulator (iOS 27.3) on
   2026-12-21: Labs › Remote transcription showed the switch alone, off and on; in
   Settings › Dictation with Remote · STT-3.7 picked the Model row showed the API key
   field, "Until you save a key from AssemblyAI, your voice stays on this iPhone." and Save
@@ -437,12 +438,12 @@ What the simulator proves and what only a physical iPhone can.
   had no typing model then, so nothing read the personal centres there. With them merged
   in, the as-recorded row reads 530, 531 in English, 1,062, 1,062 in Spanish and 820, 827
   in Polish.
-  Shift key targets (Labs, off by default): `FullKeyboardEngineTests` cover that it moves
+  Shift key targets: `FullKeyboardEngineTests` cover that it moves
   only a touch near a border, only once a profile is in use and with Adaptive touch on,
-  never the middle of a key, that such a touch teaches nothing, and the switch's default.
-  With the switch off the keyboard types input for input as without the change (the noisy
+  never the middle of a key, and that such a touch teaches nothing.
+  Without it the keyboard types input for input as without the change (the noisy
   sentences of English, Spanish and Polish typed in order as above, and English's standard
-  gate). With it on the as-recorded row reads 512, 1,050 and 817 (50 sentences set right
+  gate). With it the as-recorded row reads 512, 1,050 and 817 (50 sentences set right
   and 14 set wrong), and with the left thumb 0.15 of a pitch high and the right 0.25 low
   1,373, 1,902 and 1,476 become 1,260, 1,771 and 1,370: it helps far more often than it
   hurts, and stays an experiment because it does hurt. Real iPhones, real grips and

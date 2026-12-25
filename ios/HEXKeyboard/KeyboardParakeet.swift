@@ -589,7 +589,7 @@ nonisolated final class FootprintPeak: @unchecked Sendable {
     }
 }
 
-/// The keyboard's transcription: Labs › Remote transcription's service while it is on, else
+/// The keyboard's transcription: Remote transcription's service while one is picked, else
 /// Parakeet where `KeyboardParakeet` can, else Apple's speech recognition exactly as before
 /// (`KeyboardSpeech`). Returns the engine's name with the text.
 @available(iOS 26.0, *)
@@ -600,7 +600,7 @@ enum KeyboardTranscription {
         audioSeconds: Double,
         dropsFillers: Bool = false
     ) async throws -> (String, SpeechLanguage, String) {
-        // Labs › Remote transcription: the picked service first while it is on with a key.
+        // Remote transcription: the picked service first, while it has a key.
         // Whatever it can't do (no connection, a refused key, too slow), the keyboard's own
         // engines below transcribe the recording as without the switch. `dropsFillers` is for
         // the service alone: the engines below write every word, as they always have.

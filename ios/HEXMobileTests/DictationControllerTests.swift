@@ -1508,7 +1508,7 @@ final class DictationControllerTests: XCTestCase {
     /// (TestFlight build 56: Spanish speech transcribed as English was "incomprehensible"); a
     /// language picked by hand stays put. With the switch off, a switch on the space bar
     /// prepares nothing (TestFlight build 150: English speech came out as German).
-    /// Labs › Two-language dictation on an English iPhone: the German reading won, so the steps
+    /// Two-language dictation on an English iPhone: the German reading won, so the steps
     /// after it run in German. In English, the filler rules dropped "Er" and "um" from German
     /// ("Er kommt um acht." -> "Kommt acht."; https://x.com/hybridherbst/status/2130799274170490957).
     func testTheStepsAfterTranscriptionRunInTheLanguageTheTranscriptCameOutIn() async throws {
@@ -2176,27 +2176,25 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertEqual(keyboard.handoffReason(osMajorVersion: 18, includeRecentHandoff: false), .openedHex, "before iOS 26, as before")
     }
 
-    /// #2526: with Labs › Two-language dictation and the multilingual model both on, the
-    /// keyboard's Parakeet plan never loads the multilingual model, so the keyboard dictates in
-    /// place with two-language Apple Speech instead of waiting on a model it never loads and
-    /// sending every dictation to Hex (TestFlight 147, before #2707 removed that handoff).
-    func testTwoLanguageDictationWithTheMultilingualModelDictatesInTheKeyboard() {
+    /// Two-language dictation is always on, and takes nothing from the multilingual model, which
+    /// hears its languages mixed by itself: the keyboard loads it, and Apple Speech (in two
+    /// languages when it can) dictates wherever the model doesn't. Either way the keyboard
+    /// dictates in place (#2526: TestFlight 147 sent every dictation to Hex).
+    func testTheMultilingualModelGoesBeforeTwoLanguageDictationInTheKeyboard() {
         LanguageSettings(defaults: defaults).chooseDictationLanguage("de-DE")
         MultilingualParakeetSettings(defaults: defaults).isEnabled = true
-        TwoLanguageDictationSettings(defaults: defaults).isEnabled = true
 
         let plan = KeyboardParakeetPlan.resolve(
             isEnabled: true,
             fitsDevice: true,
-            twoLanguageEnabled: TwoLanguageDictationSettings(defaults: defaults).isEnabled,
             multilingualLanguage: "de-DE",
             wantedLanguage: "de-DE",
             keyboardLimit: 177 * KeyboardParakeetBudget.megabyte,
             v2Downloaded: true,
             ultraDownloaded: true
         )
-        XCTAssertEqual(plan, .twoLanguage)
-        XCTAssertNil(plan.modelChoice, "Apple Speech, two languages, in the keyboard")
+        XCTAssertEqual(plan, .multilingual(language: "de-DE", downloaded: true, fitsKeyboardLimit: true))
+        XCTAssertEqual(plan.modelChoice?.model, .parakeetUltra)
 
         let reason = KeyboardSelfDictation(defaults: defaults).handoffReason(osMajorVersion: 26, includeRecentHandoff: false)
         XCTAssertNil(reason, "nothing about the multilingual model sends the dictation to Hex")
@@ -2304,7 +2302,7 @@ final class DictationControllerTests: XCTestCase {
     func testTheKeyboardsSpeechModelDownloadsByItselfOnlyWhereTheKeyboardWouldUseIt() {
         let mb = KeyboardParakeetBudget.megabyte
         func hold(
-            otherEngine: Bool = false,
+            multilingual: Bool = false,
             english: Bool = true,
             limit: Int? = 177 * mb,
             unmetered: Bool? = true,
@@ -2314,8 +2312,7 @@ final class DictationControllerTests: XCTestCase {
             let plan = KeyboardParakeetPlan.resolve(
                 isEnabled: true,
                 fitsDevice: true,
-                twoLanguageEnabled: otherEngine,
-                multilingualLanguage: nil,
+                multilingualLanguage: multilingual ? "fr-FR" : nil,
                 wantedLanguage: english ? "en-US" : "fr-FR",
                 keyboardLimit: limit,
                 v2Downloaded: false,
@@ -2325,7 +2322,7 @@ final class DictationControllerTests: XCTestCase {
         }
         XCTAssertNil(hold(), "an iPhone 17 Pro on Wi-Fi with room")
         XCTAssertEqual(hold(english: false), .notEnglish)
-        XCTAssertEqual(hold(otherEngine: true), .otherEngine)
+        XCTAssertEqual(hold(multilingual: true), .otherEngine)
         XCTAssertEqual(hold(limit: nil), .keyboardNotMeasured, "nothing before the keyboard has opened")
         XCTAssertEqual(hold(limit: 80 * mb), .keyboardTooSmall)
         XCTAssertEqual(hold(limit: 100 * mb), .keyboardTooSmall, "barely above what the keyboard records at")

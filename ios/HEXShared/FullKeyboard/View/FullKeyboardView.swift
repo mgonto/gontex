@@ -552,9 +552,9 @@ final class FullKeyboardView: UIView {
 
     /// The languages the space bar switches between and the one typing now.
     private(set) var languages = KeyboardLanguageList(languages: [.english], current: .english)
-    /// Settings › Labs › Swipe in all languages: the chosen languages a swipe reads together,
+    /// Swipe in all languages: the chosen languages a swipe reads together,
     /// in the order of Settings › Keyboard › Languages (`swipeGroup`). They are one stop on the
-    /// space bar, led by the first; empty with the switch off or fewer than two that swipe.
+    /// space bar, led by the first; empty with fewer than two that swipe.
     private(set) var swipeLanguages: [KeyboardLanguage] = []
     /// Typing as that one keyboard for several languages: the space bar says "Multi".
     var readsAllLanguages: Bool { swipeLanguages.first == languages.current }
@@ -661,14 +661,16 @@ final class FullKeyboardView: UIView {
             : languages.spaceLabel ?? (model.hasFullAccess ? model.languageSummary : nil)
     }
 
-    /// The languages of `list` a swipe reads together, in its order: with Settings › Labs ›
-    /// Swipe in all languages and Swipe typing on, every chosen language in Latin letters with
-    /// a swipe word list of its own (`FullKeyboardSettings.swipesIn`, `typingModel(for:)`).
-    /// Empty when fewer than two are: one language is read as ever. A language without a list,
-    /// or in other letters (Русский, 한국어), stays outside: the space bar still switches to it.
+    /// The languages of `list` a swipe reads together, in its order: with Swipe typing on,
+    /// every chosen language in Latin letters with a swipe word list of its own
+    /// (`FullKeyboardSettings.swipesIn`, `typingModel(for:)`). The words around a swipe decide
+    /// between them (`SwipeLanguageMix`), and they are one keyboard: the space bar says "Multi"
+    /// and switches nothing between them. Empty when fewer than two are: one language is read as
+    /// ever. A language without a list, or in other letters (Русский, 한국어), stays outside: the
+    /// space bar still switches to it.
     private func swipeGroup(_ list: KeyboardLanguageList) -> [KeyboardLanguage] {
         let settings = FullKeyboardSettings()
-        guard languageOverride == nil, settings.swipeAllLanguages, swipeOverride ?? settings.swipeTyping,
+        guard languageOverride == nil, swipeOverride ?? settings.swipeTyping,
               !UIAccessibility.isVoiceOverRunning else { return [] }
         var models: [TypingDecoderModel] = []
         let group = list.languages.filter { language in

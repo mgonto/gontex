@@ -267,11 +267,12 @@ extension FullKeyboardEngineTests {
     /// kept while the keyboard is on the other screen.
     func testWithoutFullAccessEachPlaceKeepsItsOwnAveragesInMemory() {
         let settings = AdaptiveTouchSettings(defaults: defaults)
-        settings.isEnabled = false
+        let learning = TypingJournalSettings(defaults: defaults)
+        learning.isEnabled = false
         XCTAssertNil(AdaptiveTouch.sharedIfEnabled(settings: settings, persistent: false))
-        settings.isEnabled = true
+        learning.isEnabled = true
         defer {
-            settings.isEnabled = false
+            learning.isEnabled = false
             _ = AdaptiveTouch.sharedIfEnabled(settings: settings, persistent: false)
         }
         let shared = AdaptiveTouch.sharedIfEnabled(settings: settings, persistent: false)

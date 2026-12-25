@@ -433,7 +433,7 @@ enum SettingsSnapshotFixture {
     /// Full Access reports it.
     static var adaptiveTouchStatus: AdaptiveTouchStatus? {
         guard let scene, scene.hasPrefix("settings-experiments") else { return nil }
-        return scene.contains("-on") ? .learning(taps: 240) : nil
+        return scene.contains("-on") ? .learning(taps: 90) : nil
     }
 
     /// `settings-keyboard-languages[-on]`: Keyboard › Languages, open (Automatic, or with
@@ -481,7 +481,6 @@ enum SettingsSnapshotFixture {
         keyboard.emojiSuggestions = true
         keyboard.swipeTyping = true
         keyboard.swipeMoreLanguages = on
-        keyboard.swipeAllLanguages = on
         keyboard.spanishWithVos = on
         keyboard.pullDownToUndoAutocorrect = on
         let emojiUsage = EmojiUsageStore()
@@ -498,7 +497,6 @@ enum SettingsSnapshotFixture {
         AppleIntelligenceCleanupSettings().isEnabled = false
         CustomVocabularySettings().isEnabled = on
         CustomVocabularySettings().terms = on ? ["OpenCode", "SwiftUI", "TestFlight"] : []
-        KeyboardWordsInDictationSettings().isEnabled = on
         DictationTranslationSettings().isEnabled = on
         LiveDictationSettings().showsPreview = true
         LiveDictationSettings().typesIntoField = on
@@ -509,30 +507,24 @@ enum SettingsSnapshotFixture {
         HinglishSettings().isEnabled = on
         GreeklishSettings().isEnabled = on
         NoOpeningMarksSettings().isEnabled = on
-        TwoLanguageDictationSettings().isEnabled = on
         ShowWhatGoesInSettings().isEnabled = on
         ParakeetLiveWordsSettings().isEnabled = on
         VoiceIsolationSettings().isEnabled = on
-        AdaptiveTouchSettings().isEnabled = on
-        keyboard.adaptiveTouchHitTest = on
-        keyboard.smartContextAutocorrect = on
         keyboard.trackpadHaptics = on
         keyboard.coreHapticsKeyTicks = on
         // Settings scenes skip preparing a model, so this only draws the switch.
         MultilingualParakeetSettings().isEnabled = on || scene.contains("-multilingual-")
-        // Labs › Remote transcription adds its services to Settings › Dictation › Model, so it
-        // is written too: on only in `settings-dictation-model-remote-…`, where the row is on
-        // the service unless the scene names a model on the iPhone after `remote`; the
-        // service is the first, or AssemblyAI's in `…-remote-assemblyai-…` (its Sync model)
-        // and `…-remote-assemblyai37-…` (STT-3.7). No scene saves a key, so nothing is sent.
+        // Settings › Dictation › Model is on a service only in
+        // `settings-dictation-model-remote-…`, unless the scene names a model on the iPhone
+        // after `remote`; the service is the first, or AssemblyAI's in
+        // `…-remote-assemblyai-…` (its Sync model) and `…-remote-assemblyai37-…` (STT-3.7).
+        // No scene saves a key, so nothing is sent.
         let remote = RemoteTranscriptionSettings()
         remote.vendor = scene.contains("-remote-assemblyai37-") ? .assemblyAISTT37
             : scene.contains("-remote-assemblyai-") ? .assemblyAIUniversal36Pro
             : RemoteTranscriptionVendor.allCases[0]
-        remote.isEnabled = scene.contains("-model-remote-")
-        if scene.contains("-remote-english-") || scene.contains("-remote-multilingual-") {
-            remote.isPicked = false
-        }
+        remote.isPicked = scene.contains("-model-remote-")
+            && !scene.contains("-remote-english-") && !scene.contains("-remote-multilingual-")
         if scene == "settings-review-prompt" {
             KeyboardBridge.sharedDefaults?.set(
                 ReviewPrompt.minimumDictations,

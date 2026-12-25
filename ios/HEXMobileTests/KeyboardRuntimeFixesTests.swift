@@ -36,7 +36,7 @@ final class KeyboardRuntimeFixesTests: XCTestCase {
         XCTAssertEqual(engine.layout.width, 812)
     }
 
-    // MARK: - Labs › Smart context autocorrect: the typing model in the keyboard's memory
+    // MARK: - Smart context autocorrect: the typing model in the keyboard's memory
 
     func testTypingModelBudgetCountsAFirstLoadByHowItsWeightsAreStored() {
         let mb = TypingLMBudget.megabyte

@@ -189,7 +189,7 @@ final class KeyboardParakeetDownload {
         mobileData: Bool = false
     ) -> Hold? {
         switch plan {
-        case .twoLanguage, .multilingual:
+        case .multilingual:
             return .otherEngine
         case .notEnglish:
             return .notEnglish

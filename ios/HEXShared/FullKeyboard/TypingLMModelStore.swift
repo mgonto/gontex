@@ -1,6 +1,6 @@
 import Foundation
 
-/// Settings › Labs › Smart context autocorrect's typing model: one multilingual language model
+/// Smart context autocorrect's typing model: one multilingual language model
 /// that reads the sentence before the word being typed. Hex downloads it as one pinned release
 /// asset and gets it ready (`TypingLMDownload`, in the app only: the keyboard makes no network
 /// requests and compiles nothing); the keyboard loads what is in the App Group

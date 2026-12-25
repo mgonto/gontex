@@ -1,7 +1,7 @@
 import XCTest
 @testable import HEX
 
-/// Labs › Remote transcription with AssemblyAI picked: what goes to its Sync API, which
+/// Remote transcription with AssemblyAI picked: what goes to its Sync API, which
 /// dictations stay the iPhone's all the same, and that the words shown while the keyboard
 /// records never come from it. `RemoteTranscriptionTests` covers the switch, the menu and
 /// the fallbacks every service shares.
@@ -41,14 +41,14 @@ final class AssemblyAISyncTests: XCTestCase {
     private var keys: MemoryKeys!
     private var recording: URL!
 
-    /// The switch on, AssemblyAI picked and its key saved: every test starts sending.
+    /// AssemblyAI picked and its key saved: every test starts sending.
     override func setUp() async throws {
         suiteName = "AssemblyAISyncTests-\(UUID().uuidString)"
         defaults = UserDefaults(suiteName: suiteName)!
         keys = MemoryKeys()
         recording = FileManager.default.temporaryDirectory.appendingPathComponent("\(suiteName!).wav")
         try Self.wav(rate: 16_000, samples: 1_600).write(to: recording)
-        settings.isEnabled = true
+        settings.isPicked = true
         settings.vendor = .assemblyAIUniversal36Pro
         try settings.saveKey("key-1")
     }
@@ -98,7 +98,7 @@ final class AssemblyAISyncTests: XCTestCase {
         XCTAssertEqual(vendor.company, "AssemblyAI")
         XCTAssertEqual(TranscriptionChoice.remote(vendor).label, "Remote · Universal-3.6 Pro")
         XCTAssertEqual(
-            TranscriptionChoice.options(modelsFit: true, remote: settings),
+            TranscriptionChoice.options(modelsFit: true),
             [.local(.english), .local(.multilingual), .remote(.elevenLabsScribeV3), .remote(vendor), .remote(.assemblyAISTT37)]
         )
         XCTAssertEqual(TranscriptionChoice.current(modelsFit: true, localModel: .english, remote: settings), .remote(vendor))

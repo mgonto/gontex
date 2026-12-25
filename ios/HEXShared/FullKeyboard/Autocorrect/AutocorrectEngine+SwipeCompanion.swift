@@ -1,6 +1,6 @@
 import UIKit
 
-/// Settings › Labs › Swipe in all languages: a swipe is read in every chosen language that
+/// Swipe in all languages: a swipe is read in every chosen language that
 /// swipes, and each reading is cased and filtered by its own language's rules. Bilingual
 /// autocorrect's second language (`partner`) has an engine already; any further language
 /// gets a companion from here.

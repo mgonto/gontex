@@ -603,7 +603,7 @@ nonisolated struct TypingDecoder: Sendable {
     var userWords = UserWords()
     /// Words never offered; set by `AutocorrectEngine` for the language and Suggest swear words.
     var neverSuggest = NeverSuggest()
-    /// Labs › Smart context autocorrect: the neural model's odds for the word being typed,
+    /// Smart context autocorrect: the neural model's odds for the word being typed,
     /// when they are ready (`TypingDecoder+NeuralLM`). Nil decides as without it.
     var neural: TypingLMSnapshot?
     /// When true (only while opt-in typing logs record), populates `Decision.neuralDiagnostic`.

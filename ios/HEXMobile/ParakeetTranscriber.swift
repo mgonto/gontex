@@ -13,7 +13,7 @@ protocol LocalTranscribing: Actor {
     /// The BCP 47 identifier of the language it transcribes.
     var languageIdentifier: String { get }
     /// The language (BCP 47) the last transcript came out in when it differs from
-    /// `languageIdentifier`: Labs › Two-language dictation's second language, when its
+    /// `languageIdentifier`: Two-language dictation's second language, when its
     /// reading held most of the audio. Nil otherwise.
     var lastTranscriptLanguage: String? { get }
 

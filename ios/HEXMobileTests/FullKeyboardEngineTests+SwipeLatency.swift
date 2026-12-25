@@ -5,7 +5,7 @@ import XCTest
 
 extension FullKeyboardEngineTests {
     /// What a swipe costs at the key plane with the keys' own language alone, and with one and
-    /// two more read beside it (Settings › Labs › Swipe in all languages reads the path once
+    /// two more read beside it (Swipe in all languages reads the path once
     /// per language). Prints `GONTEX-BENCH-SWIPE`, one line per number of languages: the whole
     /// gesture and the lift that decodes it, in milliseconds, how many of the words its
     /// languages have came out right, and a checksum of everything typed, so two builds are

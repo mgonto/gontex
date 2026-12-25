@@ -3,7 +3,7 @@ import CoreML
 import Darwin
 import Foundation
 
-/// Settings › Labs › Smart context autocorrect in the keyboard: the typing model, loaded from
+/// Smart context autocorrect in the keyboard: the typing model, loaded from
 /// the App Group and run in the keyboard's own process, on the Neural Engine. It makes no
 /// network request and compiles no package: Hex downloads and prepares the model
 /// (`TypingLMDownload`), and this loads only what is marked complete there.
@@ -64,7 +64,7 @@ nonisolated final class KeyboardNeuralLM: TypingLMScoring, @unchecked Sendable {
         case notOnNeuralEngine
         case loadFailed
         /// The keyboard ended while it last loaded this model: not tried again for a week,
-        /// or until the switch is turned on again.
+        /// or until the model is downloaded again.
         case loadInterrupted
     }
 
@@ -286,7 +286,7 @@ nonisolated final class KeyboardNeuralLM: TypingLMScoring, @unchecked Sendable {
         }
     }
 
-    /// The switch was turned off, or the model removed: everything goes.
+    /// Everything goes, and the next `warmUp` starts over. Only tests ask for it.
     func unload() {
         lock.withLock {
             generation &+= 1
@@ -388,7 +388,7 @@ nonisolated final class KeyboardNeuralLM: TypingLMScoring, @unchecked Sendable {
 
     /// A load starts from nothing, or from what another try may find changed (nothing
     /// installed, too little memory). A load that failed, missed the Neural Engine or was
-    /// cut short stays set aside in this process until `unload` (the switch turned off).
+    /// cut short stays set aside in this process until `unload`.
     private func startsLoad(from state: Status) -> Bool {
         switch state {
         case .unloaded: true

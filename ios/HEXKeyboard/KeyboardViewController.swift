@@ -523,10 +523,10 @@ final class KeyboardViewController: UIInputViewController {
                 TypingLogField("dictationLanguage", .string(LanguageSettings().dictationLanguage ?? "automatic")),
                 TypingLogField("style", .string(bridge.style.rawValue)),
             ] + TypingLogSessionInfo.adaptiveAndSmartContextSettings(
-                adaptiveTouch: AdaptiveTouchSettings().isEnabled(fullAccess: hasFullAccess),
+                adaptiveTouch: AdaptiveTouchSettings().isEnabled,
                 adaptiveTouchActive: adaptiveActive,
-                adaptiveTouchHitTest: kbSettings.adaptiveTouchHitTest,
-                smartContextAutocorrect: kbSettings.smartContextAutocorrect,
+                adaptiveTouchHitTest: true,
+                smartContextAutocorrect: true,
                 smartContextModelInstalled: TypingLMModelStore.installed() != nil,
                 smartContextEligible: TypingLMHardwareGate.isEligible(),
                 smartContextStatus: KeyboardNeuralLM.shared.status

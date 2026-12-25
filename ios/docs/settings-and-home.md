@@ -50,12 +50,10 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   [dictation.md](dictation.md#word-replacements-and-hex-words-files-settings--dictation--custom-vocabulary));
   and last Speech model in keyboard, then **Model**, a menu (`TranscriptionChoice`):
   **Local · English** (the default) or **Local · Multilingual** (`SpeechModelChoice`, from
-  Experiments until 2026-11-24, on iPhones with 6 GB or more) and, while Labs › Remote
-  transcription is on, its services (**Remote · Scribe v3**, **Remote · Universal-3.6
-  Pro** and **Remote · STT-3.7**; one is picked here when that
-  switch is turned on, and with a service picked the row holds its API key too: a field
-  and Save key until one is saved, then Remove key; on an iPhone under 6 GB the menu then shows as **Local** and the
-  services), with what the picked one means and its status below, Keep mic warm and
+  Experiments until 2026-11-24, on iPhones with 6 GB or more; **Local** alone under that) and
+  Remote transcription's services (**Remote · Scribe v3**, **Remote · Universal-3.6
+  Pro** and **Remote · STT-3.7**; with a service picked the row holds its API key too: a field
+  and Save key until one is saved, then Remove key), with what the picked one means and its status below, Keep mic warm and
   Microphone.
 - **Keyboard:** Keyboard, **Full** (the default) or **Dictation bar** (stored
   as `FullKeyboardSettings.isEnabled`, App Group key `experiments.fullKeyboard`
@@ -72,30 +70,22 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   default until you choose, Medium or Strong; choosing one plays a key tick at it), Emoji key,
   Emoji suggestions (Full only; the strip's emoji, with or without the key) and Clear emoji
   history while either is on, which asks first; and a field to try the keyboard in.
-- **Privacy:** "Everything stays on this iPhone" (while Labs › Remote transcription is on
-  with a key: "What you dictate goes to ElevenLabs while Remote transcription is on.
-  Everything else stays on this iPhone", naming the service picked), Learn how I type (what it
+- **Privacy:** "Everything stays on this iPhone" (while a Remote model with a key is picked in
+  Dictation: "What you dictate and the words Hex listens for go to ElevenLabs while a Remote
+  model is picked in Dictation. Everything else stays on this iPhone", naming the service), Learn how I type (what it
   learned below the switch), and under **Advanced**, Record typing logs (off
   by default) with its Typing logs viewer while it's on; last, under **Feedback**, what
   Send feedback sends and when (only in a build with a report key).
-- **Labs**, in five groups: **Dictation**: While dictating, Two-language dictation, Keyboard
-  words in dictation (off until turned on; dictation listens for the words the keys learned
-  from you, the hundred you use most that no dictionary has), Show what goes in,
-  Live words from the speech model, Voice isolation, Clean up with Apple Intelligence and,
-  in a card of its own, Remote transcription (off until turned on; a switch and nothing
-  under it: turning it on lists the speech services in Settings › Dictation › Model and
-  picks one there, where a local model can be picked back and where the service's API key
-  is saved, with Save key or Remove key and a line saying where dictations go;
-  `RemoteTranscriptionSettingsSection`, `TranscriptionModelRow`, see
-  [`dictation.md`](dictation.md#remote-transcription-settings--labs--remote-transcription));
+- **Labs**, in five groups: **Dictation**: While dictating, Show what goes in,
+  Live words from the speech model, Voice isolation, Clean up with Apple Intelligence and
+  14-language speech model;
   **Output**: Signature (below the switch while it's on, its one line, at most 200 characters,
   empty appending nothing; on, every normal dictation in the app and in the keyboard ends with
   it on a line of its own, and one it already ends with is not added twice) and No opening
   ¿ and ¡ (dictation in every style drops Spanish's opening marks and keeps the closing ones);
   **Languages**: Hinglish (Hindi in Latin letters), Greeklish (Greek in Latin letters),
-  Korean keyboard (두벌식), Swipe typing in more languages (on until turned off), Swipe in all
-  languages (off until turned on; a swipe reads every chosen language that swipes, and the
-  space bar says "Multi" and stops switching between them), Spanish with vos (off until
+  Korean keyboard (두벌식), Swipe typing in more languages (on until turned off), Spanish with
+  vos (off until
   turned on; Español types vos's verb forms and words from Argentina and Uruguay) and German
   spatial autocorrect
   (greyed, its value kept, unless Autocorrect and Spatial autocorrect are on); **Keyboard
@@ -103,18 +93,21 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   on the period key, Dvorak punctuation keys, Quick accents, ABC under the
   emoji key, Key colors (its Color menu below the switch while it's on) and Join the
   keyboard when unfolded (only on a foldable iPhone, `FullKeyboardView.isFoldable`);
-  **Typing**: Smart context autocorrect (on until turned off on 6 GB+ iPhones, where the app
-  auto-downloads its typing model over Wi-Fi; below it while it is on, or while its model is
-  on the iPhone: where the model stands and Download, Cancel, Try again or Remove; greyed,
-  with "Needs an iPhone with 6 GB of memory", where it can't run), Adaptive touch (on until
-  turned off; below it while it is on, its status, Shift key targets — on until turned off —
-  and Reset touch learning, which also clears the swipe map),
+  **Typing**: Smart context autocorrect's download, only on 6 GB+ iPhones and only until its
+  typing model is on the iPhone (no switch: where the download stands, and Download, Cancel or
+  Try again, `SmartContextStatus`), Reset touch learning (Adaptive touch's status under it, and
+  it also clears the swipe map; not there while Privacy › Learn how I type is off, when nothing
+  is learned from touches),
   Two-thumb selection, Trackpad haptics (on until turned off),
   Steadier key haptics (on until turned off), Delete swiped words letter by letter, Hide word
-  suggestions, Emoji shortcodes and Learn each language separately. Six Labs switches are on
+  suggestions, Emoji shortcodes and Learn each language separately. Three Labs switches are on
   until turned off for new/unset users while preserving any explicit stored off choice:
-  Adaptive touch, Shift key targets, Smart context autocorrect, Swipe typing in more
-  languages, Trackpad haptics, and Steadier key haptics.
+  Swipe typing in more languages, Trackpad haptics, and Steadier key haptics.
+  Seven left Labs and are always on, whatever their switch was left at: Two-language dictation,
+  Keyboard words in dictation, Swipe in all languages, Smart context autocorrect, Adaptive
+  touch and Shift key targets; and Remote transcription's services are always in Settings ›
+  Dictation › Model, where nothing is sent until one is picked and has a key
+  ([`dictation.md`](dictation.md#remote-transcription-settings--dictation--model-remote)).
   Last, **Send feedback**, for testers to say how an experiment went (only with a report key).
 
 Simulator scenes: `--snap-state settings-home` (ready), `settings-whats-new` (Home with What's new open), `setup` (keyboard
@@ -129,12 +122,12 @@ once it is on the iPhone, before and after the keyboard has it ready),
 `settings-dictation-model-<english|multilingual>-<waiting|downloading|ready>` (Settings ›
 Dictation › Model with that model picked and its download in that state; waiting wants
 `--simulate-cellular`, which makes Hex read the connection as off Wi-Fi),
-`settings-dictation-model-remote-ready` (Labs › Remote transcription on and its service
+`settings-dictation-model-remote-ready` (Remote transcription's service
 picked in the Model menu, English's model behind it;
 `settings-dictation-model-remote-assemblyai-ready` with AssemblyAI's Universal-3.6 Pro
 picked, `settings-dictation-model-remote-assemblyai37-ready` with its STT-3.7) and
-`settings-dictation-model-remote-<english|multilingual>-<state>` (the switch on and that
-local model picked; every other settings scene writes the switch off, and none saves a key,
+`settings-dictation-model-remote-<english|multilingual>-<state>` (that
+local model picked, as in every other settings scene; none saves a key,
 so no scene sends anything). Each settings scene writes
 its page's switches to the App Group: off by default, on with `-on`; switches that are
 on by default (Spatial autocorrect, Swipe typing, Emoji key, Emoji suggestions) stay on,

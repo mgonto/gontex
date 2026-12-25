@@ -27,7 +27,7 @@ is downloaded on demand by the host app (`CleanupV3ModelStore`, release
 `model-cleanup-tagger-3`) into `Application Support/models/cleanup-v3/`; neither
 `HEX.app` nor `HEXKeyboard.appex` bundles its weights.
 
-Labs › Smart context autocorrect's typing model (`HexTypingLM.mlpackage`) is downloaded
+Smart context autocorrect's typing model (`HexTypingLM.mlpackage`) is downloaded
 on demand by the host app too (`TypingLMModelStore`, release `ios-typing-lm-v1`), compiled
 there, and kept in the App Group's `Application Support/models/typing-lm-v1/` for the
 keyboard to load; neither target bundles its weights. The simulator and the tests have no
@@ -41,10 +41,10 @@ trainer's on every case of the exporter's `tokenizer-parity.json`,
 names the release's own zip (`HexTypingLM-38M-v1-fp16.zip`): `CleanupV3Tests` then puts it
 through the installer as a download would be (its size and digest must be the pinned ones),
 compiles it, loads it and asks it a word boundary and a clause. `scripts/typing-gate.py`'s
-replay types with the switch on when `TEST_RUNNER_HEX_TYPING_GATE_SMART_CONTEXT=1` is set
+replay types with the model when `TEST_RUNNER_HEX_TYPING_GATE_SMART_CONTEXT=1` is set
 beside `HEX_TYPING_LM_DIR`.
 
-Labs › Remote transcription's tests never reach the network: a transport of their own
+Remote transcription's tests never reach the network: a transport of their own
 answers for the service. Two more are skipped unless a key is passed and then send the
 bundled two-second recording to ElevenLabs, once as an upload and once through the
 streaming model (`RemoteTranscriptionTests.testTheRealService…`). The key is read from
@@ -69,8 +69,8 @@ TEST_RUNNER_ASSEMBLYAI_API_KEY="$ASSEMBLYAI_API_KEY" xcodebuild test \
   -only-testing:HEXMobileTests/AssemblyAIPreRecordedTests
 ```
 
-The `.env` never reaches an iPhone: there the key is pasted into Labs › Remote
-transcription and kept in the Keychain.
+The `.env` never reaches an iPhone: there the key is pasted under Settings ›
+Dictation › Model and kept in the Keychain.
 
 ### Measuring keyboard latency
 
@@ -91,8 +91,8 @@ TEST_RUNNER_SWIFT_DETERMINISTIC_HASHING=1 \
 - `HEX-BENCH-TAP` times the space tap that commits a word.
 - `HEX-PR2-SWIPE` times one swipe at the English decoder.
 - `GONTEX-BENCH-SWIPE` times a swipe at the key plane, the whole gesture and the lift that
-  decodes it, with the keys' own language alone and with one and two more beside it (Labs ›
-  Swipe in all languages reads the path once per language, so the cost grows with them).
+  decodes it, with the keys' own language alone and with one and two more beside it (Swipe
+  in all languages reads the path once per language, so the cost grows with them).
 
 To compare two revisions, run each three times, taking turns, and compare the medians of
 the p50s and of the p95s. Look first at what was typed: the top-1, top-3, retype and clean

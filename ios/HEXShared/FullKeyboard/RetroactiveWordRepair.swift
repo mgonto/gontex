@@ -518,7 +518,7 @@ extension FullKeyboardEngine {
         ) else {
             return nil
         }
-        // Labs › Smart context autocorrect: the neural model is asked about this word once the
+        // Smart context autocorrect: the neural model is asked about this word once the
         // keys' edit is in, unless one of the fixes below takes it first.
         stageNeuralRepair(of: finished, next: nextWord, ending: ending)
         if finished.isSwipe { return nil }

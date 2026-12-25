@@ -212,7 +212,10 @@ final class LanguageLearningTests: XCTestCase {
         french.learn("bonjour")
         XCTAssertEqual(
             Set(defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix("keyboard.learnedWords") }),
-            ["keyboard.learnedWords", "keyboard.learnedWords.en", "keyboard.learnedWords.fr"]
+            [
+                "keyboard.learnedWords", "keyboard.learnedWords.en", "keyboard.learnedWords.fr",
+                "keyboard.learnedWords.uses", "keyboard.learnedWords.en.uses", "keyboard.learnedWords.fr.uses",
+            ]
         )
 
         TypingJournal.delete(in: directory, settings: settings)
@@ -222,7 +225,7 @@ final class LanguageLearningTests: XCTestCase {
         XCTAssertTrue(french.words.isEmpty)
         XCTAssertTrue(
             defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix("keyboard.learnedWords") }.isEmpty,
-            "the shared list and every language's are erased"
+            "the shared list and every language's are erased, with how much their words were used"
         )
     }
 

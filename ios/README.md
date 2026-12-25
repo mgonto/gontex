@@ -7,8 +7,8 @@
 FluidAudio Parakeet V2 (iOS 18+, English), and `SFSpeechRecognizer` before
 iOS 26. The keyboard dictates by itself on iOS 26+ (in-keyboard dictation), or
 over the shared App Group (`group.anomaly.hex.mobile`) in a warm session.
-Audio never leaves the iPhone unless Labs › Remote transcription is turned on
-with a key of your own, and Hex removes each capture's file after inference,
+Audio never leaves the iPhone unless a Remote model is picked in Settings ›
+Dictation with a key of your own, and Hex removes each capture's file after inference,
 cancellation, or failure.
 
 This README is the map. Each area's detail lives in `docs/`, and the doc for

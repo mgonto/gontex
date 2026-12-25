@@ -2,7 +2,7 @@ import UIKit
 import XCTest
 @testable import HEX
 
-/// Labs › Smart context autocorrect in the 3-slot strip: the neural typing model's boundary
+/// Smart context autocorrect in the 3-slot strip: the neural typing model's boundary
 /// odds (`TypingLMSnapshot`) fill the next-word slots after a space or a mid-sentence mark,
 /// and rerank the completions of a word under way, without a Core ML call per keystroke. Every
 /// case here is decided by a fake model's fixed odds, so the tests never need the real one.

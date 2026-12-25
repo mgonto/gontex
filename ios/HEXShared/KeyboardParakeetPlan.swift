@@ -1,6 +1,9 @@
 import Foundation
 
-/// The single derivation of whether and how the keyboard uses Parakeet, shared by:
+/// The single derivation of whether and how the keyboard uses Parakeet, shared by the three
+/// below. Where it doesn't, Apple Speech dictates, in two languages when it can
+/// (`AppleSpeechTwoLanguage`); a model that can take the dictation goes first, as in Hex: the
+/// multilingual one hears its languages mixed by itself.
 /// - `KeyboardParakeet.choice()` (which model the keyboard loads and transcribes with)
 /// - `KeyboardParakeetDownload.hold` (whether Hex auto-downloads Parakeet V2 for the keyboard)
 /// - `FullKeyboardView.offerModelNotice` (whether the keyboard shows the download notice)
@@ -14,8 +17,6 @@ nonisolated enum KeyboardParakeetPlan: Equatable, Sendable {
 
     /// Switch is off or this iPhone lacks the physical memory (`fitsDevice == false`).
     case off
-    /// Two-language dictation is on; Parakeet does not take the keyboard's dictation.
-    case twoLanguage
     /// Multilingual Parakeet takes this language.
     /// `fitsKeyboardLimit` is false only when the keyboard measured a limit below `requiredLimit`.
     case multilingual(language: String, downloaded: Bool, fitsKeyboardLimit: Bool)
@@ -42,7 +43,6 @@ nonisolated enum KeyboardParakeetPlan: Equatable, Sendable {
     static func resolve(
         isEnabled: Bool,
         fitsDevice: Bool,
-        twoLanguageEnabled: Bool,
         multilingualLanguage: String?,
         wantedLanguage: String?,
         keyboardLimit: Int?,
@@ -50,7 +50,6 @@ nonisolated enum KeyboardParakeetPlan: Equatable, Sendable {
         ultraDownloaded: Bool
     ) -> KeyboardParakeetPlan {
         guard isEnabled, fitsDevice else { return .off }
-        if twoLanguageEnabled { return .twoLanguage }
         let fitsLimit = keyboardLimit.map { $0 >= KeyboardParakeetBudget.requiredLimit } ?? true
         if let multilingualLanguage {
             // Until the multilingual model is here, English's, if it still is, keeps dictating
@@ -99,7 +98,6 @@ nonisolated enum KeyboardParakeetPlan: Equatable, Sendable {
         return resolve(
             isEnabled: parakeet.isEnabled,
             fitsDevice: KeyboardParakeetSettings.fits(physicalMemory: physicalMemory),
-            twoLanguageEnabled: TwoLanguageDictationSettings(defaults: defaults).isEnabled,
             multilingualLanguage: multilingual,
             wantedLanguage: wanted,
             keyboardLimit: parakeet.keyboardLimit,
@@ -121,7 +119,7 @@ nonisolated enum KeyboardParakeetPlan: Equatable, Sendable {
             // Before a limit is measured (e.g. simulator where available == 0), allow V2 if complete;
             // on device warmUp records the real limit before checking choice().
             (.parakeetV2, language)
-        case .off, .twoLanguage, .multilingual, .notEnglish, .unmeasured, .tooSmall, .awaitingV2Download:
+        case .off, .multilingual, .notEnglish, .unmeasured, .tooSmall, .awaitingV2Download:
             nil
         }
     }

@@ -191,9 +191,9 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(steps, [1, -1, 1])
     }
 
-    /// Settings › Keyboard › Languages with English and Polish: the space bar says "Polski",
-    /// the keys are QWERTY, every Polish letter is on a held key (ą ć ę ł ń ó ś ź ż), and
-    /// Switch dictation too dictates pl-PL.
+    /// Settings › Keyboard › Languages with English and Polish, Swipe typing off: the space
+    /// bar says "Polski", the keys are QWERTY, every Polish letter is on a held key (ą ć ę ł ń
+    /// ó ś ź ż), and Switch dictation too dictates pl-PL.
     func testPolishTypesAndSwitches() {
         let settings = LanguageSettings(defaults: defaults)
         settings.keyboardLanguages = [.english, .polish]
@@ -206,6 +206,7 @@ extension FullKeyboardEngineTests {
         field.autocapitalizationType = UITextAutocapitalizationType.none
         let view = FullKeyboardView(model: model, target: field)
         view.languageSettings = settings
+        view.swipeOverride = false // Swipe typing on, languages that swipe are one keyboard ("Multi").
         view.frame = CGRect(x: 0, y: 0, width: 402, height: 262)
         view.layoutIfNeeded()
         view.switchLanguage(by: 1)
@@ -733,7 +734,8 @@ extension FullKeyboardEngineTests {
         XCTAssertNil(AccentCatalog.options(for: "j", uppercase: false, language: view.engine.language), "English holds nothing on J")
     }
 
-    /// Settings › Keyboard › Languages with English, French and Russian: the space bar names
+    /// Settings › Keyboard › Languages with English, French and Russian, Swipe typing off (on,
+    /// English and French are one keyboard): the space bar names
     /// the keyboard's language, switching changes the letters (AZERTY, ЙЦУКЕН), the accents and
     /// autocorrect (French with English beside it, Russian alone), and the keyboard comes back
     /// in the language it was left in. Dictation follows on Automatic only with Switch dictation
@@ -744,6 +746,7 @@ extension FullKeyboardEngineTests {
         let model = KeyboardViewModel()
         let view = FullKeyboardView(model: model, target: target)
         view.languageSettings = settings
+        view.swipeOverride = false // Swipe typing on, languages that swipe are one keyboard ("Multi").
         view.frame = CGRect(x: 0, y: 0, width: 393, height: 262)
         view.layoutIfNeeded()
         func firstLetter() -> String? {
@@ -789,6 +792,7 @@ extension FullKeyboardEngineTests {
 
         let again = FullKeyboardView(model: KeyboardViewModel(), target: target)
         again.languageSettings = settings
+        again.swipeOverride = false
         XCTAssertEqual(again.engine.language, .russian, "back in the language it was left in")
 
         settings.keyboardLanguages = [.german]
@@ -800,9 +804,9 @@ extension FullKeyboardEngineTests {
 
     /// English and Spanish chosen together type on the first one's keys, as Apple's bilingual
     /// English & Spanish keyboard does: English first, QWERTY without the ñ key (ñ on a held n)
-    /// in both, the space bar still switching the language it names, autocorrects and
-    /// dictates in (with Switch dictation too on); Spanish first, its ñ key in both; Spanish
-    /// alone, its own.
+    /// in both, the space bar, with Swipe typing off, still switching the language it names,
+    /// autocorrects and dictates in (with Switch dictation too on); Spanish first, its ñ key
+    /// in both; Spanish alone, its own.
     func testEnglishAndSpanishShareTheFirstLanguagesKeys() {
         let settings = LanguageSettings(defaults: defaults)
         settings.keyboardLanguages = [.english, .spanish]
@@ -810,6 +814,7 @@ extension FullKeyboardEngineTests {
         settings.supportedDictationLanguages = ["en-US", "es-ES"]
         let view = FullKeyboardView(model: KeyboardViewModel(), target: target)
         view.languageSettings = settings
+        view.swipeOverride = false // Swipe typing on, languages that swipe are one keyboard ("Multi").
         view.frame = CGRect(x: 0, y: 0, width: 402, height: 262)
         view.layoutIfNeeded()
         func row2() -> [String] {
@@ -851,7 +856,8 @@ extension FullKeyboardEngineTests {
         XCTAssertFalse(view.engine.switchesLanguage)
     }
 
-    /// A Spanish variant picked by hand survives the space bar switching away and back:
+    /// A Spanish variant picked by hand survives the space bar switching away and back, as it
+    /// does with Swipe typing off:
     /// Switch dictation too puts Automatic back at each switch, and dictation returns to the
     /// Spanish picked last (es-US here), not Spain's.
     func testAPickedSpanishVariantSurvivesTheSpaceBar() {
@@ -864,6 +870,7 @@ extension FullKeyboardEngineTests {
         model.onLanguageSelected = { settings.chooseDictationLanguage($0) }
         let view = FullKeyboardView(model: model, target: target)
         view.languageSettings = settings
+        view.swipeOverride = false // Swipe typing on, languages that swipe are one keyboard ("Multi").
         view.frame = CGRect(x: 0, y: 0, width: 402, height: 262)
         view.layoutIfNeeded()
         XCTAssertEqual(view.engine.language, .english)
@@ -896,6 +903,7 @@ extension FullKeyboardEngineTests {
         settings.setLetterLayout(.azerty, for: .spanish)
         let view = FullKeyboardView(model: KeyboardViewModel(), target: target)
         view.languageSettings = settings
+        view.swipeOverride = false // Swipe typing on, languages that swipe are one keyboard ("Multi").
         view.frame = CGRect(x: 0, y: 0, width: 402, height: 262)
         view.layoutIfNeeded()
         XCTAssertEqual(view.engine.layout.letters, .qwertz)

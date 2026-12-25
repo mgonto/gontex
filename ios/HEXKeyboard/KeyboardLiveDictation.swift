@@ -110,7 +110,7 @@ final class KeyboardLiveDictation {
             return
         }
         let rate = sampleRate
-        // Labs › Remote transcription: while it is on with a key, the service that writes the
+        // Remote transcription: while a service is picked with a key, the service that writes the
         // text reads the live words too, from its streaming model.
         if let source = RemoteTranscription.liveSource(sampleRate: rate, log: { KeyboardProbeLog.shared.write($0) }) {
             KeyboardProbeLog.shared.write("live: remote")

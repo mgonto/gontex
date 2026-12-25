@@ -399,7 +399,6 @@ final class DictationSSOTTests: XCTestCase {
         func plan(
             enabled: Bool = true,
             fits: Bool = true,
-            twoLanguage: Bool = false,
             multilingual: String? = nil,
             wanted: String? = "en-US",
             limit: Int? = largeLimit,
@@ -409,7 +408,6 @@ final class DictationSSOTTests: XCTestCase {
             KeyboardParakeetPlan.resolve(
                 isEnabled: enabled,
                 fitsDevice: fits,
-                twoLanguageEnabled: twoLanguage,
                 multilingualLanguage: multilingual,
                 wantedLanguage: wanted,
                 keyboardLimit: limit,
@@ -421,9 +419,6 @@ final class DictationSSOTTests: XCTestCase {
         XCTAssertEqual(plan(enabled: false), .off)
         XCTAssertEqual(plan(fits: false), .off)
         XCTAssertNil(plan(enabled: false).modelChoice)
-
-        XCTAssertEqual(plan(twoLanguage: true), .twoLanguage)
-        XCTAssertEqual(KeyboardParakeetDownload.hold(plan: .twoLanguage, unmetered: true, freeBytes: 8_000_000_000), .otherEngine)
 
         // Multilingual downloaded + fits -> parakeetUltra choice; too small -> nil choice (no drift!).
         let ultraReady = plan(multilingual: "nl-NL", limit: largeLimit, ultraDownloaded: true)

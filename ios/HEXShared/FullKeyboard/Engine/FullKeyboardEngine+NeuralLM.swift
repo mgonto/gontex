@@ -1,6 +1,6 @@
 import UIKit
 
-/// Settings › Labs › Smart context autocorrect in the keys (off by default): a neural typing
+/// Smart context autocorrect in the keys: a neural typing
 /// model reads the line before the word being typed (`TypingLMScoring`; in the keyboard,
 /// `KeyboardNeuralLM`). The keys do two things with it, and without one type exactly as before.
 ///

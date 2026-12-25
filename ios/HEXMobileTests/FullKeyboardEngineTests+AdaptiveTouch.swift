@@ -559,43 +559,37 @@ extension FullKeyboardEngineTests {
         XCTAssertNil(AdaptiveTouchModel(data: sealed(bytes)), "a version this build doesn't know")
     }
 
-    func testAdaptiveTouchIsOnUntilTurnedOffAndOnlyInMemoryWithoutFullAccess() {
+    func testAdaptiveTouchFollowsLearnHowITypeAndIsOnlyInMemoryWithoutFullAccess() {
         let settings = AdaptiveTouchSettings(defaults: defaults)
-        XCTAssertNil(defaults.object(forKey: "experiments.adaptiveTouch"))
-        XCTAssertTrue(settings.isEnabled, "never touched: on")
-        XCTAssertTrue(settings.isEnabled(fullAccess: true))
-        XCTAssertFalse(settings.isEnabled(fullAccess: false), "without Full Access only a switch turned on by hand")
-        XCTAssertNil(AdaptiveTouch.sharedIfEnabled(settings: settings, persistent: false))
-        XCTAssertNil(defaults.object(forKey: "experiments.adaptiveTouch"), "reading the default saves nothing")
+        defer {
+            TypingJournalSettings(defaults: defaults).isEnabled = false
+            _ = AdaptiveTouch.sharedIfEnabled(settings: settings, persistent: false)
+        }
+        XCTAssertTrue(settings.isEnabled, "nothing set: on")
+        XCTAssertEqual(AdaptiveTouch.sharedIfEnabled(settings: settings, persistent: false)?.storage, .memory)
 
-        // Never touched, it follows Learn how I type, Privacy's switch for learning from taps.
+        // The Labs switch it had is gone: one left off, or on, decides nothing.
+        defaults.set(false, forKey: "experiments.adaptiveTouch")
+        XCTAssertTrue(settings.isEnabled)
+
+        // Privacy's switch for learning from taps still does.
         TypingJournalSettings(defaults: defaults).isEnabled = false
+        defaults.set(true, forKey: "experiments.adaptiveTouch")
         XCTAssertFalse(settings.isEnabled)
-        XCTAssertFalse(settings.isEnabled(fullAccess: true))
+        XCTAssertNil(AdaptiveTouch.sharedIfEnabled(settings: settings, persistent: true))
+        XCTAssertNil(AdaptiveTouch.sharedIfEnabled(settings: settings, persistent: false))
         TypingJournalSettings(defaults: defaults).isEnabled = true
         XCTAssertTrue(settings.isEnabled)
 
-        // A switch someone set stays as they set it, whatever the default or Learn how I type say.
-        defaults.set(false, forKey: "experiments.adaptiveTouch")
-        XCTAssertFalse(settings.isEnabled, "turned off before the default changed: still off")
-        XCTAssertFalse(settings.isEnabled(fullAccess: true))
-        XCTAssertNil(AdaptiveTouch.sharedIfEnabled(settings: settings, persistent: true))
-        XCTAssertNil(AdaptiveTouch.sharedIfEnabled(settings: settings, persistent: false))
-        settings.isEnabled = true
-        TypingJournalSettings(defaults: defaults).isEnabled = false
-        XCTAssertTrue(settings.isEnabled, "turned on by hand: on, with Learn how I type off too")
-        XCTAssertEqual(AdaptiveTouch.sharedIfEnabled(settings: settings, persistent: false)?.storage, .memory)
-        settings.isEnabled = false
-        XCTAssertNil(AdaptiveTouch.sharedIfEnabled(settings: settings, persistent: false))
         settings.summary = (90, false)
         XCTAssertEqual(AdaptiveTouchStatus.current(settings: settings, fullAccessConfirmed: true), .learning(taps: 90))
         settings.summary = (900, false)
         XCTAssertEqual(AdaptiveTouchStatus.current(settings: settings, fullAccessConfirmed: true), .learning(taps: AdaptiveTouchModel.activeTaps))
     }
 
-    /// Labs › Shift key targets: with it on, a touch in the band along a border is read with
-    /// your own centres. The middle of a key, a keyboard with no profile in use and the
-    /// switch off all read as the keys are drawn.
+    /// Shift key targets: a touch in the band along a border is read with your own centres. The
+    /// middle of a key, a keyboard with no profile in use and an engine that doesn't read them
+    /// (`adaptiveHitTest`, as in replays) all read as the keys are drawn.
     func testShiftKeyTargetsMovesOnlyTouchesNearABorderOnceAProfileIsInUse() throws {
         let touch = adaptive()
         let geometry = try XCTUnwrap(touch.geometry)
@@ -622,25 +616,12 @@ extension FullKeyboardEngineTests {
         engine.adaptiveHitTest = false
         XCTAssertTrue(engine.hitOffsets.isEmpty)
         XCTAssertEqual(engine.key(at: nearBorder)?.character, "f", "off: as drawn")
-        // Adaptive touch itself turned off: nothing to read with, whatever the switch says.
+        // Adaptive touch itself off (Learn how I type off): nothing to read with.
         engine.adaptiveHitTest = true
         XCTAssertEqual(engine.key(at: nearBorder)?.character, "d")
         engine.adaptiveTouch = nil
         XCTAssertTrue(engine.hitOffsets.isEmpty)
         XCTAssertEqual(engine.key(at: nearBorder)?.character, "f", "Adaptive touch off: as drawn")
-    }
-
-    func testShiftKeyTargetsIsOnUntilTurnedOff() {
-        let settings = FullKeyboardSettings(defaults: defaults)
-        XCTAssertTrue(settings.adaptiveTouchHitTest, "on by default for new/unset users")
-        XCTAssertTrue(FullKeyboardSettings(defaults: nil).adaptiveTouchHitTest, "unset without the App Group")
-        XCTAssertFalse(engine.adaptiveHitTest, "the keys read touches as drawn until synced")
-        settings.adaptiveTouchHitTest = false
-        XCTAssertFalse(FullKeyboardSettings(defaults: defaults).adaptiveTouchHitTest, "explicit false preserved")
-        XCTAssertEqual(defaults.object(forKey: "experiments.adaptiveTouchHitTest") as? Bool, false)
-        settings.adaptiveTouchHitTest = true
-        XCTAssertTrue(FullKeyboardSettings(defaults: defaults).adaptiveTouchHitTest)
-        XCTAssertEqual(defaults.object(forKey: "experiments.adaptiveTouchHitTest") as? Bool, true)
     }
 
     func testPersonalKeyDoesNotStealStaggeredCornersWithoutRelevantOffsets() throws {
