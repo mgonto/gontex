@@ -170,8 +170,8 @@ final class AutocorrectEngine {
         didSet { partner?.addsCapitals = addsCapitals }
     }
     var preparedSuggestions: SuggestionSearch.Result?
-    /// Labs › Smart context autocorrect: the neural typing model the decoder may read
-    /// (`AutocorrectEngine+NeuralLM`). Nil, as while the switch is off, types as without it.
+    /// Smart context autocorrect: the neural typing model the decoder may read
+    /// (`AutocorrectEngine+NeuralLM`). Nil, as on an iPhone that can't run it, types as without it.
     var typingLM: (any TypingLMScoring)? {
         didSet {
             guard typingLM !== oldValue else { return }

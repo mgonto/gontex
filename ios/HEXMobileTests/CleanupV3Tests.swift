@@ -638,7 +638,7 @@ final class CleanupV3Tests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: firstCompiled.path))
     }
 
-    // MARK: - 6b. Typing model (Labs › Smart context autocorrect): tokenizer table and install
+    // MARK: - 6b. Typing model (Smart context autocorrect): tokenizer table and install
 
     /// A small tokenizer in the typing model's format: its four special tokens, the 256 byte
     /// tokens, then one token a merge, in rank order.
@@ -885,12 +885,6 @@ final class CleanupV3Tests: XCTestCase {
         XCTAssertNil(TypingLMModelStore.installed(in: target, release: pinned, requiresMarker: true))
         // An override folder (the simulator's) is taken as it is, whatever its compiled copy is called.
         XCTAssertEqual(TypingLMModelStore.installed(in: target, release: other, requiresMarker: false)?.model.lastPathComponent, pinned.compiledName)
-
-        // 6. Remove frees what it took and leaves nothing to load.
-        let freed = TypingLMInstaller.remove(release: pinned, root: root)
-        XCTAssertGreaterThan(freed, Int64(tokenizerJSON.count))
-        XCTAssertFalse(fm.fileExists(atPath: target.path))
-        XCTAssertEqual(TypingLMInstaller.remove(release: pinned, root: root), 0)
     }
     /// The release itself, through everything a download goes through after its last byte: the
     /// zip Hex pins must be this file (its size and digest), unpack with nothing left over,
@@ -957,8 +951,6 @@ final class CleanupV3Tests: XCTestCase {
             KeyboardParakeetDownload.bytesOnDisk(target)
         ))
         model.unload()
-        XCTAssertGreaterThan(TypingLMInstaller.remove(release: release, root: root), 60_000_000)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: target.path))
     }
     // MARK: - 7. Engine Budget, Gating & DictationController Integration
 

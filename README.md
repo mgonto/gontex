@@ -15,16 +15,18 @@ own, Gontex, with its own name, mark and icon
 Store page is [`ios/store/listing.md`](ios/store/listing.md)). Thank you to
 everyone who builds Hex: most of what makes this keyboard good is their work.
 
-What Gontex adds, each a switch in Settings › Labs that is off until you turn it
-on:
+What Gontex adds. Some of it is always on; the rest is a switch in Settings ›
+Labs that is off until you turn it on:
 
-- **Swipe in all languages** (Settings › Labs, off by default). With two or
+- **Swipe in all languages** (always on, with Swipe typing). With two or
   more keyboard languages that swipe, for example English and Español, one
   keyboard reads a swipe in all of them: "hola", "thanks" and "gracias" swipe
   one after another with no switching. The space bar says "Multi" instead of
   naming a language; a language that cannot join (another script, or no swipe
-  model) keeps its own stop on the space bar. French and Polish join once
-  Labs › Swipe typing in more languages is on. See
+  model) keeps its own stop on the space bar. The first language in Settings ›
+  Keyboard › Languages gives the keys and leads autocorrect; reorder them there.
+  French, Polish, Italian, Portuguese and Norwegian join while Labs › Swipe
+  typing in more languages is on, as it is until you turn it off. See
   [`ios/docs/keyboard.md`](ios/docs/keyboard.md#swipe-typing-settings--keyboard--swipe-typing).
 - **Spanish with vos** (Settings › Labs, off by default). Español learns the
   Spanish of Argentina and Uruguay beside the tú it already knows: vos's verb
@@ -40,7 +42,7 @@ on:
   "pasame", "bancame") cost what a chat makes of them, not what the books
   count. Tú is untouched. See
   [`ios/docs/keyboard.md`](ios/docs/keyboard.md#spanish-with-vos-settings--labs--spanish-with-vos).
-- **Keyboard words in dictation** (Settings › Labs, off by default). The words
+- **Keyboard words in dictation** (always on). The words
   the keyboard learned from you (a name you kept over an autocorrection, a word
   of your own you keep typing) are handed to dictation as words to listen for.
   The keyboard may know thousands and dictation takes 100 hints, so they are
@@ -48,7 +50,7 @@ on:
   dictionary has, the ones you use most and most recently ahead (a word just
   learned starts near the top and stays only if you keep using it), and never
   a token nobody says ("jajaja", "tmb", "holaaa"). See
-  [`ios/docs/dictation.md`](ios/docs/dictation.md#keyboard-words-in-dictation-settings--labs--keyboard-words-in-dictation).
+  [`ios/docs/dictation.md`](ios/docs/dictation.md#keyboard-words-in-dictation).
 - **Pull down to undo autocorrect** (Settings › Labs, off by default). When
   space changes a word you meant, pull down from the suggestion bar and lift:
   what you typed comes back, space included, and you keep typing. It is one
@@ -56,19 +58,18 @@ on:
   language ("tambien " made "también " comes back as typed). From
   [Jex](https://github.com/joelhooks/jex), another fork of this keyboard. See
   [`ios/docs/keyboard.md`](ios/docs/keyboard.md#pull-down-to-undo-autocorrect-settings--labs--typing-off-by-default).
-- **Remote transcription** (Settings › Labs, off by default). Dictation can be
+- **Remote transcription** (Settings › Dictation › Model). Dictation can be
   transcribed by a speech service instead of the model on the iPhone, with an
   API key of your own that stays in the iPhone's Keychain. There are three
   models from two companies, each company with its own key: ElevenLabs Scribe
-  v3, and AssemblyAI's Universal-3.6 Pro and STT-3.7. Labs has only the
-  switch: turning it on adds them to the **Model** menu in Settings ›
-  Dictation and picks one there, and the picked service's key is pasted and
-  saved right under that menu.
+  v3, and AssemblyAI's Universal-3.6 Pro and STT-3.7. They are always listed
+  in the **Model** menu in Settings › Dictation, after the models on the iPhone,
+  and the picked service's key is pasted and saved right under that menu.
   That menu decides what transcribes: "Local · English", "Local ·
   Multilingual", "Remote · Scribe v3", "Remote · Universal-3.6 Pro" or
   "Remote · STT-3.7". Pick a local model to
   keep your voice on the iPhone, and a service to send it again, without
-  touching the switch or the key. The service is told to expect
+  touching the key. The service is told to expect
   your dictation language and your other keyboard languages, so English and
   Español can be spoken in one dictation, and it gets the same word hints the
   iPhone's model gets. With Scribe, Clean up what I say has the service leave
@@ -86,9 +87,18 @@ on:
   the everyday words Hex learned from your typing.
   Whenever the service can't be reached, the
   iPhone transcribes the recording itself, with the local model picked last.
-  Until the switch is on, a key is saved and the service is picked in the
-  Model menu, no audio leaves the iPhone. See
-  [`ios/docs/dictation.md`](ios/docs/dictation.md#remote-transcription-settings--labs--remote-transcription).
+  Until a service is picked in the Model menu and has a key saved, no audio
+  leaves the iPhone. See
+  [`ios/docs/dictation.md`](ios/docs/dictation.md#remote-transcription-settings--dictation--model-remote).
+- **Two-language dictation, Smart context autocorrect, Adaptive touch and Shift
+  key targets, always on**. Upstream has each as a switch in Labs; here they have
+  none. Where Apple Speech dictates, it listens in your first two languages and
+  keeps the better match; Smart context downloads its 69.5 MB typing model by
+  itself on Wi-Fi, on iPhones with 6 GB of memory; and the keys move toward where
+  your thumbs land while Privacy › Learn how I type is on. Settings › Labs ›
+  **Reset touch learning** starts your touches over. See
+  [`ios/docs/dictation.md`](ios/docs/dictation.md#two-language-dictation-ios-26)
+  and [`ios/docs/keyboard.md`](ios/docs/keyboard.md#adaptive-touch).
 - **No opening ¿ and ¡** (Settings › Labs, off by default). Dictation leaves
   out the opening marks, so Spanish reads the way people text it: "Cómo
   estás?", "Qué bueno!". The closing marks stay, in every style, and typing on

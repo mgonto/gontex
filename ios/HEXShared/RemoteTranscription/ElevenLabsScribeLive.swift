@@ -93,7 +93,7 @@ nonisolated enum ElevenLabsScribeLive {
     }
 }
 
-/// Live words from Scribe v3 Live while the keyboard records (Labs › Remote transcription):
+/// Live words from Scribe v3 Live while the keyboard records (Remote transcription):
 /// the capture's chunks are resampled to 16 kHz and sent as they arrive, and each message
 /// back replaces the words on screen. Only for the preview, as the keyboard's other live
 /// sources: the dictation's own text still comes from the recording once it stops

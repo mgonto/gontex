@@ -59,22 +59,15 @@ final class SettingsHierarchyTests: XCTestCase {
         XCTAssertEqual(LiveDictationMode.read(from: settings), .typeIntoField)
     }
 
-    // MARK: - Labs › Smart context autocorrect
+    // MARK: - Smart context autocorrect
 
     @MainActor
-    func testSmartContextAutocorrectIsOnUntilTurnedOffAndSaysWhereItsModelStands() {
-        let settings = FullKeyboardSettings(defaults: defaults)
-        XCTAssertTrue(settings.smartContextAutocorrect, "on by default for new/unset users")
-        XCTAssertTrue(FullKeyboardSettings(defaults: nil).smartContextAutocorrect, "unset without App Group")
-        settings.smartContextAutocorrect = false
-        XCTAssertFalse(FullKeyboardSettings(defaults: defaults).smartContextAutocorrect, "explicit false preserved")
-        XCTAssertEqual(defaults.object(forKey: "experiments.smartContextAutocorrect") as? Bool, false)
-        settings.applyLaunchArguments(["HEX", "--experiment-quick-accents"])
-        XCTAssertFalse(settings.smartContextAutocorrect)
-        settings.applyLaunchArguments(["HEX", FullKeyboardSettings.smartContextLaunchArgument])
-        XCTAssertTrue(settings.smartContextAutocorrect)
-        XCTAssertEqual(defaults.object(forKey: "experiments.smartContextAutocorrect") as? Bool, true)
+    func testSmartContextAutocorrectShowsItsDownloadOnlyUntilTheModelIsHere() {
+        XCTAssertTrue(SmartContextStatus.isShown(eligible: true, installed: false))
+        XCTAssertFalse(SmartContextStatus.isShown(eligible: true, installed: true), "on, with nothing to do about it")
+        XCTAssertFalse(SmartContextStatus.isShown(eligible: false, installed: false), "an iPhone that can't run it")
 
+        let settings = FullKeyboardSettings(defaults: defaults)
         XCTAssertTrue(settings.coreHapticsKeyTicks, "Steadier key haptics on by default for new/unset users")
         XCTAssertTrue(FullKeyboardSettings(defaults: nil).coreHapticsKeyTicks)
         settings.coreHapticsKeyTicks = false
@@ -83,23 +76,15 @@ final class SettingsHierarchyTests: XCTestCase {
         settings.applyLaunchArguments(["HEX", FullKeyboardSettings.coreHapticsKeyTicksLaunchArgument])
         XCTAssertTrue(FullKeyboardSettings(defaults: defaults).coreHapticsKeyTicks)
 
-        // The line under the switch, state by state, with the release's own size.
-        func line(_ state: TypingLMDownload.State, installed: Int64? = nil, eligible: Bool = true) -> String {
-            SmartContextStatus.line(eligible: eligible, state: state, installedBytes: installed)
-        }
+        // The line under its name, state by state, with the release's own size.
+        func line(_ state: TypingLMDownload.State) -> String { SmartContextStatus.line(state: state) }
         // A size is written as the iPhone's region writes numbers: 69.5 MB, or 69,5 MB.
         let decimal = Locale.current.decimalSeparator ?? "."
         XCTAssertEqual(line(.idle), "Not downloaded · 69\(decimal)5\u{00A0}MB")
-        XCTAssertEqual(
-            SmartContextStatus.line(eligible: true, state: .idle, installedBytes: nil, downloadBytes: 35_000_000),
-            "Not downloaded · 35\u{00A0}MB"
-        )
+        XCTAssertEqual(SmartContextStatus.line(state: .idle, downloadBytes: 35_000_000), "Not downloaded · 35\u{00A0}MB")
         XCTAssertEqual(line(.downloading(0.4)), "Downloading…")
         XCTAssertEqual(line(.preparing), "Preparing model…")
-        XCTAssertEqual(line(.idle, installed: 72_000_000), "Ready")
-        XCTAssertEqual(line(.failed("It didn't download."), installed: nil), "It didn't download.")
-        XCTAssertEqual(line(.idle, eligible: false), "Needs an iPhone with 6 GB of memory")
-        XCTAssertEqual(line(.downloading(0.4), eligible: false), "Needs an iPhone with 6 GB of memory")
+        XCTAssertEqual(line(.failed("It didn't download.")), "It didn't download.")
 
         // The release Hex downloads is one pinned file from Hex's own releases.
         let release = TypingLMModelStore.release
@@ -114,7 +99,7 @@ final class SettingsHierarchyTests: XCTestCase {
     }
 
     @MainActor
-    func testTypingLMDownloadAutoStartsOnlyOnUnmeteredWiFiAndRespectsOptOutAndRemove() {
+    func testTypingLMDownloadStartsByItselfOnlyOnUnmeteredWiFiAndStaysCancelledForTheSession() {
         // Default shared instance never auto-starts under XCTest.
         TypingLMDownload.shared.startAutomaticallyIfNeeded()
         XCTAssertEqual(TypingLMDownload.shared.state, .idle)
@@ -136,8 +121,7 @@ final class SettingsHierarchyTests: XCTestCase {
                 isInstalled: { installed },
                 freeBytes: { freeBytes },
                 mayAutoDownloadInProcess: { true },
-                install: holdOpen,
-                remove: { 72_000_000 }
+                install: holdOpen
             )
         }
 
@@ -159,13 +143,13 @@ final class SettingsHierarchyTests: XCTestCase {
         tight.start()
         if case .failed = tight.state {} else { XCTFail("manual start with low space should report failure") }
 
-        // Explicit stored false blocks auto-download.
-        let settings = FullKeyboardSettings(defaults: defaults)
-        settings.smartContextAutocorrect = false
-        let optedOut = makeDownloader(network: wifi)
-        optedOut.startAutomaticallyIfNeeded()
-        XCTAssertEqual(optedOut.state, .idle)
-        defaults.removeObject(forKey: "experiments.smartContextAutocorrect")
+        // The Labs switch it had is gone: one left off, or its model removed, holds nothing.
+        defaults.set(false, forKey: "experiments.smartContextAutocorrect")
+        defaults.set(true, forKey: "experiments.smartContextAutocorrect.removed")
+        let wasOff = makeDownloader(network: wifi)
+        wasOff.startAutomaticallyIfNeeded()
+        XCTAssertEqual(wasOff.state, .downloading(0))
+        wasOff.cancel()
 
         // Cellular / metered network waits until Wi-Fi arrives, pauses when leaving Wi-Fi, resumes back on Wi-Fi.
         let net = SpeechModelDownloadNetwork(defaults: defaults, isUnmetered: false, watchesConnection: false)
@@ -192,24 +176,12 @@ final class SettingsHierarchyTests: XCTestCase {
         net.report(unmetered: true)
         XCTAssertEqual(dl.state, .idle)
 
-        // Manual Remove persists across instances until Download or re-enabling the switch.
-        XCTAssertEqual(dl.removeDownload(), 72_000_000)
-        XCTAssertTrue(defaults.bool(forKey: TypingLMDownload.removedByUserKey))
+        // Download, tapped, forgets the Cancel; so does the next launch.
+        dl.start()
+        XCTAssertEqual(dl.state, .downloading(0))
+        dl.cancel()
         let nextLaunch = makeDownloader(network: wifi)
-        defer { nextLaunch.cancel() }
         nextLaunch.startAutomaticallyIfNeeded()
-        XCTAssertEqual(nextLaunch.state, .idle, "Remove prevents auto re-download across launches")
-
-        nextLaunch.switchTurnedOn()
-        XCTAssertFalse(defaults.bool(forKey: TypingLMDownload.removedByUserKey))
-        XCTAssertEqual(nextLaunch.state, .downloading(0), "re-enabling switch clears Remove guard")
-        nextLaunch.switchTurnedOff()
-        XCTAssertEqual(nextLaunch.state, .idle)
-
-        // Manual Download also clears Remove guard.
-        _ = nextLaunch.removeDownload()
-        nextLaunch.start()
-        XCTAssertFalse(defaults.bool(forKey: TypingLMDownload.removedByUserKey))
         XCTAssertEqual(nextLaunch.state, .downloading(0))
         nextLaunch.cancel()
     }

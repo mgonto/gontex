@@ -51,11 +51,9 @@ enum KeyboardSpeech {
         }
         let speech = AppleSpeechModule(language)
 
-        // Labs › Two-language dictation: the same recording read by a second installed
-        // language too, merged word by word; the pipeline still runs as the primary language.
-        let twoLanguage = TwoLanguageDictationSettings()
-        if twoLanguage.isEnabled,
-           let pair = await AppleSpeechTwoLanguage.usablePair(for: language),
+        // Two-language dictation: the same recording read by a second installed language too,
+        // merged word by word; the pipeline still runs as the primary language.
+        if let pair = await AppleSpeechTwoLanguage.usablePair(for: language),
            let merged = await AppleSpeechTwoLanguage.transcribe(
                url,
                pair: pair,

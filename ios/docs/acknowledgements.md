@@ -115,7 +115,7 @@ The app shows these under Settings › Acknowledgements (`HEXMobile/Acknowledgem
   2.0, compiled with `traits: []` so TTS, G2P, diarization and `NemoTextProcessing` are omitted),
   which builds `FastClusterWrapper` from fastcluster (2-clause BSD, © 2011 Daniel Müllner,
   © Google Inc.; full notice reproduced in the app).
-- **FineWeb, OpenAssistant and Aya:** Settings › Labs › Smart context autocorrect downloads
+- **FineWeb, OpenAssistant and Aya:** Smart context autocorrect downloads
   a typing model that Hex trained from scratch on text from
   [FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb),
   [FineWeb-Edu](https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu) and

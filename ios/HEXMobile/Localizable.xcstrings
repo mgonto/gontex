@@ -2815,16 +2815,6 @@
         }
       }
     },
-    "Checks a second keyboard language and keeps the better match" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "同时识别另一种键盘语言，并保留更准确的结果"
-          }
-        }
-      }
-    },
     "Clear emoji history?" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2895,36 +2885,6 @@
         }
       }
     },
-    "Learns where you tap each key" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "学习你点击每个按键的位置"
-          }
-        }
-      }
-    },
-    "Shift key targets" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "偏移按键触控区"
-          }
-        }
-      }
-    },
-    "Moves each key's tap area slightly to match where your thumbs land" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "根据你拇指的落点微调每个按键的点击区域"
-          }
-        }
-      }
-    },
     "Smart context autocorrect" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2961,16 +2921,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在下载…"
-          }
-        }
-      }
-    },
-    "Needs an iPhone with 6 GB of memory" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "需要配备 6 GB 内存的 iPhone"
           }
         }
       }
@@ -4381,16 +4331,6 @@
         }
       }
     },
-    "Adaptive touch" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自适应触控"
-          }
-        }
-      }
-    },
     "Learns on this iPhone where you tap each key. Stores no text." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4511,26 +4451,6 @@
         }
       }
     },
-    "Keyboard words in dictation" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "听写使用键盘学到的词"
-          }
-        }
-      }
-    },
-    "Dictation listens for the words the keyboard learned from you, the ones you use most first" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "听写会留意键盘从你这里学到的词，最常用的优先"
-          }
-        }
-      }
-    },
     "Spanish with vos" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4547,26 +4467,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Español 可输入 vos 及其动词变位（tenés、querés、decime）以及阿根廷和乌拉圭的词汇"
-          }
-        }
-      }
-    },
-    "Remote transcription" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "远程转写"
-          }
-        }
-      }
-    },
-    "Adds speech services to Settings › Dictation › Model, where you pick one and save your own key. Off, your voice stays on this iPhone." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在“设置 › 听写 › 模型”中添加语音服务，你可以在那里选择一个并保存自己的密钥。关闭时，你的声音只留在这台 iPhone 上。"
           }
         }
       }
@@ -4651,42 +4551,22 @@
         }
       }
     },
-    "Your voice goes to %@ while Remote transcription is on." : {
+    "Your voice goes to %@ while a Remote model is picked in Settings." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "开启远程转写时，你的声音会发送到 %@。"
+            "value" : "在“设置”中选择远程模型时，你的声音会发送到 %@。"
           }
         }
       }
     },
-    "What you dictate goes to %@ while Remote transcription is on. Everything else stays on this iPhone." : {
+    "What you dictate and the words Hex listens for go to %@ while a Remote model is picked in Dictation. Everything else stays on this iPhone." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "开启远程转写时，你听写的内容会发送到 %@。其他所有内容都保留在这台 iPhone 上。"
-          }
-        }
-      }
-    },
-    "Swipe in all languages" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用所有语言滑行键入"
-          }
-        }
-      }
-    },
-    "A swipe reads every keyboard language that swipes, and the space bar says Multi instead of switching between them" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑行键入同时识别所有支持滑行的键盘语言，空格键显示“多语言”，不再在它们之间切换"
+            "value" : "在“听写”中选择远程模型时，你听写的内容和 Hex 留意的词语会发送到 %@。其他所有内容都保留在这台 iPhone 上。"
           }
         }
       }
@@ -5347,16 +5227,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按键上方的文字来自写出你文字的语音模型，读起来与插入的文字一致。听写时更耗电。"
-          }
-        }
-      }
-    },
-    "Two-language dictation" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "双语听写"
           }
         }
       }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Settings › Labs › Smart context autocorrect in autocorrect: which of the neural typing
+/// Smart context autocorrect in autocorrect: which of the neural typing
 /// model's answers the decoder may read for a word, and the spellings of a finished word
 /// that differ only by an apostrophe, which the model is asked about once the next word
 /// follows (`FullKeyboardEngine+NeuralLM`).

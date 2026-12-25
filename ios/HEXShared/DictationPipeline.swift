@@ -193,8 +193,8 @@ nonisolated struct DictationPipeline: Sendable {
         var vocabulary: [String] = []
         var corrections: [DictationCorrection] = []
         var replacements: [DictationCorrection] = []
-        /// Labs › Keyboard words in dictation: the words the keys learned, best first
-        /// (`KeyboardWordsInDictationSettings.activeWords`). Hints only, never a spelling.
+        /// Keyboard words in dictation: the words the keys learned, best first
+        /// (`KeyboardWordsInDictation.words`). Hints only, never a spelling.
         var keyboardWords: [String] = []
         var lowercase = false
         var formatLists = false
@@ -219,7 +219,7 @@ nonisolated struct DictationPipeline: Sendable {
             vocabulary: CustomVocabularySettings = CustomVocabularySettings(),
             corrections: [DictationCorrection] = [],
             replacements: WordReplacementsSettings = WordReplacementsSettings(),
-            keyboardWords: KeyboardWordsInDictationSettings = KeyboardWordsInDictationSettings(),
+            keyboardWords: KeyboardWordsInDictation = KeyboardWordsInDictation(),
             lowercase: DictationLowercaseSettings = DictationLowercaseSettings(),
             lists: DictationListSettings = DictationListSettings(),
             punctuation: DictationPunctuationSettings = DictationPunctuationSettings(),
@@ -235,7 +235,7 @@ nonisolated struct DictationPipeline: Sendable {
                 vocabulary: vocabulary.activeTerms,
                 corrections: corrections,
                 replacements: replacements.activeCorrections,
-                keyboardWords: keyboardWords.activeWords,
+                keyboardWords: keyboardWords.words,
                 lowercase: lowercase.isEnabled,
                 formatLists: lists.isEnabled,
                 spokenPunctuation: punctuation.isEnabled,

@@ -201,10 +201,10 @@ autocorrect count (`TypingJournal.allows`). Nothing leaves the iPhone.
   ends its count. Dictated words don't count: a dictation's text is never handed to the
   keys for this. With Learn each language separately each language has its own list and
   its own counts. Delete what Hex learned erases the words and the counts, in a running
-  keyboard too. While Labs › Keyboard words in dictation is on, the keys also count the
+  keyboard too. For Keyboard words in dictation the keys also count the
   days each learned word is typed or swiped again and left in place (`noteUsed`, kept
   beside the list as `keyboard.learnedWords.uses`), for dictation to choose its hundred
-  hints by (see [`dictation.md`](dictation.md)); off, nothing is counted, and Delete what
+  hints by (see [`dictation.md`](dictation.md#keyboard-words-in-dictation)); Delete what
   Hex learned erases the counts with the words.
 - **Dictation:** from the full keyboard and the dictation bar alike, the
   keyboard remembers each dictation by the text around it
@@ -611,20 +611,19 @@ the pairs of the words it was counted over, so a word added to the lists since h
 there: delete `<workdir>/vos/bi` and count again. The words `es.hextm` has must come out
 at their costs there, and the build stops if one does not.
 
-## Adaptive touch (Settings › Labs › Adaptive touch)
+## Adaptive touch
 
-On until turned off
-(`experiments.adaptiveTouch`): only a switch someone set is saved, so a tester who turned
-it off stays off and one who turned it on stays on, and while it was never touched it
-follows Learn how I type, Privacy's switch for learning from taps (also on until turned
-off). In a keyboard without Full Access it runs, in memory, only once turned on by hand:
-such a keyboard may not be able to read the App Group (unverified on an iPhone), and then
-could not tell a switch turned off from one never touched
-(`AdaptiveTouchSettings.isEnabled(fullAccess:)`). Its row still sits in Labs. The
+Always on, with no switch of its own: it follows Learn how I type, Privacy's switch for
+learning from taps (on until turned off), as the swipe map does
+(`AdaptiveTouchSettings.isEnabled`). It had a switch in Labs (`experiments.adaptiveTouch`),
+which is read no more, whatever it was left at; what Labs keeps is **Reset touch learning**,
+with what the keys learned so far under it. In a keyboard without Full Access it runs in
+memory and forgets when the keyboard closes; such a keyboard may not be able to read the App
+Group (unverified on an iPhone), and then takes Learn how I type as on. The
 keyboard learns where you land on each physical
 letter key, on this device, and Spatial autocorrect's decoder and the strip read your
 taps with those personal centres (`AdaptiveTouch.swift`). Keycaps, hit rectangles
-(unless Shift key targets, below, is on), the next-letter claims and Swipe typing (which
+(but for Shift key targets, below), the next-letter claims and Swipe typing (which
 learns its own map from swipes: the swipe map, below) are
 unchanged, and space checks personal readings against the centres read without it
 (`AutocorrectEngine.decoderBaselineKeys`, `TypingDecoder.replaces`) — except a same-length,
@@ -700,8 +699,8 @@ their place at once). Once one is in use those offsets stop moving the decoder's
   it fits worse (a new grip, another hand), the keyboard goes back to them at once and
   labels teach the second profile; a grip that comes back gets its profile back. Before
   the first 150 taps nothing is in use, and a new grip just mixes into what is learned.
-- **Shift key targets (Labs, `experiments.adaptiveTouchHitTest`, off by default; its row
-  shows under Adaptive touch while that is on):** with it on, the keys themselves read a
+- **Shift key targets** (always on with Adaptive touch; its Labs switch,
+  `experiments.adaptiveTouchHitTest`, is read no more): the keys themselves read a
   touch near a border with your personal centres
   (`FullKeyboardEngine.personalKey`), so a thumb that lands low stops typing the row
   below, also where nothing reads the taps again (a word the typing model lacks, a
@@ -711,10 +710,11 @@ their place at once). Once one is in use those offsets stop moving the decoder's
   pre-existing unshifted stock advantage on staggered rows (so zero or irrelevant offsets
   never move a border), and the middle of every key always types that key; and nothing moves
   until Adaptive touch has a
-  profile in use, or with Adaptive touch off. The next-letter odds still have the last
+  profile in use. The next-letter odds still have the last
   word, such a touch teaches Adaptive touch nothing (as one the odds claimed), and it
-  keeps its key through the usual few points of drift from where it came down. Off, every
-  touch types the key drawn under it, as before.
+  keeps its key through the usual few points of drift from where it came down. Until then
+  every touch types the key drawn under it (`FullKeyboardEngine.adaptiveHitTest`, which the
+  keyboard sets and replays may leave off).
 
 ## Touch learning by screen, and the swipe map
 
@@ -841,29 +841,31 @@ I type and Adaptive touch as before, and the swipes' side follows Learn how I ty
     word). No recording of a person's swipes was read against it. Record typing logs note
     each lesson (`swipe_learn`) and whether the map was read (`swipeMapActive`).
 
-## Smart context autocorrect (Settings › Labs › Smart context autocorrect)
+## Smart context autocorrect
 
-Off until turned on (`experiments.smartContextAutocorrect`, `--experiment-smart-context`), on
-an iPhone with 6 GB of memory or more (`TypingLMHardwareGate`; below that the switch is
-greyed and its line says why). With it on, a multilingual neural typing model (38 million
+Always on, with no switch, on an iPhone with 6 GB of memory or more
+(`TypingLMHardwareGate`; other iPhones never run it). It had a switch in Labs
+(`experiments.smartContextAutocorrect`), which is read no more. A multilingual neural typing model (38 million
 parameters, a 32-token window) reads the line before the word being typed, where the typing
-models (`.hextm`) read one word back. With it off, nothing downloaded, the model not loaded
-or no answer ready yet, the keyboard types exactly as before: everything below starts from
-`AutocorrectEngine.typingLM` (nil without the switch) and a snapshot or an answer that may
+models (`.hextm`) read one word back. With nothing downloaded, the model not loaded
+or no answer ready yet, the keyboard types exactly as without it: everything below starts from
+`AutocorrectEngine.typingLM` (nil on an iPhone that can't run it) and a snapshot or an answer that may
 not be there.
 
-- **The download (the app only, `TypingLMDownload`):** turning the switch on downloads one
-  release asset from Hex's GitHub Releases, pinned by size and SHA-256
-  (`TypingLMModelStore.release`), by itself on Wi-Fi with room on the iPhone, and anywhere
-  else from the row's Download button. `TypingLMInstaller` checks the size and digest before
+- **The download (the app only, `TypingLMDownload`):** Hex downloads one
+  release asset (69.5 MB) from Hex's GitHub Releases, pinned by size and SHA-256
+  (`TypingLMModelStore.release`), by itself on Wi-Fi with room on the iPhone while the app is
+  open, and anywhere else from the Download button in Settings › Labs › Typing, where the
+  download shows until the model is here (`SmartContextStatus`; Cancel there stops it until
+  the app opens again). Someone who had the switch off, or had removed the model, gets it too.
+  `TypingLMInstaller` checks the size and digest before
   it reads the zip (a wrong file is deleted), unpacks only the release's four entries
   (`HexTypingLM.mlpackage`, `tokenizer.json`, `metadata.json`, `LICENSES.md`) with the
   cleanup model's safe unzip, compiles the package in the app, writes the tokenizer as the
   table the keyboard maps (`tokenizer.hxtk`, `TypingLMTokenizer.compile`: the keyboard never
   parses the 3.4 MB JSON), deletes the package and the zip, and marks the folder complete
   last (`Application Support/models/typing-lm-v1/.complete` in the App Group, holding the
-  release's digest). Turning the switch off stops a download and keeps what is on the
-  iPhone; Remove, under the switch while the model is there, deletes it. Hex Keyboard makes
+  release's digest). Hex Keyboard makes
   no network request and compiles no package.
 - **In the keyboard (`KeyboardNeuralLM`):** loads only a folder marked complete for this
   build's release, with `.cpuAndNeuralEngine` (never the GPU, whose copy would count against
@@ -880,8 +882,8 @@ not be there.
   model go at once and nothing loads for 300 s; where the keyboard's limit is under 160 MB
   it steps aside while the keyboard dictates and loads again after. A load that failed or
   wasn't planned for the Neural Engine is not tried again in that keyboard, and one the
-  keyboard did not live through (a note in the App Group) not for a week, or until the
-  switch is turned off and on.
+  keyboard did not live through (a note in the App Group) not for a week, or until the model
+  is downloaded again.
 - **Going forward (`FullKeyboardEngine.syncTypingLM`, `TypingDecoder+NeuralLM`):** at each
   word boundary the keys hand the model the current line before the cursor (at most 160
   characters, `TypingLMContext.key`), and it works out the next word's odds off the main
@@ -1038,11 +1040,12 @@ work as before: no swipe starts on them, and none once an accent menu is open. A
 that lifts on the key it went down on, never more than 1.6 key pitches from it, is a
 tap that slid: its letter goes in as a tap's would ("a" dragged a little too far and
 back), unless it read as a word that starts and ends on that key ("lol").
-**Swipe in all languages** (Settings › Labs › Swipe in all languages,
-`experiments.swipeAllLanguages`, off by default): every language chosen in Settings ›
+**Swipe in all languages** (always on; its Labs switch, `experiments.swipeAllLanguages`, is
+read no more): every language chosen in Settings ›
 Keyboard › Languages that swipes (one in Latin letters with a swipe word list of its
-own: English, Español, and with Swipe typing in more languages Français and Polski,
-Deutsch with German spatial autocorrect) is read at once, however many there are, so
+own: English, Español, and with Swipe typing in more languages, on until turned off,
+Français, Polski, Italiano, Português and Norsk, and Deutsch with German spatial
+autocorrect) is read at once, however many there are, so
 the space bar never has to switch language for a swipe. Two or more of them are one
 keyboard (`FullKeyboardView.swipeLanguages`): the space bar says "Multi" in place of a
 language's name and a slide along it switches nothing between them (a hold still moves
@@ -1050,8 +1053,8 @@ the cursor), and the first of them in Settings › Keyboard › Languages leads:
 and long presses, and its autocorrect, whichever was switched to last; it is kept as
 the language switched to, so with Switch dictation too, dictation on Automatic is in
 it. Reorder them there to change which leads. A chosen language that does not swipe, or
-has other letters (Русский, 한국어, Italiano), is not one of them and stays a stop of its
-own: the space bar then goes between "Multi" and it. With the switch off, Swipe typing
+has other letters (Русский, 한국어, Nederlands), is not one of them and stays a stop of its
+own: the space bar then goes between "Multi" and it. With Swipe typing
 off, VoiceOver on, or fewer than two chosen languages that swipe, nothing changes: the
 space bar names the language and switches it, and a swipe reads that one. Taps are
 autocorrected as before, in the leading language and bilingual autocorrect's second
@@ -1188,8 +1191,9 @@ and autocorrect. English and Español chosen together are Apple's bilingual "Eng
 Spanish" keyboard (`KeyboardLanguageList.layout`): both type on the first one's keys and
 long presses, so English first is QWERTY with ñ on a held n in both, Español first keeps
 its ñ key in both, and the swipe switches the language they autocorrect and dictate in
-(with Settings › Labs › Swipe in all languages on, the space bar says "Multi" and
-switches nothing between the languages that swipe: under Swipe typing)
+(that is with Swipe typing off: with it on, the space bar says "Multi" and
+switches nothing between the languages that swipe: Swipe in all languages, under Swipe
+typing)
 (black box, iOS 27.2 simulator: Spanish added to Apple's English keyboard has no ñ key and
 English's long presses; English added to its Spanish keyboard keeps the ñ key and
 Spanish's). English and Deutsch together are its "English & German" keyboard the same way

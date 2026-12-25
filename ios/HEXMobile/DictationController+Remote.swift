@@ -14,7 +14,7 @@ extension DictationController {
 
     private nonisolated static let remoteLog = Logger(subsystem: "anomaly.hex.mobile", category: "remote")
 
-    /// A finished capture's words: from Labs › Remote transcription's service while it is on
+    /// A finished capture's words: from Remote transcription's service while one is picked
     /// with a key (`RemoteTranscription.attempt`), else from `transcriber`, the model on the
     /// iPhone, exactly as without the switch. The service gets the hints the model gets, the
     /// dictation's language with the other keyboards' languages, and leaves out filler words

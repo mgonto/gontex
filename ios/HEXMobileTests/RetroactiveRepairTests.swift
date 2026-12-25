@@ -7,7 +7,7 @@ import XCTest
 @MainActor
 final class RetroactiveRepairTests: XCTestCase {
     private var savedMajorVersion = 0
-    /// The typing model every rig of a test reads (Labs › Smart context autocorrect); none by default.
+    /// The typing model every rig of a test reads (Smart context autocorrect); none by default.
     private var typingModel: (any TypingLMScoring)?
 
     override func setUp() async throws {
@@ -669,7 +669,7 @@ final class RetroactiveRepairTests: XCTestCase {
         XCTAssertEqual(proxy.text, "Hello don\u{2019}t world,", "dropsSuggestionSpace must read typingContext on lagging proxy")
     }
 
-    // MARK: - 5. Labs › Smart context autocorrect (the neural typing model's seam)
+    // MARK: - 5. Smart context autocorrect (the neural typing model's seam)
 
     /// A typing model that says what a test tells it to, and notes what it was asked.
     private final class FakeTypingLM: TypingLMScoring, @unchecked Sendable {

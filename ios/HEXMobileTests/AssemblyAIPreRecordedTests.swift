@@ -1,7 +1,7 @@
 import XCTest
 @testable import HEX
 
-/// Labs › Remote transcription with AssemblyAI's STT-3.7 picked: the three requests its
+/// Remote transcription with AssemblyAI's STT-3.7 picked: the three requests its
 /// pre-recorded API takes, the key it shares with the company's Sync model, and the hints
 /// both are spared. `AssemblyAISyncTests` covers the Sync model, `RemoteTranscriptionTests`
 /// the switch, the menu and the fallbacks every service shares.
@@ -62,14 +62,14 @@ final class AssemblyAIPreRecordedTests: XCTestCase {
     private var keys: MemoryKeys!
     private var recording: URL!
 
-    /// The switch on, STT-3.7 picked and AssemblyAI's key saved: every test starts sending.
+    /// STT-3.7 picked and AssemblyAI's key saved: every test starts sending.
     override func setUp() async throws {
         suiteName = "AssemblyAIPreRecordedTests-\(UUID().uuidString)"
         defaults = UserDefaults(suiteName: suiteName)!
         keys = MemoryKeys()
         recording = FileManager.default.temporaryDirectory.appendingPathComponent("\(suiteName!).wav")
         try WAVFile.wrapping(pcm16kMono: Data(count: 3_200)).write(to: recording)
-        settings.isEnabled = true
+        settings.isPicked = true
         settings.vendor = .assemblyAISTT37
         try settings.saveKey("key-1")
     }
@@ -112,7 +112,7 @@ final class AssemblyAIPreRecordedTests: XCTestCase {
         XCTAssertEqual(vendor.displayName, "AssemblyAI STT-3.7")
         XCTAssertEqual(vendor.company, "AssemblyAI")
         XCTAssertEqual(TranscriptionChoice.remote(vendor).label, "Remote · STT-3.7")
-        XCTAssertEqual(TranscriptionChoice.options(modelsFit: true, remote: settings).last, .remote(vendor))
+        XCTAssertEqual(TranscriptionChoice.options(modelsFit: true).last, .remote(vendor))
 
         // One key a company: the one saved with this model picked is the Sync model's too,
         // and it is kept where a build with only that model saved it.

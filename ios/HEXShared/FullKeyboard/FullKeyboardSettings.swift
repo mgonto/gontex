@@ -96,9 +96,6 @@ struct FullKeyboardSettings {
     /// Simulator scenes pass `--experiment-quick-accents` for Settings › Labs ›
     /// Quick accents.
     static let quickAccentsLaunchArgument = "--experiment-quick-accents"
-    /// Simulator scenes pass `--experiment-smart-context` for Settings › Labs ›
-    /// Smart context autocorrect.
-    static let smartContextLaunchArgument = "--experiment-smart-context"
 
     private enum Key {
         static let fullKeyboard = "experiments.fullKeyboard"
@@ -119,12 +116,10 @@ struct FullKeyboardSettings {
         static let keyboardTheme = "settings.keyboardTheme"
         static let swipeTyping = "experiments.swipeTyping"
         static let swipeMoreLanguages = "experiments.swipeMoreLanguages"
-        static let swipeAllLanguages = "experiments.swipeAllLanguages"
         static let spanishWithVos = "experiments.spanishWithVos"
         static let swipeDeleteLetterByLetter = "experiments.swipeDeleteLetterByLetter"
         static let twoThumbSelection = "experiments.twoThumbSelection"
         static let trackpadHaptics = "experiments.trackpadHaptics"
-        static let adaptiveTouchHitTest = "experiments.adaptiveTouchHitTest"
         static let coreHapticsKeyTicks = "experiments.coreHapticsKeyTicks"
         static let hideWordSuggestions = "experiments.hideWordSuggestions"
         static let hexKeyOnLeft = "settings.keyboardHexKeyLeft"
@@ -144,7 +139,6 @@ struct FullKeyboardSettings {
         static let rowOneNumbers = "experiments.rowOneNumbers"
         static let quickAccents = "experiments.quickAccents"
         static let emojiShortcodes = "experiments.emojiShortcodes"
-        static let smartContextAutocorrect = "experiments.smartContextAutocorrect"
         static let pullDownToUndoAutocorrect = "experiments.pullDownToUndoAutocorrect"
     }
 
@@ -346,17 +340,6 @@ struct FullKeyboardSettings {
         keyboardThemesEnabled ? keyboardTheme : .automatic
     }
 
-    /// Settings › Labs › Shift key targets: while Adaptive touch has a profile in use, a touch
-    /// near a key's border is read with your own centres, so a thumb that lands off a key
-    /// still types it (`FullKeyboardEngine.personalKey`). On by default: unset or true is on
-    /// and false off, so anyone who turned it off keeps it off. Stored as
-    /// `experiments.adaptiveTouchHitTest`; off, or with Adaptive touch off, every touch
-    /// types the key drawn under it.
-    var adaptiveTouchHitTest: Bool {
-        get { defaults?.object(forKey: Key.adaptiveTouchHitTest) as? Bool ?? true }
-        nonmutating set { defaults?.set(newValue, forKey: Key.adaptiveTouchHitTest) }
-    }
-
     /// Settings › Labs › Two-thumb selection: while the space bar is the trackpad, a
     /// second thumb selects — each thumb moves one end, shown in the strip, with Delete, Cut,
     /// Copy, Dictate and Cancel once both lift. Off by default. Stored as
@@ -414,17 +397,6 @@ struct FullKeyboardSettings {
     var swipeMoreLanguages: Bool {
         get { defaults?.object(forKey: Key.swipeMoreLanguages) as? Bool ?? true }
         nonmutating set { defaults?.set(newValue, forKey: Key.swipeMoreLanguages) }
-    }
-
-    /// Settings › Labs › Swipe in all languages (off by default): with two or more of the
-    /// chosen languages able to swipe (`swipesIn(_:)`: English and Español, say, or those and
-    /// Français), a swipe reads all their word lists at once and the words around it decide
-    /// between them (`SwipeLanguageMix`). Those languages are then one keyboard: the space bar
-    /// says "Multi" and no longer switches between them (`FullKeyboardView.swipeLanguages`).
-    /// Stored as `experiments.swipeAllLanguages`.
-    var swipeAllLanguages: Bool {
-        get { defaults?.bool(forKey: Key.swipeAllLanguages) ?? false }
-        nonmutating set { defaults?.set(newValue, forKey: Key.swipeAllLanguages) }
     }
 
     /// Settings › Labs › Delete swiped words letter by letter: delete right after a swipe
@@ -586,18 +558,6 @@ struct FullKeyboardSettings {
         nonmutating set { defaults?.set(newValue, forKey: Key.emojiShortcodes) }
     }
 
-    /// Settings › Labs › Smart context autocorrect: autocorrect also reads the sentence before
-    /// the word, with a typing model Hex downloads over Wi-Fi (`TypingLMModelStore`) and the
-    /// keyboard runs on the iPhone (`KeyboardNeuralLM`). On by default on eligible iPhones
-    /// (`TypingLMHardwareGate.isEligible()`, 6 GB or more): unset or true is on and false off,
-    /// so anyone who turned it off keeps it off. Without Full Access, on ineligible iPhones, or
-    /// before the model is there, the keyboard corrects exactly as before. Stored as
-    /// `experiments.smartContextAutocorrect`.
-    var smartContextAutocorrect: Bool {
-        get { defaults?.object(forKey: Key.smartContextAutocorrect) as? Bool ?? true }
-        nonmutating set { defaults?.set(newValue, forKey: Key.smartContextAutocorrect) }
-    }
-
     /// Settings › Labs › Pull down to undo autocorrect: a pull down from the suggestion strip
     /// right after the space that corrected a word puts back what was typed and keeps the
     /// space; with the strip's revert showing it is a tap on the revert (`StripPullUndo`,
@@ -635,8 +595,7 @@ struct FullKeyboardSettings {
     /// `--experiment-comma-period-keys` for the comma and period keys,
     /// `--experiment-bar-tools` for the tools in the bar,
     /// `--experiment-quick-accents` for the quick accents,
-    /// `--experiment-row-one-numbers` for the numbers on the iPhone's row 1, and
-    /// `--experiment-smart-context` for Smart context autocorrect.
+    /// and `--experiment-row-one-numbers` for the numbers on the iPhone's row 1.
     func applyLaunchArguments(_ arguments: [String] = ProcessInfo.processInfo.arguments) {
         if arguments.contains(Self.launchArgument) {
             isEnabled = true
@@ -687,9 +646,6 @@ struct FullKeyboardSettings {
         }
         if arguments.contains(Self.quickAccentsLaunchArgument) {
             quickAccents = true
-        }
-        if arguments.contains(Self.smartContextLaunchArgument) {
-            smartContextAutocorrect = true
         }
         if arguments.contains(Self.keyboardThemesLaunchArgument) {
             keyboardThemesEnabled = true

@@ -3,7 +3,7 @@ import XCTest
 @testable import HEX
 
 extension FullKeyboardEngineTests {
-    /// `language`'s keys with `others` read beside it (Settings › Labs › Swipe in all
+    /// `language`'s keys with `others` read beside it (Swipe in all
     /// languages), the first of them bilingual autocorrect's second language
     /// (`engine.partnerLanguage`); with none, a swipe reads only the keys' own language, as
     /// before.
@@ -308,8 +308,7 @@ extension FullKeyboardEngineTests {
     }
 
     /// The keyboard reads Labs switches from the shared defaults, as every test's keyboard
-    /// does: `body` runs with `values` there, and they are left as found, unset included, so no
-    /// other test's space bar says "Multi".
+    /// does: `body` runs with `values` there, and they are left as found, unset included.
     private func withSharedSettings(_ values: [String: Bool], _ body: () throws -> Void) rethrows {
         let shared = KeyboardBridge.sharedDefaults
         let stored = values.keys.map { ($0, shared?.object(forKey: $0)) }
@@ -322,35 +321,23 @@ extension FullKeyboardEngineTests {
         try body()
     }
 
-    /// The keyboard itself, with English and Español chosen. Settings › Labs › Swipe in all
-    /// languages off, as it is until turned on: a swipe reads the language the space bar
-    /// names, and a slide along the space bar switches it. On: one keyboard for both, the first
-    /// language leading, whose space bar says "Multi" and switches nothing.
-    func testTheLabsSwitchMakesOneKeyboardForTheLanguagesThatSwipe() throws {
+    /// The keyboard itself, with English and Español chosen: one keyboard for both, the first
+    /// language leading, whose space bar says "Multi" and switches nothing. With one language,
+    /// or Swipe typing off, a language at a time as ever.
+    func testTheLanguagesThatSwipeAreOneKeyboard() throws {
+        // The Labs switch it had is gone: one left off changes nothing.
         try withSharedSettings(["experiments.swipeAllLanguages": false, "experiments.swipeMoreLanguages": true]) {
-            let settings = FullKeyboardSettings()
             let languages = LanguageSettings(defaults: defaults)
             languages.keyboardLanguages = [.english, .spanish]
+            languages.currentKeyboardLanguage = .spanish
 
+            // With Español last switched to: English, the first chosen, leads all the same,
+            // and is the language dictation follows (Switch dictation too).
             let field = FixtureTextTarget()
             field.autocapitalizationType = UITextAutocapitalizationType.none
             let view = FullKeyboardView(model: KeyboardViewModel(), target: field)
             view.languageSettings = languages
             view.swipeOverride = true
-            XCTAssertFalse(view.readsAllLanguages)
-            XCTAssertEqual(view.plane.spaceLabel, "English")
-            XCTAssertEqual(view.plane.swipe?.model.language, "en")
-            XCTAssertEqual(view.plane.swipe?.otherModels.count, 0, "off, a swipe reads the language the space bar names")
-            XCTAssertTrue(view.engine.switchesLanguage)
-            view.switchLanguage(by: 1)
-            XCTAssertEqual(view.engine.language, .spanish)
-            XCTAssertEqual(view.plane.spaceLabel, "Español")
-            XCTAssertEqual(view.plane.swipe?.model.language, "es")
-
-            // On, with Español last switched to: English, the first chosen, leads all the same,
-            // and is the language dictation follows (Switch dictation too).
-            settings.swipeAllLanguages = true
-            view.syncLanguage()
             XCTAssertTrue(view.readsAllLanguages)
             XCTAssertEqual(view.swipeLanguages, [.english, .spanish])
             XCTAssertEqual(view.plane.spaceLabel, "Multi")
@@ -366,22 +353,16 @@ extension FullKeyboardEngineTests {
             for word in ["hola", "gracias", "thanks"] { swipe(word, on: view.plane) }
             XCTAssertEqual(field.text, "hola gracias thanks")
 
-            // Off again: one language at a time, as before.
-            settings.swipeAllLanguages = false
-            view.syncLanguage()
-            XCTAssertFalse(view.readsAllLanguages)
-            XCTAssertEqual(view.swipeLanguages, [])
-            XCTAssertEqual(view.engine.language, .english)
-            XCTAssertEqual(view.plane.spaceLabel, "English")
-            XCTAssertEqual(view.plane.swipe?.otherModels.count, 0)
-            XCTAssertTrue(view.engine.switchesLanguage)
-
             // Swipe typing off: nothing reads several, so the space bar switches as ever.
-            settings.swipeAllLanguages = true
             view.swipeOverride = false
             XCTAssertFalse(view.readsAllLanguages)
+            XCTAssertEqual(view.swipeLanguages, [])
             XCTAssertNil(view.plane.swipe)
+            XCTAssertEqual(view.plane.spaceLabel, "English")
             XCTAssertTrue(view.engine.switchesLanguage)
+            view.switchLanguage(by: 1)
+            XCTAssertEqual(view.engine.language, .spanish)
+            XCTAssertEqual(view.plane.spaceLabel, "Español")
 
             // One language has no other list.
             let alone = FullKeyboardView(model: KeyboardViewModel(), target: FixtureTextTarget())
@@ -397,7 +378,7 @@ extension FullKeyboardEngineTests {
     /// in the order of Settings › Keyboard › Languages. A language that has no swipe, or other
     /// letters, stays a stop of its own on the space bar.
     func testEveryChosenLanguageThatSwipesIsRead() throws {
-        try withSharedSettings(["experiments.swipeAllLanguages": true, "experiments.swipeMoreLanguages": true]) {
+        try withSharedSettings(["experiments.swipeMoreLanguages": true]) {
             let languages = LanguageSettings(defaults: defaults)
             languages.keyboardLanguages = [.french, .english, .spanish]
             let field = FixtureTextTarget()
@@ -455,15 +436,5 @@ extension FullKeyboardEngineTests {
             XCTAssertEqual(view.swipeLanguages, [])
             XCTAssertEqual(view.plane.spaceLabel, "English")
         }
-    }
-
-    /// Settings › Labs › Swipe in all languages is off until turned on.
-    func testSwipeInAllLanguagesIsOffUntilTurnedOn() {
-        let settings = FullKeyboardSettings(defaults: defaults)
-        XCTAssertFalse(settings.swipeAllLanguages)
-        XCTAssertFalse(FullKeyboardSettings(defaults: nil).swipeAllLanguages)
-        settings.swipeAllLanguages = true
-        XCTAssertTrue(FullKeyboardSettings(defaults: defaults).swipeAllLanguages)
-        XCTAssertEqual(defaults.object(forKey: "experiments.swipeAllLanguages") as? Bool, true)
     }
 }

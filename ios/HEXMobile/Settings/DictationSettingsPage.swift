@@ -46,7 +46,7 @@ enum LiveDictationMode: String, CaseIterable {
 
 /// Settings › Dictation: Style and Language first, then Formatting (hiding controls Verbatim
 /// ignores), live words, cleanup/vocabulary, and the speech model (with the Model menu, which
-/// lists Labs › Remote transcription's services too, and the picked service's API key under
+/// lists Remote transcription's services too, and the picked service's API key under
 /// it) + microphone.
 struct DictationSettingsPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -60,7 +60,7 @@ struct DictationSettingsPage: View {
     /// English or Multilingual (`SpeechModelChoice`), on iPhones with the memory for either:
     /// the iPhone's model in the Model menu (`TranscriptionChoice`).
     @State private var speechModel = SpeechModelChoice.current
-    /// Whether Labs › Remote transcription's service has a key, read from the Keychain when
+    /// Whether Remote transcription's service has a key, read from the Keychain when
     /// the page shows and when one is saved or removed in the Model row, which says where
     /// dictations go.
     @State private var remoteHasKey = RemoteTranscriptionSettings().hasKey
@@ -97,13 +97,6 @@ struct DictationSettingsPage: View {
     private var cleanupOn: Bool {
         _ = revision
         return CleanupTaggerSettings().isEnabled
-    }
-
-    /// The Model menu: the iPhone's models, and Labs › Remote transcription's services while
-    /// that switch is on.
-    private var transcriptionOptions: [TranscriptionChoice] {
-        _ = revision
-        return TranscriptionChoice.options(modelsFit: keyboardParakeetFits, remote: RemoteTranscriptionSettings())
     }
 
     private var transcription: TranscriptionChoice {
@@ -302,34 +295,32 @@ struct DictationSettingsPage: View {
                 )
                 .disabled(!keyboardParakeetFits)
 
-                // Where there is a choice: the iPhone has the memory for either model (the switch
-                // above says why not), or Labs › Remote transcription adds its services.
-                if transcriptionOptions.count > 1 {
-                    SettingsDivider()
+                SettingsDivider()
 
-                    TranscriptionModelRow(
-                        choice: transcription,
-                        options: transcriptionOptions,
-                        local: .local(keyboardParakeetFits ? speechModel : nil),
-                        hasKey: remoteHasKey,
-                        problem: RemoteTranscriptionSettings().lastProblem,
-                        onSelect: { choice in
-                            choice.select()
-                            withAnimation(HexMotion.settleAnimation(reduceMotion: reduceMotion)) {
-                                speechModel = SpeechModelChoice.current
-                                // Each company has a key of its own.
-                                remoteHasKey = RemoteTranscriptionSettings().hasKey
-                                revision += 1
-                            }
-                        },
-                        onKeyChange: {
-                            withAnimation(HexMotion.settleAnimation(reduceMotion: reduceMotion)) {
-                                remoteHasKey = RemoteTranscriptionSettings().hasKey
-                                revision += 1
-                            }
+                // On an iPhone without the memory for the models (the switch above says so) the
+                // iPhone's side is one entry, beside Remote transcription's services.
+                TranscriptionModelRow(
+                    choice: transcription,
+                    options: TranscriptionChoice.options(modelsFit: keyboardParakeetFits),
+                    local: .local(keyboardParakeetFits ? speechModel : nil),
+                    hasKey: remoteHasKey,
+                    problem: RemoteTranscriptionSettings().lastProblem,
+                    onSelect: { choice in
+                        choice.select()
+                        withAnimation(HexMotion.settleAnimation(reduceMotion: reduceMotion)) {
+                            speechModel = SpeechModelChoice.current
+                            // Each company has a key of its own.
+                            remoteHasKey = RemoteTranscriptionSettings().hasKey
+                            revision += 1
                         }
-                    )
-                }
+                    },
+                    onKeyChange: {
+                        withAnimation(HexMotion.settleAnimation(reduceMotion: reduceMotion)) {
+                            remoteHasKey = RemoteTranscriptionSettings().hasKey
+                            revision += 1
+                        }
+                    }
+                )
 
                 // The iPhone's model says where it stands with a service picked too: it
                 // transcribes whenever the service can't.

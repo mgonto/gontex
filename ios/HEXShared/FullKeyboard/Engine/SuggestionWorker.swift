@@ -14,7 +14,7 @@ nonisolated struct SuggestionSearch: Sendable {
     var needsPartnerDecision: Bool
     var vocabularySpellings: Set<String>
     var model: TypingDecoderModel?
-    /// The boundary's odds for the word being typed, when they are ready (Labs › Smart
+    /// The boundary's odds for the word being typed, when they are ready (Smart
     /// context autocorrect): the worker reranks completions with them, as the keys do.
     var neural: TypingLMSnapshot?
     var offensive: OffensiveWords

@@ -15,13 +15,13 @@ import UIKit
 /// working as before, and so do delete, the space bar's trackpad, 123 and the Hex key, which
 /// no swipe starts on.
 ///
-/// With Settings › Labs › Swipe in all languages on, the path is read in every chosen
+/// Swipe in all languages: the path is read in every chosen
 /// language that swipes at once (`others`, `SwipeLanguageMix`): no switch on the space bar.
 @MainActor
 final class SwipeTyping {
     private(set) var decoder: SwipeDecoder
-    /// Settings › Labs › Swipe in all languages: the other chosen languages' decoders, read
-    /// beside `decoder` on the same keys. Empty with one language, or with the switch off.
+    /// Swipe in all languages: the other chosen languages' decoders, read
+    /// beside `decoder` on the same keys. Empty with one language.
     private(set) var others: [SwipeDecoder]
     /// Which language the last swipes were in, one lean for each of `others`
     /// (`SwipeLanguageMix.carried`), for a swipe with no words before it to go on. In memory

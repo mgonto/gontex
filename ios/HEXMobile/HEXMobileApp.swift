@@ -18,7 +18,6 @@ struct HEXMobileApp: App {
         TypingLogSettings().applyLaunchArguments()
         HinglishSettings().applyLaunchArguments()
         GreeklishSettings().applyLaunchArguments()
-        TwoLanguageDictationSettings().applyLaunchArguments()
         ShowWhatGoesInSettings().applyLaunchArguments()
         ParakeetLiveWordsSettings().applyLaunchArguments()
         VoiceIsolationSettings().applyLaunchArguments()
@@ -136,7 +135,7 @@ struct HEXMobileApp: App {
                 dictation.appBecameActive()
                 // Settings › Dictation › Speech model in keyboard: picks its download up.
                 dictation.startKeyboardParakeetDownloadIfWanted()
-                // Settings › Labs › Smart context autocorrect: downloads its model on Wi-Fi.
+                // Smart context autocorrect: downloads its model on Wi-Fi.
                 TypingLMDownload.shared.startAutomaticallyIfNeeded()
                 // Settings › Labs › 14-language speech model: downloads on Wi-Fi when opted in.
                 CohereNanoDownload.shared.startAutomaticallyIfNeeded()

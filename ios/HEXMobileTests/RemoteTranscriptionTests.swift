@@ -1,8 +1,8 @@
 import XCTest
 @testable import HEX
 
-/// Labs › Remote transcription: a dictation's recording goes to the picked service only while
-/// the switch is on with a key and Settings › Dictation › Model is on the service, and every
+/// Remote transcription: a dictation's recording goes to a service only while
+/// Settings › Dictation › Model has it picked and it has a key, and every
 /// failure leaves the iPhone's own model to transcribe.
 @MainActor
 final class RemoteTranscriptionTests: XCTestCase {
@@ -80,11 +80,11 @@ final class RemoteTranscriptionTests: XCTestCase {
         "name=\"\(name)\"\r\n\r\n\(value)\r\n"
     }
 
-    // MARK: - The switch
+    // MARK: - What it takes to send
 
-    func testOffByDefaultAndNothingIsSentWithoutTheSwitchOrAKey() async throws {
+    func testNothingIsSentUntilAServiceIsPickedAndHasAKey() async throws {
         let service = Service()
-        XCTAssertFalse(settings.isEnabled)
+        XCTAssertFalse(settings.isPicked)
         XCTAssertNil(settings.active)
 
         // A key alone sends nothing.
@@ -96,9 +96,9 @@ final class RemoteTranscriptionTests: XCTestCase {
         )
         XCTAssertNil(heard)
 
-        // The switch alone sends nothing either.
+        // A service picked without one sends nothing either.
         try settings.removeKey()
-        settings.isEnabled = true
+        settings.isPicked = true
         XCTAssertNil(settings.active)
         heard = try await RemoteTranscription.attempt(
             recording, hints: [], audioSeconds: 1,
@@ -109,6 +109,32 @@ final class RemoteTranscriptionTests: XCTestCase {
 
         try settings.saveKey("  key-1\n")
         XCTAssertEqual(settings.active, RemoteTranscriptionPlan(vendor: .elevenLabsScribeV3, apiKey: "key-1"))
+    }
+
+    /// Remote transcription had a Labs switch. Someone who left it off with a key saved never
+    /// has a dictation sent because the switch went; someone who left it on is not cut off.
+    func testWhatTheLabsSwitchWasLeftAtStillDecidesUntilTheModelRowDoes() throws {
+        let plan = RemoteTranscriptionPlan(vendor: .elevenLabsScribeV3, apiKey: "key-1")
+        try settings.saveKey("key-1")
+        for left in [nil, false] as [Bool?] {
+            defaults.set(left, forKey: RemoteTranscriptionSettings.formerSwitchKey)
+            for row in [nil, true] as [Bool?] {
+                defaults.set(row, forKey: RemoteTranscriptionSettings.pickedKey)
+                XCTAssertFalse(settings.isPicked, "\(String(describing: left)) \(String(describing: row))")
+                XCTAssertNil(settings.active)
+            }
+        }
+
+        defaults.set(true, forKey: RemoteTranscriptionSettings.formerSwitchKey)
+        defaults.removeObject(forKey: RemoteTranscriptionSettings.pickedKey)
+        XCTAssertEqual(settings.active, plan, "on from before the menu listed services")
+        defaults.set(false, forKey: RemoteTranscriptionSettings.pickedKey)
+        XCTAssertNil(settings.active, "a model on the iPhone picked")
+
+        // Picked in the menu, the service sends whatever the switch was left at.
+        defaults.set(false, forKey: RemoteTranscriptionSettings.formerSwitchKey)
+        TranscriptionChoice.remote(.elevenLabsScribeV3).select(remote: settings) { _ in }
+        XCTAssertEqual(settings.active, plan)
     }
 
     func testTheServicePickedIsKeptAndAnUnknownOneFallsBackToTheFirst() {
@@ -125,13 +151,10 @@ final class RemoteTranscriptionTests: XCTestCase {
         TranscriptionChoice.current(modelsFit: modelsFit, localModel: localModel, remote: settings)
     }
 
-    func testTheModelMenuListsServicesOnlyWhileTheSwitchIsOn() {
-        let options = { (fit: Bool) in TranscriptionChoice.options(modelsFit: fit, remote: self.settings) }
-        XCTAssertEqual(options(true), [.local(.english), .local(.multilingual)])
-        XCTAssertEqual(options(false), [.local(nil)], "one entry: no choice, and the row doesn't show")
-        XCTAssertEqual(picked(), .local(.english))
-
-        settings.isEnabled = true
+    func testTheModelMenuAlwaysListsTheServicesAfterTheIPhonesModels() {
+        let options = { (fit: Bool) in TranscriptionChoice.options(modelsFit: fit) }
+        XCTAssertEqual(picked(), .local(.english), "a model on the iPhone until a service is picked")
+        XCTAssertEqual(picked(modelsFit: false), .local(nil))
         let services: [TranscriptionChoice] = [.remote(.elevenLabsScribeV3), .remote(.assemblyAIUniversal36Pro), .remote(.assemblyAISTT37)]
         XCTAssertEqual(options(true), [.local(.english), .local(.multilingual)] + services)
         XCTAssertEqual(options(false), [.local(nil)] + services, "an iPhone without the memory still picks")
@@ -142,21 +165,18 @@ final class RemoteTranscriptionTests: XCTestCase {
         XCTAssertEqual(TranscriptionChoice.remote(.elevenLabsScribeV3).label, "Remote · Scribe v3")
     }
 
-    func testTurningTheSwitchOnPicksTheServiceAndTheMenuPicksTheIPhoneBack() async throws {
+    func testTheMenuPicksTheServiceAndTheIPhoneBack() async throws {
         let plan = RemoteTranscriptionPlan(vendor: .elevenLabsScribeV3, apiKey: "key-1")
         let service = Service()
         try settings.saveKey("key-1")
-        XCTAssertTrue(settings.isPicked, "a switch turned on before the menu listed services keeps sending")
-
-        settings.isEnabled = true
+        var pickedOnTheIPhone: [SpeechModelChoice] = []
+        TranscriptionChoice.remote(.elevenLabsScribeV3).select(remote: settings) { pickedOnTheIPhone.append($0) }
         XCTAssertEqual(picked(), .remote(.elevenLabsScribeV3))
         XCTAssertEqual(settings.active, plan)
 
-        // A model on the iPhone picked: the switch and the key stay, and nothing is sent.
-        var pickedOnTheIPhone: [SpeechModelChoice] = []
+        // A model on the iPhone picked: the key stays, and nothing is sent.
         TranscriptionChoice.local(.multilingual).select(remote: settings) { pickedOnTheIPhone.append($0) }
         XCTAssertEqual(pickedOnTheIPhone, [.multilingual])
-        XCTAssertTrue(settings.isEnabled)
         XCTAssertTrue(settings.hasKey)
         XCTAssertEqual(picked(localModel: .multilingual), .local(.multilingual))
         XCTAssertNil(settings.active)
@@ -174,13 +194,12 @@ final class RemoteTranscriptionTests: XCTestCase {
         XCTAssertEqual(picked(localModel: .multilingual), .remote(.elevenLabsScribeV3))
         XCTAssertEqual(settings.active, plan)
 
-        // Off in Labs, the menu is the iPhone's alone; on again moves it to the service again.
+        // An iPhone without the memory for a model goes back and forth just the same.
         TranscriptionChoice.local(nil).select(remote: settings) { pickedOnTheIPhone.append($0) }
         XCTAssertEqual(pickedOnTheIPhone, [.multilingual], "an iPhone without the memory has no model to pick")
         XCTAssertNil(settings.active)
-        settings.isEnabled = false
         XCTAssertEqual(picked(modelsFit: false), .local(nil))
-        settings.isEnabled = true
+        TranscriptionChoice.remote(.elevenLabsScribeV3).select(remote: settings) { pickedOnTheIPhone.append($0) }
         XCTAssertEqual(picked(modelsFit: false), .remote(.elevenLabsScribeV3))
         XCTAssertEqual(settings.active, plan)
     }
@@ -219,7 +238,7 @@ final class RemoteTranscriptionTests: XCTestCase {
     // MARK: - What goes to the service
 
     func testTheRequestCarriesTheRecordingTheLanguagesAndTheHints() async throws {
-        settings.isEnabled = true
+        settings.isPicked = true
         try settings.saveKey("key-1")
         let service = Service()
         let heard = try await RemoteTranscription.attempt(
@@ -286,7 +305,7 @@ final class RemoteTranscriptionTests: XCTestCase {
         XCTAssertFalse(preferences.remoteDropsFillers)
 
         // What that decides is what the service is asked.
-        settings.isEnabled = true
+        settings.isPicked = true
         try settings.saveKey("key-1")
         let service = Service()
         for dropsFillers in [true, false] {
@@ -412,7 +431,7 @@ final class RemoteTranscriptionTests: XCTestCase {
     /// Both of the service's transcripts go through it, and it costs a dictation nothing
     /// it would notice: the first call maps the lists, the rest bisect them.
     func testBothTranscriptsLoseTheMarksAndFast() async throws {
-        settings.isEnabled = true
+        settings.isPicked = true
         try settings.saveKey("key-1")
         let service = Service()
         let answer = try JSONSerialization.data(
@@ -479,7 +498,7 @@ final class RemoteTranscriptionTests: XCTestCase {
     }
 
     func testEveryFailureLeavesTheDictationToTheIPhoneAndSaysWhy() async throws {
-        settings.isEnabled = true
+        settings.isPicked = true
         try settings.saveKey("key-1")
         let service = Service()
 
@@ -517,7 +536,7 @@ final class RemoteTranscriptionTests: XCTestCase {
     }
 
     func testARecordingHexCantReadNeverReachesTheService() async throws {
-        settings.isEnabled = true
+        settings.isPicked = true
         try settings.saveKey("key-1")
         try FileManager.default.removeItem(at: recording)
         let service = Service()
@@ -544,7 +563,7 @@ final class RemoteTranscriptionTests: XCTestCase {
     }
 
     func testACancelledDictationIsNotAProblemAndFallsBackToNothing() async throws {
-        settings.isEnabled = true
+        settings.isPicked = true
         try settings.saveKey("key-1")
         let service = Service()
         service.delay = 5
@@ -649,10 +668,10 @@ final class RemoteTranscriptionTests: XCTestCase {
         )
     }
 
-    func testNoLiveWordsFromTheServiceWithoutTheSwitchAndAKey() throws {
+    func testNoLiveWordsFromTheServiceUntilItIsPickedAndHasAKey() throws {
         let languages = spanishFirst
         XCTAssertNil(RemoteTranscription.liveSource(sampleRate: 48_000, settings: settings, languages: languages, log: { _ in }))
-        settings.isEnabled = true
+        settings.isPicked = true
         XCTAssertNil(RemoteTranscription.liveSource(sampleRate: 48_000, settings: settings, languages: languages, log: { _ in }))
     }
 

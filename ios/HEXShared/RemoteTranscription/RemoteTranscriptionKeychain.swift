@@ -16,7 +16,7 @@ protocol RemoteTranscriptionKeyStoring: Sendable {
 nonisolated struct RemoteTranscriptionKeychain: RemoteTranscriptionKeyStoring {
     static let service = "anomaly.hex.mobile.remote-transcription"
 
-    /// The Keychain's own status. Labs says the key wasn't saved in its own words.
+    /// The Keychain's own status. Settings says the key wasn't saved in its own words.
     struct Failure: Error, Equatable {
         let status: OSStatus
     }

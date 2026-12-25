@@ -1,12 +1,12 @@
 import Foundation
 
-/// Labs › Keyboard words in dictation, in the shared App Group so in-keyboard dictation reads
-/// it too. Off by default. While it is on, the words the keys learned from you
-/// (`LearnedWordsStore`: a word you kept over an autocorrection, or one no dictionary knows
-/// that you typed and left to stand in three sessions) join dictation's recognition hints,
-/// after Custom vocabulary's terms and the learned fixes' meant words and within the same
-/// limit of 100 (`DictationCorrections.recognitionHints`). They are hints only: the keys keep
-/// a word in lowercase, so it never rewrites a transcript's spelling as a vocabulary term does.
+/// Keyboard words in dictation, read from the shared App Group so in-keyboard dictation has
+/// them too: the words the keys learned from you (`LearnedWordsStore`: a word you kept over an
+/// autocorrection, or one no dictionary knows that you typed and left to stand in three
+/// sessions) join dictation's recognition hints, after Custom vocabulary's terms and the learned
+/// fixes' meant words and within the same limit of 100
+/// (`DictationCorrections.recognitionHints`). They are hints only: the keys keep a word in
+/// lowercase, so it never rewrites a transcript's spelling as a vocabulary term does.
 ///
 /// The keys may hold 10,000 words and a dictation takes 100 hints, so the words are ranked by
 /// how well a hint would serve each, afresh every time a dictation starts:
@@ -19,8 +19,7 @@ import Foundation
 /// - Then the word learned last.
 /// A token nobody says is no hint at all (`looksSpoken`): "tmb" and "jajaja" can't be heard,
 /// and "holaaa" would be written where you said "hola".
-nonisolated struct KeyboardWordsInDictationSettings {
-    static let enabledKey = "experiments.keyboardWordsInDictation"
+nonisolated struct KeyboardWordsInDictation {
     /// The fewest letters and digits of a word worth a hint: a two-letter token says too little.
     static let minimumLetters = 3
     /// The best-ranked words looked up in the typing models at most, so a long list of
@@ -41,16 +40,6 @@ nonisolated struct KeyboardWordsInDictationSettings {
         self.defaults = defaults
         self.isCommon = isCommon ?? Self.isInATypingModel
         self.now = now ?? { Date().timeIntervalSince1970 }
-    }
-
-    var isEnabled: Bool {
-        get { defaults?.bool(forKey: Self.enabledKey) ?? false }
-        nonmutating set { defaults?.set(newValue, forKey: Self.enabledKey) }
-    }
-
-    /// Empty while the experiment is off, so dictation stays exactly as it is today.
-    var activeWords: [String] {
-        isEnabled ? words : []
     }
 
     /// The learned words to hint, best first and at most 100 (the ranking above). With Learn

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Settings › Labs › Swipe in all languages: one keyboard swipes in every chosen language
+/// Swipe in all languages: one keyboard swipes in every chosen language
 /// that has a swipe word list, without the space bar's switch. The path is read against each
 /// language's typing model (one `SwipeDecoder` each) and their readings are merged here, each
 /// weighed by how likely its language is where the word goes.

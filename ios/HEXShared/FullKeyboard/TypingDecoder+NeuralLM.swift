@@ -1,6 +1,6 @@
 import Foundation
 
-/// Settings › Labs › Smart context autocorrect in the decoder: the neural typing model's odds
+/// Smart context autocorrect in the decoder: the neural typing model's odds
 /// for the word being typed, read from a snapshot worked out at the word's boundary
 /// (`TypingLMSnapshot`). With no snapshot (`neural` nil: the switch off, nothing downloaded,
 /// the odds not ready yet, the first word of a line) every cost below is the typing model's

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Why the last dictation didn't come from the remote service, for Labs to say.
+/// Why the last dictation didn't come from the remote service, for Settings to say.
 nonisolated enum RemoteTranscriptionProblem: String, Sendable {
     /// The service refused the key (HTTP 401 or 403).
     case keyRefused
@@ -13,7 +13,7 @@ nonisolated enum RemoteTranscriptionProblem: String, Sendable {
     case unreadableRecording
 }
 
-/// Labs › Remote transcription's one way out of the iPhone, for the app's dictation and the
+/// Remote transcription's one way out of the iPhone, for the app's dictation and the
 /// keyboard's own: a finished recording goes to the picked service and its transcript comes
 /// back (`attempt`), and the words shown while the keyboard records come from the same
 /// service's streaming model where it has one here (`liveSource`). Every failure is the
@@ -58,9 +58,9 @@ nonisolated enum RemoteTranscription {
         10 + max(0, audioSeconds) / 4
     }
 
-    /// The recording at `url` transcribed by the active service, or nil when the switch is
-    /// off, no key is saved, the service doesn't read the dictation's language, or the
-    /// service failed (noted for Labs, `log`ged without any dictated words): then the caller
+    /// The recording at `url` transcribed by the active service, or nil when none is
+    /// picked, no key is saved, the service doesn't read the dictation's language, or the
+    /// service failed (noted for Settings, `log`ged without any dictated words): then the caller
     /// transcribes on the iPhone. Throws only when the dictation itself was cancelled.
     /// `dropsFillers` asks a service that can to leave out filler words and false starts,
     /// which callers set from Clean up what I say
@@ -102,7 +102,7 @@ nonisolated enum RemoteTranscription {
             log("remote: \(plan.vendor.rawValue) heard no words")
             return nil
         } catch Failure.languageNotRead(let code) {
-            // Nothing was sent and nothing went wrong: Labs keeps what it said.
+            // Nothing was sent and nothing went wrong: Settings keeps what it said.
             log("remote: \(plan.vendor.rawValue) doesn't read \(code), transcribing on this iPhone")
             return nil
         } catch {
@@ -211,7 +211,7 @@ nonisolated enum RemoteTranscription {
     }
 
     /// The words while the keyboard records, from the active service's streaming model, or
-    /// nil when the switch is off, no key is saved, or the service has no streaming half
+    /// nil when no service is picked, no key is saved, or the service has no streaming half
     /// here: then the keyboard's own live words run as they do without it.
     @MainActor
     static func liveSource(

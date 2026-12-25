@@ -2,8 +2,8 @@ import UIKit
 import XCTest
 @testable import HEX
 
-/// Labs › Keyboard words in dictation: the words the keys learned join dictation's
-/// recognition hints (`KeyboardWordsInDictationSettings`), the hundred a hint serves best.
+/// Keyboard words in dictation: the words the keys learned join dictation's
+/// recognition hints (`KeyboardWordsInDictation`), the hundred a hint serves best.
 @MainActor
 final class KeyboardWordsInDictationTests: XCTestCase {
     /// The day the store and the settings read, moved by hand.
@@ -26,9 +26,9 @@ final class KeyboardWordsInDictationTests: XCTestCase {
         defaults.removePersistentDomain(forName: suiteName)
     }
 
-    private func settings(common: Set<String> = []) -> KeyboardWordsInDictationSettings {
+    private func settings(common: Set<String> = []) -> KeyboardWordsInDictation {
         let clock = clock!
-        return KeyboardWordsInDictationSettings(defaults: defaults, isCommon: { common.contains($0) }, now: { clock.time })
+        return KeyboardWordsInDictation(defaults: defaults, isCommon: { common.contains($0) }, now: { clock.time })
     }
 
     private func store(language: String? = nil) -> LearnedWordsStore {
@@ -55,32 +55,30 @@ final class KeyboardWordsInDictationTests: XCTestCase {
         LearnedWordsStore.uses(in: defaults, for: listKey)
     }
 
-    func testOffByDefaultAndNothingIsHintedOrCountedWhileOff() {
+    func testLearnedWordsAreAlwaysHintedAndCountedOnlyWhileLearnHowITypeIsOn() {
         learn(["moonquill"])
-        XCTAssertFalse(settings().isEnabled)
-        XCTAssertEqual(settings().activeWords, [])
+        XCTAssertEqual(settings().words, ["moonquill"])
         clock.day += 1
-        XCTAssertFalse(store().noteUsed("moonquill"), "off: no use is counted")
-        XCTAssertNil(defaults.object(forKey: "keyboard.learnedWords.uses"), "and nothing is written")
-        XCTAssertEqual(store().words, ["moonquill"], "the list itself is as it was")
-
-        settings().isEnabled = true
-        XCTAssertEqual(defaults.object(forKey: "experiments.keyboardWordsInDictation") as? Bool, true)
-        XCTAssertEqual(settings().activeWords, ["moonquill"], "a word learned before the switch is hinted too")
         XCTAssertTrue(store().noteUsed("moonquill"))
-        XCTAssertEqual(uses(), ["moonquill": .init(score: 1, day: clock.day)])
+        XCTAssertNotNil(uses()["moonquill"])
+
+        // The Labs switch it had is gone: one left off changes nothing.
+        defaults.set(false, forKey: "experiments.keyboardWordsInDictation")
+        XCTAssertEqual(settings().words, ["moonquill"])
+        clock.day += 1
+        XCTAssertTrue(store().noteUsed("moonquill"))
+        let counted = uses()
 
         // Learn how I type off: a keep still learns the word, and nothing more is stored about either.
         TypingJournalSettings(defaults: defaults).isEnabled = false
         clock.day += 1
         learn(["zephyrterm"])
         XCTAssertFalse(store().noteUsed("moonquill"))
-        XCTAssertEqual(uses(), ["moonquill": .init(score: 1, day: clock.day - 1)])
-        XCTAssertEqual(settings().activeWords, ["moonquill", "zephyrterm"], "still hinted, the counted word first")
+        XCTAssertEqual(uses(), counted)
+        XCTAssertEqual(settings().words, ["moonquill", "zephyrterm"], "still hinted, the counted word first")
     }
 
     func testWordsNoDictionaryKnowsGoBeforeTheOnesOneDoesHoweverMuchEitherIsUsed() {
-        settings().isEnabled = true
         learn(["casa", "moonquill", "zephyrterm", "house", "brindlewick"])
         XCTAssertEqual(
             settings(common: ["casa", "house"]).words,
@@ -96,7 +94,6 @@ final class KeyboardWordsInDictationTests: XCTestCase {
     }
 
     func testTheWordsYouUseMostLatelyGoFirst() {
-        settings().isEnabled = true
         learn(["moonquill", "zephyrterm", "brindlewick"])
         XCTAssertEqual(uses()["moonquill"], .init(score: LearnedWordsStore.Use.learned, day: clock.day), "a word starts as one used on three days")
         XCTAssertEqual(settings().words, ["brindlewick", "zephyrterm", "moonquill"], "used alike: the one learned last")
@@ -121,7 +118,6 @@ final class KeyboardWordsInDictationTests: XCTestCase {
     }
 
     func testAtMostAHundredAndTheLeastUsedAreLeftOut() {
-        settings().isEnabled = true
         let words = (0..<150).map(Self.ownWord)
         learn(words + ["casa"])
         clock.day += 1
@@ -136,7 +132,6 @@ final class KeyboardWordsInDictationTests: XCTestCase {
     }
 
     func testUsesAreKeptForFiveHundredWordsAList() {
-        settings().isEnabled = true
         let words = (0..<(LearnedWordsStore.maxUses + 10)).map(Self.ownWord)
         learn(words)
         XCTAssertEqual(uses().count, LearnedWordsStore.maxUses)
@@ -183,17 +178,16 @@ final class KeyboardWordsInDictationTests: XCTestCase {
 
     func testTokensNobodySaysAreNoHint() {
         for token in ["tmb", "xq", "dsp", "kkk", "jajaja", "jaja", "ajaja", "jajaj", "hehe", "hahaha", "jijiji", "holaaa", "siii", "nooo", "mp3", "555"] {
-            XCTAssertFalse(KeyboardWordsInDictationSettings.looksSpoken(token), token)
+            XCTAssertFalse(KeyboardWordsInDictation.looksSpoken(token), token)
         }
         for word in ["moonquill", "pepe", "lulu", "hija", "gym", "flynn", "aha", "eje", "o'brien", "ñandú", "привет", "γεια", "tranqui", "finde", "llama"] {
-            XCTAssertTrue(KeyboardWordsInDictationSettings.looksSpoken(word), word)
+            XCTAssertTrue(KeyboardWordsInDictation.looksSpoken(word), word)
         }
         learn(["tmb", "moonquill", "jajaja", "holaaa", "tranqui", "xq"])
         XCTAssertEqual(settings().words, ["tranqui", "moonquill"], "an abbreviation, a laugh and a stretched word take no place")
     }
 
     func testEachLanguagesListIsReadWhenLearnedSeparately() {
-        settings().isEnabled = true
         learn(["shared"])
         learn(["moonquill", "zephyrterm"], language: "en")
         learn(["brindlewick"], language: "es")
@@ -208,7 +202,6 @@ final class KeyboardWordsInDictationTests: XCTestCase {
     }
 
     func testDeleteWhatHexLearnedLeavesNothingToHintAndNoUses() {
-        settings().isEnabled = true
         learn(["moonquill"])
         learn(["brindlewick"], language: "es")
         XCTAssertNotNil(defaults.object(forKey: "keyboard.learnedWords.uses"))
@@ -223,7 +216,7 @@ final class KeyboardWordsInDictationTests: XCTestCase {
         try XCTSkipIf(TypingDecoderModel.bundled("en") == nil || TypingDecoderModel.bundled("es") == nil, "no typing models in this build")
         learn(["moonquill", "house", "casa", "zephyrterm"])
         XCTAssertEqual(
-            KeyboardWordsInDictationSettings(defaults: defaults).words,
+            KeyboardWordsInDictation(defaults: defaults).words,
             ["zephyrterm", "moonquill", "casa", "house"],
             "English's and Spanish's models know house and casa"
         )
@@ -238,7 +231,6 @@ final class KeyboardWordsInDictationTests: XCTestCase {
         let journalSettings = TypingJournalSettings(defaults: defaults)
         journalSettings.isEnabled = true
         let journal = TypingJournal(directory: directory, settings: journalSettings)
-        settings().isEnabled = true
         let learnedOn = clock.day
         /// The day "moonquill" was last counted after "send moonquill now " is typed, or it is swiped, a day after it was learned.
         func lastUse(journal: TypingJournal?, secure: Bool = false, swiped: Bool = false) -> Int? {
@@ -305,12 +297,7 @@ final class KeyboardWordsInDictationTests: XCTestCase {
         let vocabulary = CustomVocabularySettings(defaults: defaults)
         vocabulary.isEnabled = true
         vocabulary.terms = ["Claude"]
-        var preferences = DictationPipeline.Preferences.current(style: .verbatim, vocabulary: vocabulary, keyboardWords: settings())
-        XCTAssertEqual(preferences.keyboardWords, [], "off: dictation is as before")
-        XCTAssertEqual(preferences.recognitionHints, ["Claude"])
-
-        settings().isEnabled = true
-        preferences = DictationPipeline.Preferences.current(style: .verbatim, vocabulary: vocabulary, keyboardWords: settings())
+        let preferences = DictationPipeline.Preferences.current(style: .verbatim, vocabulary: vocabulary, keyboardWords: settings())
         XCTAssertEqual(preferences.keyboardWords, ["claude", "moonquill"])
         XCTAssertEqual(preferences.recognitionHints, ["Claude", "moonquill"])
         // The keys keep a word in lowercase, so it never spells a transcript: only your list does.

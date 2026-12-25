@@ -8,19 +8,19 @@ struct PrivacySettingsPage: View {
     @State private var typingLogs = TypingLogSettings().isEnabled
     @State private var showTypingLogs = false
     @State private var confirmingTypingLogs = SettingsSnapshotFixture.confirmsTypingLogs
-    /// Who gets dictations while Labs › Remote transcription is on with a key; nil otherwise.
+    /// Who gets dictations while a Remote model is picked with a key; nil otherwise.
     @State private var remoteCompany = RemoteTranscriptionSettings().active?.vendor.company
 
     var body: some View {
         SettingsPageScaffold(title: "Privacy") {
             // What Hex keeps about your typing stays here always. What you dictate leaves only
-            // while Labs › Remote transcription sends it to a service, and then this says so.
+            // while Remote transcription sends it to a service, and then this says so.
             HStack(alignment: remoteCompany == nil ? .center : .firstTextBaseline, spacing: 7) {
                 Image(systemName: remoteCompany == nil ? "lock.fill" : "network")
                     .font(.caption.weight(.medium))
                 Text(
                     remoteCompany.map {
-                        String(localized: "What you dictate goes to \($0) while Remote transcription is on. Everything else stays on this iPhone.")
+                        String(localized: "What you dictate and the words Hex listens for go to \($0) while a Remote model is picked in Dictation. Everything else stays on this iPhone.")
                     } ?? String(localized: "Everything stays on this iPhone")
                 )
                 .font(.subheadline)

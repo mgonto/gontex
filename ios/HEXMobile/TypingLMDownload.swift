@@ -3,8 +3,8 @@ import Foundation
 import Observation
 import SwiftUI
 
-/// Gets Settings › Labs › Smart context autocorrect's typing model onto the iPhone, in the app
-/// only: the keyboard makes no network request and compiles nothing. The release's zip is
+/// Gets Smart context autocorrect's typing model onto the iPhone, in the app only: the
+/// keyboard makes no network request and compiles nothing. The release's zip is
 /// downloaded to a `.partial` (resumed from where it stopped), checked for its exact size and
 /// SHA-256 before anything is unpacked (a wrong file is deleted), unpacked with the cleanup
 /// model's safe unzip, compiled here, and its tokenizer written as the table the keyboard
@@ -129,24 +129,6 @@ nonisolated enum TypingLMInstaller {
         guard try CleanupV3ModelStore.sha256(of: archive) == release.sha256 else { throw InstallError.checksumMismatch }
     }
 
-    /// Deletes the model and anything a download left; returns the bytes that freed. The
-    /// marker goes first, so a keyboard that looks meanwhile finds nothing to load.
-    @discardableResult
-    static func remove(
-        release: TypingLMModelStore.Release = TypingLMModelStore.release,
-        root: URL = TypingLMModelStore.modelsRoot
-    ) -> Int64 {
-        let fm = FileManager.default
-        let target = root.appendingPathComponent(TypingLMModelStore.folderName, isDirectory: true)
-        let partial = partialURL(for: release, in: root)
-        let staging = stagingURL(in: root)
-        let freed = KeyboardParakeetDownload.bytesOnDisk(target) + KeyboardParakeetDownload.bytesOnDisk(staging)
-            + (CleanupV3ModelStore.fileSize(of: partial) ?? 0)
-        try? fm.removeItem(at: target.appendingPathComponent(TypingLMModelStore.completeMarker))
-        for url in [target, staging, partial] { try? fm.removeItem(at: url) }
-        return freed
-    }
-
     /// Downloads the release's zip to `partial`, from where an earlier try stopped.
     /// `progress`: the share downloaded, as it grows.
     static func fetchArchive(
@@ -266,12 +248,12 @@ private nonisolated final class TypingLMArchiveWriter: NSObject, URLSessionDataD
     }
 }
 
-/// Settings › Labs › Smart context autocorrect's download as the page shows it. Runs in the
-/// app only (never in `HEXKeyboard`): starts by itself on unmetered Wi-Fi (not cellular, a
-/// personal hotspot or Low Data Mode) with `TypingLMInstaller.freeSpaceNeeded` free on iPhones
-/// that pass `TypingLMHardwareGate.isEligible()`, pauses if the iPhone leaves Wi-Fi, and stops
-/// until asked again when cancelled (for this session) or removed (`removedByUserKey`). Tapping
-/// Download is the go-ahead for any connection.
+/// Smart context autocorrect's download, as Settings › Labs shows it until the model is here.
+/// Runs in the app only (never in `HEXKeyboard`): starts by itself on unmetered Wi-Fi (not
+/// cellular, a personal hotspot or Low Data Mode) with `TypingLMInstaller.freeSpaceNeeded` free
+/// on iPhones that pass `TypingLMHardwareGate.isEligible()`, pauses if the iPhone leaves Wi-Fi,
+/// and stops for this session when cancelled. Tapping Download is the go-ahead for any
+/// connection.
 @MainActor
 @Observable
 final class TypingLMDownload {
@@ -281,9 +263,6 @@ final class TypingLMDownload {
     ) async throws -> Void
 
     static let shared = TypingLMDownload()
-    /// Persisted when the user taps Remove so the model is not re-downloaded automatically until
-    /// they tap Download, Try again, or switch Smart context autocorrect back on.
-    static let removedByUserKey = "experiments.smartContextAutocorrect.removed"
 
     enum State: Equatable {
         case idle
@@ -300,7 +279,7 @@ final class TypingLMDownload {
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var runGeneration = 0
     @ObservationIgnored private var startedAutomatically = false
-    /// Set when the user cancels or turns the switch off in this session.
+    /// Set when the user cancels in this session.
     @ObservationIgnored private var suppressedForSession = false
     @ObservationIgnored private var watching = false
     @ObservationIgnored private let defaults: UserDefaults?
@@ -310,7 +289,6 @@ final class TypingLMDownload {
     @ObservationIgnored private let freeBytesCheck: () -> Int64?
     @ObservationIgnored private let mayAutoDownloadInProcess: () -> Bool
     @ObservationIgnored private let installRunner: InstallRunner
-    @ObservationIgnored private let removeRunner: () -> Int64
 
     init(
         defaults: UserDefaults? = KeyboardBridge.sharedDefaults,
@@ -329,8 +307,7 @@ final class TypingLMDownload {
                 },
                 preparing: onPreparing
             )
-        },
-        remove: @escaping () -> Int64 = { TypingLMInstaller.remove() }
+        }
     ) {
         self.defaults = defaults
         self.network = network
@@ -339,7 +316,6 @@ final class TypingLMDownload {
         self.freeBytesCheck = freeBytes
         self.mayAutoDownloadInProcess = mayAutoDownloadInProcess
         self.installRunner = install
-        self.removeRunner = remove
     }
 
     var isInstalled: Bool {
@@ -347,28 +323,16 @@ final class TypingLMDownload {
         return isInstalledCheck()
     }
 
-    var isRemovedByUser: Bool {
-        defaults?.bool(forKey: Self.removedByUserKey) ?? false
-    }
-
-    /// What the model takes on the iPhone now.
-    var installedBytes: Int64 {
-        _ = revision
-        return KeyboardParakeetDownload.bytesOnDisk(TypingLMModelStore.directory)
-    }
-
-    /// Starts the typing model download automatically on launch/foreground when the switch is on,
-    /// the iPhone is eligible, the model is absent, the user has not cancelled or removed it, the
+    /// Starts the typing model download automatically on launch/foreground when the iPhone is
+    /// eligible, the model is absent, the user has not cancelled it in this session, the
     /// connection is unmetered Wi-Fi, and at least `TypingLMInstaller.freeSpaceNeeded` is free.
     /// Tight disk space and transient automatic failures stay quietly at `.idle` ("Not downloaded").
     func startAutomaticallyIfNeeded() {
         guard mayAutoDownloadInProcess(),
-              FullKeyboardSettings(defaults: defaults).smartContextAutocorrect,
               isEligibleCheck(),
               !isInstalled,
               task == nil,
               !suppressedForSession,
-              !isRemovedByUser,
               case .idle = state else {
             return
         }
@@ -377,28 +341,9 @@ final class TypingLMDownload {
         beginDownload(automatic: true)
     }
 
-    /// The switch was turned on: the keyboard may try a load it had set aside again, and the
-    /// model downloads by itself on unmetered Wi-Fi.
-    func switchTurnedOn() {
-        defaults?.removeObject(forKey: KeyboardNeuralLM.loadingKey)
-        defaults?.removeObject(forKey: Self.removedByUserKey)
-        suppressedForSession = false
-        if case .failed = state { state = .idle }
-        startAutomaticallyIfNeeded()
-    }
-
-    /// The switch was turned off: a download under way stops. What is on the iPhone stays
-    /// until Remove.
-    func switchTurnedOff() {
-        suppressedForSession = true
-        stopTask()
-        if case .failed = state { state = .idle }
-    }
-
-    /// Download, tapped by the user: clears prior cancel/remove guards and runs on any connection.
+    /// Download, tapped by the user: forgets an earlier Cancel and runs on any connection.
     func start() {
         suppressedForSession = false
-        defaults?.removeObject(forKey: Self.removedByUserKey)
         beginDownload(automatic: false)
     }
 
@@ -505,32 +450,25 @@ final class TypingLMDownload {
         if case .failed = state { state = .idle }
         start()
     }
-
-    /// Remove: the download stops, the model goes, and automatic download stays off until the
-    /// user taps Download or switches Smart context autocorrect back on. Returns the bytes freed.
-    @discardableResult
-    func removeDownload() -> Int64 {
-        defaults?.set(true, forKey: Self.removedByUserKey)
-        suppressedForSession = true
-        stopTask()
-        let freed = removeRunner()
-        state = .idle
-        revision += 1
-        return freed
-    }
 }
 
-/// Under Smart context autocorrect in Settings › Labs: where its model stands in a few words,
-/// and the one thing to do about it (Download, Cancel, Try again, Remove).
+/// Smart context autocorrect in Settings › Labs, only while its model isn't on an iPhone that
+/// runs it (`isShown`): where the download stands in a few words, and the one thing to do about
+/// it (Download, Cancel, Try again). Autocorrect uses the model by itself once it is here.
 struct SmartContextStatus: View {
     let download: TypingLMDownload
-    var eligible = TypingLMHardwareGate.isEligible()
+
+    static func isShown(eligible: Bool = TypingLMHardwareGate.isEligible(), installed: Bool) -> Bool {
+        eligible && !installed
+    }
 
     var body: some View {
-        let installed = eligible && download.isInstalled
-        let bytes = installed ? download.installedBytes : 0
         VStack(alignment: .leading, spacing: 8) {
-            Text(Self.line(eligible: eligible, state: download.state, installedBytes: installed ? bytes : nil))
+            SettingsRowLabel(
+                title: String(localized: "Smart context autocorrect"),
+                detail: String(localized: "Understands the sentence to catch wrong words across languages")
+            )
+            Text(Self.line(state: download.state))
                 .font(.footnote)
                 .foregroundStyle(HexTheme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -539,20 +477,18 @@ struct SmartContextStatus: View {
                 ProgressView(value: share)
                     .tint(HexTheme.textBase)
             }
-            if eligible {
-                action(installed: installed, bytes: bytes)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(HexTheme.textBase)
-                    .buttonStyle(MultilingualStatusButtonStyle())
-            }
+            action
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(HexTheme.textBase)
+                .buttonStyle(MultilingualStatusButtonStyle())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
-        .padding(.bottom, 10)
+        .padding(.vertical, 10)
     }
 
     @ViewBuilder
-    private func action(installed: Bool, bytes: Int64) -> some View {
+    private var action: some View {
         switch download.state {
         case .downloading:
             Button("Cancel") { download.cancel() }
@@ -562,32 +498,16 @@ struct SmartContextStatus: View {
         case .failed:
             Button("Try again") { download.retry() }
                 .accessibilityIdentifier("smart-context-try-again")
-        case .idle where installed:
-            Button {
-                download.removeDownload()
-            } label: {
-                if bytes > 0 {
-                    Text("Remove (\(KeyboardParakeetDownload.wholeMegabytes(bytes)))")
-                } else {
-                    Text("Remove")
-                }
-            }
-            .accessibilityIdentifier("smart-context-remove")
         case .idle:
             Button("Download") { download.start() }
                 .accessibilityIdentifier("smart-context-download")
         }
     }
 
-    /// What the line says. `installedBytes`: what the model takes on the iPhone, nil while
-    /// it isn't there.
     static func line(
-        eligible: Bool,
         state: TypingLMDownload.State,
-        installedBytes: Int64?,
         downloadBytes: Int64 = TypingLMModelStore.release.bytes
     ) -> String {
-        guard eligible else { return String(localized: "Needs an iPhone with 6 GB of memory") }
         switch state {
         case .downloading:
             return String(localized: "Downloading…")
@@ -596,8 +516,6 @@ struct SmartContextStatus: View {
         case .failed(let message):
             return message
         case .idle:
-            // What it takes on the iPhone is on the Remove button beside it.
-            if installedBytes != nil { return String(localized: "Ready") }
             return String(localized: "Not downloaded · \(KeyboardParakeetDownload.wholeMegabytes(downloadBytes))")
         }
     }

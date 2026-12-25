@@ -2,9 +2,9 @@ import AVFAudio
 import Foundation
 import Speech
 
-/// Labs › Two-language dictation on Apple Speech: one recording read by two
-/// `SpeechAnalyzer`s, each in a language whose `SpeechTranscriber` model is installed, then
-/// merged word by word by `TwoLanguageMerger`. Shared by the app
+/// Two-language dictation, whenever Apple Speech dictates and has a second language installed:
+/// one recording read by two `SpeechAnalyzer`s, each in a language whose `SpeechTranscriber`
+/// model is installed, then merged word by word by `TwoLanguageMerger`. Shared by the app
 /// (`AppleSpeechTranscriber`) and in-keyboard dictation (`KeyboardSpeech`), so both take
 /// the same pair and the same fallbacks.
 @available(iOS 26.0, *)

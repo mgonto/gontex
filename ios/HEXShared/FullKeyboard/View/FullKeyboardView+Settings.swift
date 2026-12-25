@@ -95,15 +95,13 @@ extension FullKeyboardView {
         setNeedsLayout()
     }
 
-    /// Settings › Labs › Smart context autocorrect: while its switch is on, on an iPhone that
-    /// runs it, the keys read the neural typing model (which answers only once the keyboard
-    /// has loaded it: `KeyboardNeuralLM`). Off, they type as they always did and the model
-    /// is let go.
-    func syncSmartContext(_ settings: FullKeyboardSettings) {
-        let model: KeyboardNeuralLM? = settings.smartContextAutocorrect && TypingLMHardwareGate.isEligible() ? .shared : nil
-        guard engine.autocorrect.typingLM !== model else { return }
-        engine.autocorrect.typingLM = model
-        if model == nil { KeyboardNeuralLM.shared.unload() }
+    /// Smart context autocorrect: on an iPhone that runs it (`TypingLMHardwareGate`, 6 GB or
+    /// more), the keys read the sentence with the neural typing model, which answers only once
+    /// Hex has downloaded it and the keyboard, with Full Access, has loaded it
+    /// (`KeyboardNeuralLM`). Until then, and on other iPhones, they correct without it.
+    func syncSmartContext() {
+        guard TypingLMHardwareGate.isEligible(), engine.autocorrect.typingLM !== KeyboardNeuralLM.shared else { return }
+        engine.autocorrect.typingLM = KeyboardNeuralLM.shared
         engine.refreshSuggestions()
     }
 
@@ -130,8 +128,8 @@ extension FullKeyboardView {
                 engine.journal = journal
             }
             syncAdaptiveTouch()
-            engine.adaptiveHitTest = kbSettings.adaptiveTouchHitTest
-            syncSmartContext(kbSettings)
+            engine.adaptiveHitTest = true
+            syncSmartContext()
             // VoiceOver reads each letter back as it goes in; a word that rewrites itself would garble it.
             engine.setLiveWords(kbSettings.liveWords && !UIAccessibility.isVoiceOverRunning)
             engine.korean.isEnabled = kbSettings.koreanKeyboard
@@ -218,9 +216,9 @@ extension FullKeyboardView {
         }
     }
 
-    /// Settings › Labs › Swipe in all languages: the word lists of the other languages a swipe
+    /// Swipe in all languages: the word lists of the other languages a swipe
     /// reads beside the keys' own language's (`swipeLanguages`, less the one that leads).
-    /// Empty with one language, with the switch off, or while a language outside them types.
+    /// Empty with one language, or while a language outside them types.
     private func swipeOtherModels(_ settings: FullKeyboardSettings) -> [TypingDecoderModel] {
         guard readsAllLanguages else { return [] }
         return swipeLanguages.dropFirst().compactMap { settings.typingModel(for: $0) }

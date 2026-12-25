@@ -2,12 +2,11 @@ import CoreGraphics
 import Foundation
 import QuartzCore
 
-/// Settings › Labs › Adaptive touch, on until turned off. In the App Group so the app and
-/// the keyboard both see the switch and the reset; only quantized bias statistics live in
-/// `adaptive-touch-v2.bin`.
+/// Adaptive touch's reset (Settings › Labs › Reset touch learning) and what it says it has
+/// learned, in the App Group so the app and the keyboard both see them; only quantized bias
+/// statistics live in `adaptive-touch-v2.bin`.
 struct AdaptiveTouchSettings {
     fileprivate enum Key {
-        static let enabled = "experiments.adaptiveTouch"
         static let resetAt = "adaptiveTouch.resetAt"
         static let summaryTaps = "adaptiveTouch.summary.taps"
         static let summaryActive = "adaptiveTouch.summary.active"
@@ -19,24 +18,10 @@ struct AdaptiveTouchSettings {
         self.defaults = defaults
     }
 
-    /// On until you turn it off. Only a switch you set is saved, so a tester who turned it
-    /// off stays off (and one who turned it on stays on); while it was never touched it
-    /// follows Learn how I type, Privacy's switch for learning from your taps, which is on
-    /// until turned off too.
+    /// Always on, with no switch of its own: it follows Learn how I type, Privacy's switch for
+    /// learning from your taps, as the swipe map does.
     var isEnabled: Bool {
-        get {
-            guard let defaults else { return false }
-            return defaults.object(forKey: Key.enabled) as? Bool ?? TypingJournalSettings(defaults: defaults).isEnabled
-        }
-        nonmutating set { defaults?.set(newValue, forKey: Key.enabled) }
-    }
-
-    /// Whether Adaptive touch runs in a keyboard with Full Access (`fullAccess`) or without:
-    /// without it, only once you turned the switch on yourself. A keyboard without Full
-    /// Access may not be able to read the App Group at all (`docs/verification.md`), and then
-    /// could not tell a switch you turned off from one never touched.
-    func isEnabled(fullAccess: Bool) -> Bool {
-        fullAccess ? isEnabled : defaults?.object(forKey: Key.enabled) as? Bool == true
+        TypingJournalSettings(defaults: defaults).isEnabled
     }
 
     /// When Reset touch learning (or Delete what Hex learned) last ran: any keyboard holding
@@ -78,7 +63,7 @@ struct AdaptiveTouchSettings {
     }
 }
 
-/// What Settings says under the switch.
+/// What Settings says under Reset touch learning.
 enum AdaptiveTouchStatus: Equatable {
     /// Without Full Access the keyboard keeps its averages in memory until it closes.
     case sessionOnly
@@ -286,9 +271,9 @@ final class AdaptiveTouch {
     /// they live in memory only, and each place keeps its own until the keyboard closes.
     private static var parked: [TouchLearningPlace?: AdaptiveTouch] = [:]
 
-    /// `persistent`: the keyboard has Full Access, so the switch is read where it is kept and
-    /// the averages can be saved; without it Adaptive touch runs (in memory) only once
-    /// turned on by hand (`AdaptiveTouchSettings.isEnabled(fullAccess:)`).
+    /// Nil while Learn how I type is off (`AdaptiveTouchSettings.isEnabled`). `persistent`: the
+    /// keyboard has Full Access, so the averages can be saved; without it they live in memory
+    /// until the keyboard closes.
     /// `place`: the Duo's screen the keyboard is on (`TouchLearningPlace`).
     /// Each place has its own file and reads and saves only that one; nil is the file
     /// Adaptive touch always had. Going from one to another saves the first and loads the
@@ -296,7 +281,7 @@ final class AdaptiveTouch {
     static func sharedIfEnabled(
         settings: AdaptiveTouchSettings = AdaptiveTouchSettings(), persistent: Bool, place: TouchLearningPlace? = nil
     ) -> AdaptiveTouch? {
-        guard settings.isEnabled(fullAccess: persistent) else {
+        guard settings.isEnabled else {
             shared?.save()
             shared = nil
             parked = [:]

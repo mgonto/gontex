@@ -71,7 +71,7 @@ targets:
                 - hexwords
               public.mime-type:
                 - application/vnd.anomaly.hex-words+json
-        NSMicrophoneUsageDescription: Hex turns what you say into text. Audio stays on this iPhone unless you turn on Remote transcription in Labs, and is deleted once it's transcribed.
+        NSMicrophoneUsageDescription: Hex turns what you say into text. Audio stays on this iPhone unless you pick a Remote model in Settings › Dictation, and is deleted once it's transcribed.
         NSSpeechRecognitionUsageDescription: Hex uses Apple's on-device speech recognition to turn what you say into text. It sends nothing you say to a server.
         NSSupportsLiveActivities: true
         ITSAppUsesNonExemptEncryption: false
@@ -129,7 +129,7 @@ targets:
       path: HEXKeyboard/Info.plist
       properties:
         CFBundleDisplayName: Hex Keyboard
-        NSMicrophoneUsageDescription: Hex turns what you say into text. Audio stays on this iPhone unless you turn on Remote transcription in Labs, and is deleted once it's transcribed.
+        NSMicrophoneUsageDescription: Hex turns what you say into text. Audio stays on this iPhone unless you pick a Remote model in Settings › Dictation, and is deleted once it's transcribed.
         NSSpeechRecognitionUsageDescription: Hex uses Apple's on-device speech recognition to turn what you say into text. It sends nothing you say to a server.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -256,7 +256,7 @@ targets:
                 - hexwords
               public.mime-type:
                 - application/vnd.anomaly.hex-words+json
-        NSMicrophoneUsageDescription: Hex turns what you say into text. Audio stays on this iPhone unless you turn on Remote transcription in Labs, and is deleted once it's transcribed.
+        NSMicrophoneUsageDescription: Hex turns what you say into text. Audio stays on this iPhone unless you pick a Remote model in Settings › Dictation, and is deleted once it's transcribed.
         NSSpeechRecognitionUsageDescription: Hex uses Apple's on-device speech recognition to turn what you say into text. It sends nothing you say to a server.
         NSSupportsLiveActivities: true
         ITSAppUsesNonExemptEncryption: false
@@ -311,7 +311,7 @@ targets:
       path: HEXResearchKeyboard/Info.plist
       properties:
         CFBundleDisplayName: Hex Research Keyboard
-        NSMicrophoneUsageDescription: Hex turns what you say into text. Audio stays on this iPhone unless you turn on Remote transcription in Labs, and is deleted once it's transcribed.
+        NSMicrophoneUsageDescription: Hex turns what you say into text. Audio stays on this iPhone unless you pick a Remote model in Settings › Dictation, and is deleted once it's transcribed.
         NSSpeechRecognitionUsageDescription: Hex uses Apple's on-device speech recognition to turn what you say into text. It sends nothing you say to a server.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)

@@ -40,13 +40,13 @@ extension FullKeyboardEngine {
         return letter
     }
 
-    /// Labs › Shift key targets (`adaptiveHitTest`): the letter key a touch at `point` is read as when
-    /// your own centres (Adaptive touch, three quarters of each offset) put it nearer a
-    /// neighbouring letter than the key under it, `stock`. Anchored: only a touch within
-    /// `hitReach` of the neighbour's hit frame can move, so the middle of every key always
-    /// types that key, whatever was learned, and with no profile in use nothing moves at
-    /// all. The letter odds still have the last word (`key(at:)`), and a touch read this
-    /// way teaches nothing, as one the letter odds claimed (`ActiveTouch.claimed`).
+    /// The letter key a touch at `point` is read as (`adaptiveHitTest`) when your own centres
+    /// (Adaptive touch, three quarters of each offset) put it nearer a neighbouring letter than
+    /// the key under it, `stock`. Anchored: only a touch within `hitReach` of the neighbour's
+    /// hit frame can move, so the middle of every key always types that key, whatever was
+    /// learned, and with no profile in use nothing moves at all. The letter odds still have
+    /// the last word (`key(at:)`), and a touch read this way teaches nothing, as one the
+    /// letter odds claimed (`ActiveTouch.claimed`).
     func personalKey(at point: CGPoint, stock: KeyboardKey) -> KeyboardKey? {
         guard adaptiveHitTest, !hitOffsets.isEmpty, layerState.layer == .letters, Self.letter(of: stock) != nil,
               let pitch = autocorrect.decoderKeys?.pitch, pitch.width > 0, pitch.height > 0 else { return nil }

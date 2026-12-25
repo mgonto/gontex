@@ -96,8 +96,9 @@ The keyboard appeared (`trigger`: `appear`), the field changed while it showed
   `hexKeyPlacement`, `dictationLanguage` (BCP 47, or `automatic`), `keyboardLayout`
   (`en`/`nb`/`es`/`de`, empty for the dictation bar), `style` (dictation style),
   `adaptiveTouch` (effective enabled flag), `adaptiveTouchActive` (whether personal
-  centers are currently engaged), `adaptiveTouchHitTest` (Shift key targets),
-  `smartContextAutocorrect`, `smartContextModelInstalled`, `smartContextState`
+  centers are currently engaged), `adaptiveTouchHitTest` (Shift key targets) and
+  `smartContextAutocorrect` (both always true since they lost their switches; logs from
+  before have the switch), `smartContextModelInstalled`, `smartContextState`
   (`loaded`/`loading`/`unloaded`/`yielded`/`ineligible` or a `KeyboardNeuralLM.Reason`
   such as `notInstalled`/`shortOfMemory`/`memoryWarning`/`notOnNeuralEngine`/`loadFailed`/`loadInterrupted`),
   `keyboardAvailMB` (instant integer MB headroom from `os_proc_available_memory`, `0` when unlimited).

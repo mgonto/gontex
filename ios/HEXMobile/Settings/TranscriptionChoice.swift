@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Settings › Dictation › Model: what turns a dictation into words. A model on this iPhone
-/// (`SpeechModelChoice`) or, while Labs › Remote transcription is on, one of its services
+/// (`SpeechModelChoice`) or one of Remote transcription's services
 /// (`RemoteTranscriptionVendor`). Picking a service keeps the iPhone's model as it was: it
 /// transcribes whenever the service can't.
 enum TranscriptionChoice: Hashable {
@@ -10,22 +10,20 @@ enum TranscriptionChoice: Hashable {
     case local(SpeechModelChoice?)
     case remote(RemoteTranscriptionVendor)
 
-    /// What the menu offers: the iPhone's models, then every service while the Labs switch is
-    /// on. One entry is no choice, and the row doesn't show.
-    static func options(modelsFit: Bool, remote: RemoteTranscriptionSettings) -> [TranscriptionChoice] {
+    /// What the menu offers: the iPhone's models, then every service.
+    static func options(modelsFit: Bool) -> [TranscriptionChoice] {
         let local: [TranscriptionChoice] = modelsFit ? SpeechModelChoice.allCases.map { .local($0) } : [.local(nil)]
-        guard remote.isEnabled else { return local }
         return local + RemoteTranscriptionVendor.allCases.map { .remote($0) }
     }
 
-    /// The one picked: the service while the Labs switch is on and the row is on a service
+    /// The one picked: the service while the row is on one
     /// (`RemoteTranscriptionSettings.isPicked`), else the iPhone's model.
     static func current(
         modelsFit: Bool,
         localModel: SpeechModelChoice,
         remote: RemoteTranscriptionSettings
     ) -> TranscriptionChoice {
-        if remote.isEnabled, remote.isPicked { return .remote(remote.vendor) }
+        if remote.isPicked { return .remote(remote.vendor) }
         return .local(modelsFit ? localModel : nil)
     }
 

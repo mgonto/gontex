@@ -1,6 +1,6 @@
 import Foundation
 
-/// Settings › Labs › Smart context autocorrect in Swipe typing: re-ranks a swipe stroke's
+/// Smart context autocorrect in Swipe typing: re-ranks a swipe stroke's
 /// `SwipeDecoder` candidates using the already-loaded `TypingLMSnapshot` worked out at the word
 /// boundary (`KeyboardNeuralLM.shared`).
 ///

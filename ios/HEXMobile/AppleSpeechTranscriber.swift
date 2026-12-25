@@ -302,13 +302,11 @@ actor AppleSpeechTranscriber: LocalTranscribing {
             throw TranscriberError.unavailable
         }
 
-        // Labs › Two-language dictation: the same recording read by a second installed
-        // language too, merged word by word. Off, or without a usable second language, the
-        // single-language path below runs exactly as before.
+        // Two-language dictation: the same recording read by a second installed language too,
+        // merged word by word. Without a usable second language, the single-language path
+        // below runs.
         lastTranscriptLanguage = nil
-        let twoLanguage = TwoLanguageDictationSettings()
-        if twoLanguage.isEnabled,
-           let pair = await AppleSpeechTwoLanguage.usablePair(for: language),
+        if let pair = await AppleSpeechTwoLanguage.usablePair(for: language),
            let merged = await AppleSpeechTwoLanguage.transcribe(
                audioURL,
                pair: pair,

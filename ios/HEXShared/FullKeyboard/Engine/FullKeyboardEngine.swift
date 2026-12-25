@@ -115,8 +115,8 @@ final class FullKeyboardEngine {
     /// Record typing logs (Privacy › Advanced); nil while it is off, in fields it skips, and in the
     /// app's fixtures. Every call through it is skipped (arguments too) while nil.
     var typingLog: TypingLogger? { didSet { autocorrect.recordsNeuralDiagnostic = typingLog != nil } }
-    /// Adaptive touch (Labs): personal key centres for Spatial autocorrect, in place of
-    /// `tapOffsets`, learned from taps with evidence of what you meant. Nil while off.
+    /// Adaptive touch: personal key centres for Spatial autocorrect, in place of `tapOffsets`,
+    /// learned from taps with evidence of what you meant. Nil while Learn how I type is off.
     var adaptiveTouch: AdaptiveTouch? {
         didSet {
             guard adaptiveTouch !== oldValue else { return }
@@ -130,9 +130,9 @@ final class FullKeyboardEngine {
 
     /// Adaptive touch where this field lets it learn (text or web search allowing autocorrect).
     var adaptiveLearning: AdaptiveTouch?
-    /// Settings › Labs › Shift key targets: the keys themselves read a touch with Adaptive
-    /// touch's personal centres, in a band along each border (`personalKey`). Off, only the
-    /// decoder reads them.
+    /// The keys themselves read a touch with Adaptive touch's personal centres, in a band along
+    /// each border (`personalKey`). Always on in the keyboard (`FullKeyboardView.syncSettings`);
+    /// off, only the decoder reads them, which tests and replays compare against.
     var adaptiveHitTest = false {
         didSet { if adaptiveHitTest != oldValue { syncDecoderKeys() } }
     }
@@ -1107,7 +1107,7 @@ final class FullKeyboardEngine {
 
     var finishedWord: FinishedWord?
     var retroactiveRepair = RetroactiveWordRepair.State()
-    /// Labs › Smart context autocorrect (`FullKeyboardEngine+NeuralLM`).
+    /// Smart context autocorrect (`FullKeyboardEngine+NeuralLM`).
     var neuralTyping = NeuralTyping()
     /// Labs › Words fix themselves as you type (`FullKeyboardEngine+LiveWords`).
     var liveWords = LiveWords()
