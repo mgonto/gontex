@@ -47,13 +47,15 @@ TYPE IN YOUR LANGUAGES TOGETHER
 
 Pick your languages once in Settings › Keyboard › Languages. Autocorrect checks two of them on the same keys, so a word that either language knows is left alone and a typo is fixed in the language you were writing in.
 
-Turn on Swipe in all languages in Labs and every language you swipe in is read at once. The space bar says "Multi" and you never switch before a swipe. It works with English and Spanish out of the box, and with French, Polish and German once you turn those on in Labs.
+A swipe reads all of your languages at once. The space bar says "Multi" and you never switch before a swipe. It works with English, Spanish, French, Polish, Italian, Portuguese and Norwegian, and with German once you turn on German spatial autocorrect in Labs.
+
+The keyboard also learns where your thumbs land on each key, and moves the keys toward them.
 
 DICTATE IN THEM TOO
 
-Dictation runs on your iPhone. The Multilingual speech model understands 25 European languages, even when you mix them in one sentence, and Gontex downloads it by itself the first time you open the app on Wi-Fi. Two-language dictation listens to the same recording in your two languages, and Keyboard words in dictation gives dictation the names and slang your keyboard already learned from you.
+Dictation runs on your iPhone. The Multilingual speech model understands 25 European languages, even when you mix them in one sentence, and Gontex downloads it by itself the first time you open the app on Wi-Fi. When Apple's speech recognition does the work instead, Gontex listens to the same recording in your first two languages and keeps the better match. Dictation also listens for the names and slang your keyboard already learned from you.
 
-If you would rather use a speech service in the cloud, Remote transcription sends your dictation to ElevenLabs or AssemblyAI with your own API key. It is off until you turn it on and save a key, and without it your voice stays on your iPhone.
+If you would rather use a speech service in the cloud, Remote transcription sends your dictation to ElevenLabs or AssemblyAI with your own API key. Until you pick one in Settings › Dictation and save a key, your voice stays on your iPhone.
 
 SPANISH THE WAY WE WRITE IT IN ARGENTINA AND URUGUAY
 
@@ -63,7 +65,7 @@ No opening ¿ and ¡ makes dictation write Spanish the way people text it: "Cóm
 
 FOLDED AND UNFOLDED
 
-On an iPhone Duo your thumbs land in different places on the cover screen and on the inner screen. Gontex can learn how you tap on each one separately, so what it learned unfolded doesn't hurt your typing when the iPhone is folded. On the inner screen the keyboard splits in two, with each half under a thumb.
+On an iPhone Duo your thumbs land in different places on the cover screen and on the inner screen. Gontex learns how you tap on each one separately, so what it learned unfolded doesn't hurt your typing when the iPhone is folded. On the inner screen the keyboard splits in two, with each half under a thumb.
 
 SMALL THINGS I WANTED
 
@@ -71,11 +73,11 @@ Pull down on the keyboard to undo an autocorrect. Swipe the space bar to delete 
 
 PRIVATE BY DEFAULT
 
-There is no account, no ads, no analytics and no tracking. What you type and say stays on your iPhone, and Gontex only learns single words and where your taps land, never your sentences. The one exception is Remote transcription, which you turn on yourself with your own key.
+There is no account, no ads, no analytics and no tracking. What you type and say stays on your iPhone, and Gontex only learns single words and where your taps land, never your sentences. The one exception is Remote transcription, which works only after you pick a service and save your own key.
 
 ABOUT FULL ACCESS
 
-Gontex Keyboard asks for Full Access so it can use the microphone you allowed for Gontex and share your settings and dictations with the Gontex app. With Remote transcription off, the keyboard makes no network requests. Typing works without Full Access.
+Gontex Keyboard asks for Full Access so it can use the microphone you allowed for Gontex and share your settings and dictations with the Gontex app. Unless you use Remote transcription, the keyboard makes no network requests. Typing works without Full Access.
 
 FREE AND OPEN SOURCE
 
@@ -83,7 +85,7 @@ Gontex is free, and its code is public at github.com/mgonto/gontex. Hex is at gi
 
 REQUIREMENTS
 
-iPhone with iOS 18 or later. The Multilingual speech model needs an iPhone with 6 GB of memory and a 632 MB download on Wi-Fi. Two-language dictation and Keyboard words in dictation need iOS 26. Most of what is described here is a switch in Settings › Labs that is off until you turn it on.
+iPhone with iOS 18 or later. The Multilingual speech model needs an iPhone with 6 GB of memory and a 632 MB download on Wi-Fi. Autocorrect that reads the whole sentence needs the same memory and a 69.5 MB download. Two languages with Apple's speech recognition need iOS 26. Spanish with vos, No opening ¿ and ¡, and both Small things are off until you turn them on in Settings › Labs.
 ```
 
 ## Spanish (Mexico)
@@ -109,31 +111,33 @@ bilingüe,español,inglés,deslizar,dictado,voz,autocorrector,spanglish,vos,arge
 ```
 
 ```text description.es
-Gontex es un teclado para quienes escriben y hablan en más de un idioma todo el día. La mayoría de los teclados te hacen elegir un idioma antes de escribir, y eso deja de funcionar cuando la mitad de tus mensajes mezclan dos. Gontex lee tus idiomas juntos, ya sea que toques las teclas, deslices o dictes.
+Gontex es un teclado para quienes escriben y hablan en más de un idioma todo el día. La mayoría de los teclados te hacen elegir un idioma antes de escribir, y eso no sirve cuando la mitad de tus mensajes mezclan dos. Gontex lee tus idiomas juntos, toques, deslices o dictes.
 
 Gontex es un fork de Hex, el teclado de dictado de código abierto. Gracias a todos los que hacen Hex. La mayor parte de lo bueno de este teclado es trabajo de ellos, y Gontex sigue incorporando lo que publican. Lo que agregué yo es la parte de vivir en varios idiomas a la vez.
 
 ESCRIBÍ EN TUS IDIOMAS JUNTOS
 
-Elegí tus idiomas una sola vez en Settings › Keyboard › Languages. El autocorrector revisa dos en las mismas teclas, así que una palabra que cualquiera de los dos conoce queda como está y un error se corrige en el idioma en el que venías escribiendo.
+Elegí tus idiomas una sola vez en Settings › Keyboard › Languages. El autocorrector revisa dos en las mismas teclas, así que una palabra que cualquiera de los dos conoce queda como está y un error se corrige en el idioma que venías usando.
 
-Activá Swipe in all languages en Labs y se leen a la vez todos los idiomas en los que deslizás. La barra espaciadora dice "Multi" y nunca cambiás de idioma antes de deslizar. Funciona con inglés y español de entrada, y con francés, polaco y alemán cuando los activás en Labs.
+Al deslizar se leen todos tus idiomas a la vez. La barra espaciadora dice "Multi" y nunca cambiás de idioma antes. Funciona con inglés, español, francés, polaco, italiano, portugués y noruego, y con alemán cuando activás German spatial autocorrect en Labs.
+
+El teclado también aprende dónde caen tus pulgares y acerca las teclas a ellos.
 
 DICTÁ EN ELLOS TAMBIÉN
 
-El dictado corre en tu iPhone. El modelo de voz Multilingual entiende 25 idiomas europeos, incluso mezclados en una misma oración, y Gontex lo descarga solo la primera vez que abrís la app con Wi-Fi. Two-language dictation escucha la misma grabación en tus dos idiomas, y Keyboard words in dictation le pasa al dictado los nombres y las palabras que el teclado ya aprendió de vos.
+El dictado corre en tu iPhone. El modelo de voz Multilingual entiende 25 idiomas europeos, incluso mezclados en una misma oración, y Gontex lo descarga solo la primera vez que abrís la app con Wi-Fi. Con el reconocimiento de voz de Apple, Gontex escucha la misma grabación en tus dos primeros idiomas y se queda con la mejor versión. El dictado también reconoce los nombres y las palabras que el teclado aprendió de vos.
 
-Si preferís un servicio de voz en la nube, Remote transcription manda tu dictado a ElevenLabs o AssemblyAI con tu propia clave de API. Está apagado hasta que lo activás y guardás una clave, y sin eso tu voz se queda en tu iPhone.
+Si preferís un servicio de voz en la nube, Remote transcription manda tu dictado a ElevenLabs o AssemblyAI con tu propia clave de API. Hasta que elijas uno en Settings › Dictation y guardes una clave, tu voz se queda en tu iPhone.
 
 EL ESPAÑOL COMO LO ESCRIBIMOS EN ARGENTINA Y URUGUAY
 
-Un modelo de escritura en español se arma con libros, y los libros se escriben de tú. Por eso el teclado convierte "queres" en "quieres" y "decime" en "decirme". Activá Spanish with vos y el teclado sabe vos cuando tocás las teclas y cuando deslizás: "tenés", "podés", "mirá", "fijate", "contame". También sabe las palabras que las listas de España y México no tienen, como "laburo" y "quilombo".
+Un modelo de escritura en español se arma con libros, y los libros se escriben de tú. Por eso el teclado convierte "queres" en "quieres" y "decime" en "decirme". Activá Spanish with vos y el teclado sabe vos, toques o deslices: "tenés", "podés", "mirá", "fijate", "contame". También sabe palabras que las listas de España y México no tienen, como "laburo" y "quilombo".
 
-No opening ¿ and ¡ hace que el dictado escriba el español como se escribe en un chat: "Cómo estás?" y "Qué bueno!".
+No opening ¿ and ¡ hace que el dictado escriba el español como en un chat: "Cómo estás?" y "Qué bueno!".
 
 PLEGADO Y DESPLEGADO
 
-En un iPhone Duo los pulgares caen en lugares distintos en la pantalla de afuera y en la de adentro. Gontex puede aprender cómo tocás en cada una por separado, así lo que aprendió con el iPhone abierto no te arruina la escritura cuando está cerrado. En la pantalla de adentro el teclado se divide en dos, con una mitad debajo de cada pulgar.
+En un iPhone Duo los pulgares caen en lugares distintos en la pantalla de afuera y en la de adentro. Gontex aprende cómo tocás en cada una por separado, así que lo que aprendió abierto no te molesta cuando está cerrado. Adentro el teclado se divide en dos, con una mitad debajo de cada pulgar.
 
 COSAS CHICAS QUE QUERÍA
 
@@ -141,11 +145,11 @@ Tirá el teclado hacia abajo para deshacer una autocorrección. Deslizá la barr
 
 PRIVADO DE ENTRADA
 
-No hay cuenta, ni publicidad, ni analíticas, ni seguimiento. Lo que escribís y decís se queda en tu iPhone, y Gontex aprende solo palabras sueltas y dónde caen tus toques, nunca tus oraciones. La única excepción es Remote transcription, que activás vos con tu propia clave.
+No hay cuenta, ni publicidad, ni analíticas, ni seguimiento. Lo que escribís y decís se queda en tu iPhone, y Gontex aprende solo palabras sueltas y dónde caen tus toques, nunca tus oraciones. La única excepción es Remote transcription, que solo funciona si elegís un servicio y guardás tu propia clave.
 
 SOBRE EL ACCESO TOTAL
 
-Gontex Keyboard pide Acceso total para usar el micrófono que le permitiste a Gontex y compartir tus ajustes y dictados con la app. Con Remote transcription apagado, el teclado no hace ningún pedido de red. Para escribir no hace falta Acceso total.
+Gontex Keyboard pide Acceso total para usar el micrófono que le permitiste a Gontex y compartir tus ajustes y dictados con la app. Si no usás Remote transcription, el teclado no hace ningún pedido de red. Para escribir no hace falta.
 
 GRATIS Y DE CÓDIGO ABIERTO
 
@@ -153,7 +157,7 @@ Gontex es gratis y su código es público en github.com/mgonto/gontex. Hex está
 
 REQUISITOS
 
-iPhone con iOS 18 o posterior. La app está en inglés. El modelo de voz Multilingual necesita un iPhone con 6 GB de memoria y una descarga de 632 MB por Wi-Fi. Two-language dictation y Keyboard words in dictation necesitan iOS 26. Casi todo lo que se describe acá es un interruptor en Settings › Labs que está apagado hasta que lo activás.
+iPhone con iOS 18 o posterior. La app está en inglés. El modelo de voz Multilingual necesita un iPhone con 6 GB de memoria y una descarga de 632 MB por Wi-Fi. El autocorrector que lee la oración entera necesita la misma memoria y una descarga de 69,5 MB. Dictar en dos idiomas con la voz de Apple necesita iOS 26. Spanish with vos, No opening ¿ and ¡ y las dos Cosas chicas están apagados hasta que los actives en Settings › Labs.
 ```
 
 The app's own screens are in English, so the Spanish text names each switch as the app
@@ -171,6 +175,10 @@ The fields are the newest version's; an earlier version's text stays below it as
 ### 1.2
 
 ```text whatsnew
+Several languages at once, with nothing to turn on. Swipe in all languages, Two-language dictation, Keyboard words in dictation, Smart context autocorrect, Adaptive touch and Shift key targets are now always on, and their switches are gone from Labs. With two or more languages you can swipe in, the space bar says "Multi", and the first language in Settings › Keyboard › Languages sets the keys.
+
+Remote transcription has no switch either: its services are always listed in Settings › Dictation › Model, and nothing is sent until you pick one and save a key.
+
 Swipe typing now learns how you swipe. Gontex learns where your swipes pass each key and reads your next swipes against that. It learns from what you do with a swiped word: leave it, pick another one from the strip, or delete it and try again. It stays on your iPhone, works while Learn how I type is on, and Reset touch learning in Labs clears it.
 
 On an iPhone Duo, the cover screen and the inner screen now always learn your touches separately, for taps and for swipes. The two Labs switches for this are gone.
@@ -179,12 +187,16 @@ Spanish with vos, in Labs, knows the words of an everyday Argentine chat: chau, 
 
 Two new switches in Labs, both off until you turn them on: Tools in the bar, and Words fix themselves as you type.
 
-Fixed: with Swipe in all languages on, everyday words that are also in your Contacts, such as todo, could come out as another word.
+Fixed: when you swipe in several languages, everyday words that are also in your Contacts, such as todo, could come out as another word.
 
 Fixed: on an iPhone Duo, taps right after unfolding could type stray letters, and the keyboard could draw the cover screen's keys stretched across the inner screen.
 ```
 
 ```text whatsnew.es
+Varios idiomas a la vez, sin activar nada. Swipe in all languages, Two-language dictation, Keyboard words in dictation, Smart context autocorrect, Adaptive touch y Shift key targets ahora están siempre activados, y sus interruptores ya no están en Labs. Con dos o más idiomas en los que podés deslizar, la barra espaciadora dice "Multi", y el primer idioma de Settings › Keyboard › Languages define las teclas.
+
+Remote transcription tampoco tiene interruptor: sus servicios están siempre en Settings › Dictation › Model, y no se manda nada hasta que elijas uno y guardes una clave.
+
 Al deslizar, Gontex ahora aprende cómo lo hacés: por dónde pasan tus trazos en cada tecla, y lee los siguientes contra eso. Aprende de lo que hacés con una palabra deslizada: la dejás, elegís otra de la barra, o la borrás y probás de nuevo. Se queda en tu iPhone, funciona mientras Learn how I type está activado, y Reset touch learning en Labs lo borra.
 
 En un iPhone Duo, la pantalla de afuera y la de adentro ahora siempre aprenden tus toques por separado, al tocar y al deslizar. Los dos interruptores de Labs para esto ya no están.
@@ -193,7 +205,7 @@ Spanish with vos, en Labs, conoce las palabras de un chat argentino de todos los
 
 Dos interruptores nuevos en Labs, apagados hasta que los prendas: Tools in the bar y Words fix themselves as you type.
 
-Arreglado: con Swipe in all languages activado, palabras de todos los días que también están en tus contactos, como todo, podían salir como otra palabra.
+Arreglado: al deslizar en varios idiomas, palabras de todos los días que también están en tus contactos, como todo, podían salir como otra palabra.
 
 Arreglado: en un iPhone Duo, tocar justo después de desplegarlo podía escribir letras de más, y el teclado podía dibujar las teclas de la pantalla de afuera estiradas sobre la de adentro.
 ```
@@ -271,7 +283,7 @@ another app's name.
 | --- | --- | --- |
 | `1-keyboard.png` | The keyboard, fixing a typo | `full-keyboard-typing` |
 | `2-dictation.png` | A dictation just inserted, with Undo dictation | `full-keyboard-inserted-dark` |
-| `3-languages.png` | Labs, at Swipe in all languages and Spanish with vos | `settings-experiments-on`, scrolled to Languages |
+| `3-languages.png` | Labs, at Swipe typing in more languages and Spanish with vos | `settings-experiments-on`, scrolled to Languages |
 | `4-home.png` | Home | `settings-home` |
 | `5-dictation-settings.png` | Settings › Dictation | `settings-dictation` |
 
@@ -293,17 +305,17 @@ an opaque bitmap (`CGImageAlphaInfo.noneSkipLast`) before uploading.
 ```text review
 Gontex is a fork of Hex (App Store ID 6836837368), which is open source under the MIT License: github.com/anomalyco/hex. Gontex's code is at github.com/mgonto/gontex. The fork is credited in the description and in Settings › Acknowledgements, which carries Hex's license notice.
 
-What Gontex adds to Hex, each a switch in Settings › Labs:
+What Gontex adds to Hex, always on:
 - Swipe in all languages: swipe typing reads every chosen language at once (the space bar says "Multi").
-- Spanish with vos: a Spanish typing model with the verb forms and words of Argentina and Uruguay.
-- Keyboard words in dictation, No opening ¿ and ¡, Pull down to undo autocorrect, Swipe space to delete a word.
-- Remote transcription: optional dictation through ElevenLabs or AssemblyAI with the person's own API key.
+- Keyboard words in dictation: dictation listens for the words the keyboard learned.
+- Remote transcription: optional dictation through ElevenLabs or AssemblyAI with the person's own API key. Both are listed in Settings › Dictation › Model; no audio leaves the iPhone until the person picks one and saves a key.
+- While Privacy › Learn how I type is on, the keyboard learns where the person taps and swipes each key, apart for a foldable iPhone's two screens. It stays on the iPhone.
 
-Without a switch, while Privacy › Learn how I type is on: a foldable iPhone's keyboard learns the cover screen and the inner screen apart, and swipe typing learns where swipes pass each key. Both stay on the iPhone.
+As switches in Settings › Labs, off by default: Spanish with vos (verb forms and words of Argentina and Uruguay), No opening ¿ and ¡, Pull down to undo autocorrect, Swipe space to delete a word.
 
-To try it: open Gontex and follow the setup, which adds Gontex Keyboard in Settings › General › Keyboard › Keyboards. Then pick English and Español in Gontex › Settings › Keyboard › Languages and turn on Swipe in all languages in Labs.
+To try it: open Gontex and follow the setup, which adds Gontex Keyboard in Settings › General › Keyboard › Keyboards. Then pick English and Español in Gontex › Settings › Keyboard › Languages: a swipe can now be a word of either.
 
-Full Access: the keyboard types without it. It is asked for so the keyboard can dictate with the microphone and share settings with the app. The keyboard makes no network requests unless Remote transcription is on.
+Full Access: the keyboard types without it. It is asked for so the keyboard can dictate with the microphone and share settings with the app. The keyboard makes no network requests unless a Remote transcription service is picked and has a key.
 
 Background audio (guideline 2.5.4): Gontex records in the background; it does not play sound there. The audio background mode keeps the microphone recording a dictation while Gontex is not on screen. Without it, going to another app or locking the iPhone would cut the dictation off. To see it, once the speech model has downloaded:
 1. Open Control Center and tap Gontex's Dictate control (added as under Widgets below). Gontex opens and starts recording.
@@ -315,11 +327,11 @@ Widgets: Gontex has no Home Screen or Lock Screen widgets. Its widget extension 
 - A Control Center control, Dictate with Gontex. To add it: open Control Center, tap + at the top left, tap Add a Control, search for Gontex and tap its Dictate control.
 - A Live Activity (Dynamic Island and Lock Screen), which appears by itself while a dictation started from that control, the Action Button, Siri or Shortcuts is recording, with Done and Cancel.
 
-Remote transcription needs an ElevenLabs or AssemblyAI API key, entered in Settings › Dictation, and is off by default. Everything else can be reviewed without it.
+Remote transcription needs an ElevenLabs or AssemblyAI API key, entered in Settings › Dictation under the picked service, and does nothing without one. Everything else can be reviewed without it.
 
-New in 1.2: the two kinds of touch learning above, which replace two Labs switches (Learn folded and unfolded separately, Swipe with touch learning), more words and verb forms in Spanish with vos, two new Labs switches that are off by default (Tools in the bar, Words fix themselves as you type), and fixes to swiping in two languages and to typing right after an iPhone Duo is unfolded. Reset touch learning in Settings › Labs clears what was learned.
+New in 1.2: Two-language dictation, Keyboard words in dictation, Swipe in all languages, Smart context autocorrect, Adaptive touch, Shift key targets and Remote transcription lost their Labs switches and are always available. Swipes teach the keyboard too. More words in Spanish with vos, two new Labs switches (Tools in the bar, Words fix themselves as you type), and fixes. Reset touch learning in Settings › Labs clears what was learned.
 
-Since 1.1: the Multilingual speech model is the one dictation uses on iPhones with 6 GB of memory, unless English is picked in Settings › Dictation › Model, and it downloads when the app is first opened on Wi-Fi. AssemblyAI is a second service for Remote transcription. No account or sign-in exists anywhere in the app.
+On iPhones with 6 GB of memory, two models download by themselves on Wi-Fi: Multilingual speech (632 MB) and Smart context autocorrect (69.5 MB). The app works without them until then. There is no account or sign-in anywhere in the app.
 ```
 
 Apple rejected 1.2 (809) on 24 December 2026 over the first two of these: under guideline
