@@ -17,6 +17,8 @@ nonisolated struct SuggestionSearch: Sendable {
     /// The boundary's odds for the word being typed, when they are ready (Smart
     /// context autocorrect): the worker reranks completions with them, as the keys do.
     var neural: TypingLMSnapshot?
+    /// The words you use most, while the keys lean on them.
+    var leans: WordLeans?
     var offensive: OffensiveWords
     var swearing: Bool
     var ownTerms: [String]
@@ -40,7 +42,7 @@ nonisolated struct SuggestionSearch: Sendable {
     /// (`neural`), whose odds rerank them; without it, the strip completes exactly as before.
     private var completions: [String] {
         guard let model, neural != nil || token.count <= 6 else { return [] }
-        return model.completions(of: token.lowercased(), after: previous, allowing: allows, neural: neural)
+        return model.completions(of: token.lowercased(), after: previous, allowing: allows, neural: neural, leans: leans)
     }
 
     func allows(_ word: String) -> Bool {
@@ -51,6 +53,7 @@ nonisolated struct SuggestionSearch: Sendable {
     func decide(valid: Bool) -> TypingDecoder.Decision? {
         guard var decoder, let keys, token.count >= 2, taps.count == token.count,
               !token.contains("'") else { return nil }
+        decoder.leans = leans
         let lower = token.lowercased()
         if token != lower { decoder.parameters.contextualValidMargin = decoder.parameters.validMargin }
         func ownCapitals(_ word: String) -> Bool {

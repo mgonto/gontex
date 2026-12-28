@@ -345,7 +345,7 @@ final class FullKeyboardEngine {
         swipedWord = nil
         swipeRetries.forget()
         finishedWord = nil
-        stagedOwnWord = nil
+        forgetStagedWords()
         LearnedWordsStore.beginSession()
         retroactiveRepair.resetForField()
         autocorrect.forgetCorrection()
@@ -380,7 +380,7 @@ final class FullKeyboardEngine {
         tokenTaps.removeAll()
         swipedWord = nil
         finishedWord = nil
-        stagedOwnWord = nil
+        forgetStagedWords()
         retroactiveRepair.cursorMoved()
         syncAdaptiveField()
         adaptiveTouch?.forget()
@@ -398,7 +398,7 @@ final class FullKeyboardEngine {
     func forgetTextAroundKeys() {
         forgetTypingContext()
         finishedWord = nil
-        stagedOwnWord = nil
+        forgetStagedWords()
         retroactiveRepair.cursorMoved()
         swipedWord = nil
         swipeRetries.forget()
@@ -879,7 +879,7 @@ final class FullKeyboardEngine {
         forgetTypingContext()
         tokenTaps.removeAll()
         finishedWord = nil
-        stagedOwnWord = nil
+        forgetStagedWords()
         retroactiveRepair.cursorMoved()
         adaptiveTouch?.forget()
         suggestionSpaceBefore = nil
@@ -1122,6 +1122,8 @@ final class FullKeyboardEngine {
     /// A word typed as it is that may be your own, until the next word shows it stood
     /// (`FullKeyboardEngine+OwnWords`).
     var stagedOwnWord: StagedOwnWord?
+    /// How often you use each word (`FullKeyboardEngine+WordUse`).
+    var wordUse = WordUse()
 
     /// Corrects the word before the cursor as `ending` (a space or a closing mark) finishes
     /// it, and revises the word before it now that this one follows (`RetroactiveWordRepair`).

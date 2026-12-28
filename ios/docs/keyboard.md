@@ -126,8 +126,10 @@ Touch learning by screen), and
 word-level pairs with counts and at
 most one word of context on each side. With the switch on, Swipe typing also learns its
 own map of where your swipes pass each key, in a file of its own (the swipe map, under
-Touch learning by screen). Only plain text fields that allow
-autocorrect count (`TypingJournal.allows`). Nothing leaves the iPhone.
+Touch learning by screen), and the keyboard keeps a list of the everyday words you
+use with how often (`word-uses.json`; single words, never what stood around them; see
+[Lean towards the words you use most](#lean-towards-the-words-you-use-most)). Only plain
+text fields that allow autocorrect count (`TypingJournal.allows`). Nothing leaves the iPhone.
 
 - **Typing:** words you erase and retype, autocorrect fixes you undo from the
   strip (or by erasing the correction with backspace and retyping what you
@@ -993,6 +995,39 @@ What it costs after space is mostly rare words typed on purpose that no list has
 are learned or kept. Google's taps are its [Tap Typing with Touch Sensing
 Images](https://github.com/google-research-datasets/tap-typing-with-touch-sensing-images)
 dataset, CC BY 4.0.
+
+## Lean towards the words you use most
+
+Always on while Learn how I type is (Settings › Privacy), as it is until turned off. With that
+off, nothing is counted and the keys read as without it.
+
+- **What is counted (`WordUseStore`, `word-uses.json` in the App Group):** words of two
+  letters or more that a typing model the keys read has, whichever way they went in: tapped,
+  corrected, swiped or picked from the strip. A word counts once the next one went in and it
+  still stands between the two (`FullKeyboardEngine.wordWentIn`), as what it reads then: one
+  erased, typed over or swapped for another reading doesn't count, nor does the last word of
+  a message, an address, or a word Hex never suggests. A count halves every 30 days, and the
+  list keeps the 2,000 most used words. Only fields Learn how I type may learn from count.
+- **What it is worth (`WordLeans`):** ln(1 + uses / (2,000 × the word's share in the word
+  list)) nats, at most 1.5, from the third recent use on. A word everyone says all the time
+  gains little; one you say more than most gains more.
+- **Swipes:** the readings of a swipe whose path fits within 2.5 nats of the leading one's
+  gain that much before the best is picked, after the languages were merged. A path that says
+  clearly which word it is stays that word.
+- **Taps:** it only chooses among the fixes of a word that is no word, those that fit the
+  taps about as well and that autocorrect would make by itself. It never changes a word typed
+  right, and never makes a fix autocorrect wouldn't.
+- **The strip:** completions gain the same, and a word you use often can join them.
+- **Seeing and erasing it:** Typing insights lists Words you use most. Turning Learn how I
+  type off stops the count and the lean and keeps the list for when it is on again. "Delete
+  what Hex learned" erases the list with the rest, and what a running keyboard still holds is
+  dropped.
+
+Replayed on one person's logs (743 labelled swipes in English and Spanish, 635 of them read
+right before): five days of counts change none of them. With each count five or twenty times
+over, as after weeks of use, 8 more are right and 2 fewer. The strip offered 331 tapped words
+after 1,205 letters of 1,805 before and 1,162 after. Of about 1,600 generated swipes for each
+of English, Spanish, French, German and Polish, no more than 3 are lost.
 
 ## Offensive words (Settings › Keyboard › Suggest swear words)
 

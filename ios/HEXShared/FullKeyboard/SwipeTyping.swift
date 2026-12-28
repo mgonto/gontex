@@ -305,7 +305,9 @@ final class SwipeTyping {
                 in: other, snapshot: snapshot
             ).candidates
         }
-        let scored = merged(ownScored, others: theirs, leans: leans, limit: limit)
+        let plain = merged(ownScored, others: theirs, leans: leans, limit: limit)
+        let scored = engine.autocorrect.wordLeans?.leaned(plain) ?? plain
+        engine.wordUse.leanedFrom = scored.first?.text == plain.first?.text ? nil : plain.first?.text
         let capsLock = engine.shift.state == .locked
         let words = offeringOwnCapitals(scored.map(\.text))
         let adjustedDiagnostic = neuralDiagnostic.map { diag in
@@ -530,7 +532,8 @@ final class SwipeTyping {
     ) -> [String] {
         let own = rankedCandidates(candidates, snapshot: snapshot).candidates
         let theirRanked = zip(others, theirs).map { rankedCandidates($1, in: $0, snapshot: snapshot).candidates }
-        return merged(own, others: theirRanked, leans: leans, limit: limit).map(\.text)
+        let plain = merged(own, others: theirRanked, leans: leans, limit: limit)
+        return (engine.autocorrect.wordLeans?.leaned(plain) ?? plain).map(\.text)
     }
 
     /// `other` is another language's decoder when the readings are its own (Swipe in all
@@ -592,7 +595,7 @@ final class SwipeTyping {
         let leftContext = engine.swipeLeftContext
         let leans = languageLeans(leftContext: leftContext)
         let initialSnapshot = engine.swipeNeuralSnapshot(leftContext: leftContext)
-        let previewLimit = initialSnapshot != nil ? SwipeNeuralBlend.previewCandidateLimit : 3
+        let previewLimit = initialSnapshot != nil || engine.autocorrect.wordLeans != nil ? SwipeNeuralBlend.previewCandidateLimit : 3
         let points = swipe.stroke.points.map(engine.layout.joinedForSwipe), times = swipe.stroke.times, generation = generation
         Self.previewQueue.async { [weak self] in
             let candidates = decoder.decode(points, times: times, keys: keys, previous: previous, startsSentence: startsSentence, limit: previewLimit)

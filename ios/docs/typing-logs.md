@@ -351,7 +351,8 @@ emits `autocorrect_undo` with `revertedVia: "retype"` and no text mutation.
 
 `ui(action: "swipe_end")` includes `topScore` (negative ranked decoder cost),
 `margin` (runner-up cost minus first cost), `partnerLanguage`, and `chosenRank`
-(the committed reading's rank, or `"miss"` for an empty result). The existing
+(the committed reading's rank, or `"miss"` for an empty result). `leanedFrom` is
+the reading that led before your most used words changed it (null when they didn't). The existing
 `readings` stay local. `ms` remains available to old readers.
 
 `ui(action: "swipe_learn")` is written when the swipe map learns a swipe (see

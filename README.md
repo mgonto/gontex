@@ -42,6 +42,14 @@ Labs that is off until you turn it on:
   "pasame", "bancame") cost what a chat makes of them, not what the books
   count. Tú is untouched. See
   [`ios/docs/keyboard.md`](ios/docs/keyboard.md#spanish-with-vos-settings--labs--spanish-with-vos).
+- **Lean towards the words you use most** (always on). The keyboard counts the
+  everyday words you tap and swipe, on the iPhone only, and when a swipe or a
+  typo could be two words, it leans towards the one you use more; the
+  suggestions while you type do too. A word typed right is never changed by it.
+  Settings › Privacy lists them under Learn how I type as "Words you use most";
+  "Delete what Hex learned" erases the count, and turning Learn how I type off
+  stops it. See
+  [`ios/docs/keyboard.md`](ios/docs/keyboard.md#lean-towards-the-words-you-use-most).
 - **Keyboard words in dictation** (always on). The words
   the keyboard learned from you (a name you kept over an autocorrection, a word
   of your own you keep typing) are handed to dictation as words to listen for.
