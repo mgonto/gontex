@@ -24,6 +24,20 @@ extension AutocorrectEngine {
         "mrs", "ms", "mt", "no", "nr", "oz", "pp", "prof", "pt", "rd", "sr", "st", "vol", "vs", "wk", "yr",
     ]
 
+    /// Spanish's own, while it is one of the keyboard's languages ("aprox.", "depto.").
+    static let spanishAbbreviations: Set<String> = [
+        "aprox", "art", "atte", "av", "avda", "cap", "cel", "cta", "dcha", "depto", "dpto", "dra", "dto",
+        "ej", "gral", "izq", "lic", "max", "min", "máx", "mín", "num", "núm", "pag", "pág", "prov", "ref",
+        "sra", "srta", "tel", "ud", "uds", "vto",
+    ]
+
+    /// Whether a period after `word` makes it an abbreviation in a language being typed.
+    func isAbbreviation(_ word: String) -> Bool {
+        let lower = word.lowercased()
+        return Self.abbreviations.contains(lower)
+            || (language == .spanish || partner?.language == .spanish) && Self.spanishAbbreviations.contains(lower)
+    }
+
     /// Common chat & engineering shorthand that cautious autocorrect never rewrites.
     static let shorthandAllowlist: Set<String> = [
         "ok", "okay", "ty", "thx", "pls", "plz", "tmrw", "tbh", "idk", "imo", "imho",

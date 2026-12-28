@@ -270,6 +270,23 @@ and the contraction "I'd" for "id" come lowercase there; sentence and clause sta
 keep "I" and "I'm" (#2135), and next words and swipe readings already had no capital.
 Dictation has its own switch (Settings › Dictation › Lowercase).
 
+### Words autocorrect leaves alone
+
+Autocorrect changes only a word you typed. One the keys typed no letter of (dictated,
+pasted, or one you moved the cursor back to) stays as it reads when a space, a mark or
+return follows it, and the strip shows no pending fix for it
+(`AutocorrectEngine.untouchedWord`). One letter typed into it makes it yours to have
+corrected. Your own text replacements still apply however the word got there.
+
+Taking a correction back with delete and typing your word again keeps it, now and
+afterwards. That holds when you erase only the wrong end ("aprox" went in as "aproe": the
+e erased, x typed) as well as the whole word (`noteDeleteAcrossCorrection`). Erasing the
+space alone, or typing some other word from what is left, is no refusal.
+
+A period after a known abbreviation leaves it alone (`isAbbreviation`): English's
+("approx.", "etc."), and Spanish's ("aprox.", "depto.", "avda.") while Spanish is one of
+the keyboard's languages.
+
 ## Spatial autocorrect (Settings › Keyboard › Spatial autocorrect)
 
 On by default, shown under Autocorrect while it's on (it needs the full keyboard
@@ -296,7 +313,7 @@ would keep. Deutsch keeps the ordinary readings: its lowercase model cannot give
 split's nouns their capitals.
 A misspelling typed as it was meant ("independant", "irrelivant") has no reading on the
 keys, since the letter meant is nowhere near the one typed, and with the decoder deciding
-alone it stayed. When the decoder finds no reading at all for a word of eight letters or
+alone it stayed. This is the one place English and Spanish still take a dictionary guess. When the decoder finds no reading at all for a word of eight letters or
 more that nothing knows, standing by itself (after a space, a new line or an opening
 mark) and given no capital by hand, the dictionary's first guess goes in if it is the same
 length with one letter changed or two swapped, starts with the same letter and is among
@@ -305,6 +322,19 @@ and names have too many such neighbours ("Fadil" and "fail", "Casilda" and "casi
 were wrong fixes when the rule began at five letters), and a letter added or dropped is the
 decoder's to weigh. Any reading of the taps, even one short of its margin, leaves the
 decision with the decoder.
+
+A word the decoder cannot read (an accent picked from its key's menu has no tap, and no
+reading holds an apostrophe) used to fall back to `UITextChecker`'s guesses, which know
+neither the taps nor how common a word is. English and Spanish no longer do that with their
+model on (`AutocorrectEngine.leavesGuessesToModel`): the word stays as typed, and
+`UITextChecker` only says what is a word. In six days of Record typing logs ten of those
+guesses went in, eight of them wrong ("aprox" -> "aproe", "tenes" -> "teens", "grazie" ->
+"grazier") and one right ("aca" -> "acá"). On 4,000 held-out sentences typed on English and
+Spanish together, with an open dictionary standing in for Apple's, correctly typed words
+changed fell from 118 to 85 of 26,900 and typos left from 2,565 to 2,552 of 9,958. An English
+contraction typed with its apostrophe and a slip is matched to Hex's own list instead
+("dom't" -> "don't", `contractionFix`). The other languages, and English and Spanish with
+Spatial autocorrect off, still take the guesses (`dictionaryFix`).
 
 The language model weighs the model's `TypingDecoder.Parameters.candidates` nearest words
 for a word (5: widening the whole pool to 8, 10, 12 or 16 read more held-out words wrong
@@ -1585,7 +1615,11 @@ takes taps down to the view's bottom edge. The gap between rows 3 and 4 is the s
 across its width (row 3's keys whose middle is over it end at their keycaps), as on Apple's
 keyboard, whose space bar takes taps up to 2.5 pt into row 3's keycaps (iOS 27.2); over 123,
 emoji, return and the rest the gap splits, so a low m or delete above return never sends
-return (Hex's rows sit 1 to 3 pt above Apple's, so a finger trained on Apple's lands lower on
+return. Under delete, on an iPhone, return's half of the gap is delete's too
+(`FullKeyboardEngine.deleteAboveReturn`): in six days of Record typing logs 12 of the 14 taps
+there were a thumb that missed delete, each a new line erased at once. The other two were the
+second of a quick double return, so for half a second after return is pressed the gap stays
+return's (Hex's rows sit 1 to 3 pt above Apple's, so a finger trained on Apple's lands lower on
 Hex's row 3). Apple's space bar takes taps 13 pt below its
 keycap, down to its own key plane's end; the 17 pt under Hex's view belong to iOS's globe band
 and never reach a third-party keyboard. The 17 pt band iOS adds above a third-party
@@ -2027,7 +2061,13 @@ the simulator never delayed them).
 
 A suggestion (a word, what you typed, or an emoji)
 types its own space, so a space pressed right after it is swallowed, as on Apple's
-keyboard; it still counts towards double-space for a period. Holding the space bar
+keyboard; it still counts towards double-space for a period. In the middle of a text, where
+a space already follows the cursor, neither a suggestion nor the space bar types a second
+one: it is held, goes in with the next word's first letter, and delete takes it back
+(`FullKeyboardEngine+SmartSpace`). Before a closing mark ("fox|.") only a suggestion holds
+its space ("jumped."). The space bar types it there, as nothing else on screen shows one, and
+delete takes a letter: held, it read as a dead key and was pressed again and again (Record
+typing logs: six spaces and three deletes in one message). Holding the space bar
 still for 0.35 s starts the trackpad, as Apple's does, and letting go then types no
 space (`FullKeyboardEngine.trackpadHoldDelay`). A tap that slides before then is still a
 space, however far it goes, as on Apple's (black box, iOS 27.2: taps of 60 to 150 ms

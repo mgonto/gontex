@@ -254,7 +254,9 @@ Taps that aren't text: `action`:
   cursor);
 - `selection_cancel` (`id`: the system took a finger away, nothing changed);
 - `delete_above`: a tap just above delete on a Duo's cover, on a letter's bottom edge,
-  deleted; the `edit` before or after it is an ordinary `delete`;
+  deleted; the `edit` before or after it is an ordinary `delete`. (A tap in the gap between
+  delete and return has no line of its own: its `touch` has `delete` as its key and return
+  under it);
 - `touch_down_misreported` (`id`; `down`, where iOS put the touch-down, and `at`, where the
   touch's next sample put the finger, each `[x, y]`): the press started over at `at`
   (`MisreportedTouchDown`: a Duo just unfolded reports touch-downs past the cover screen's
@@ -347,7 +349,8 @@ word completion, and corrections measure their decode before text mutation.
 Correction rows include `editDist`, `keyDist` (integer key-width edit cost),
 `fromInDict`, `toInDict`, and the active `partnerLanguage`. These checks run only
 while the local logger exists. A dismantled correction recognized as a retype
-emits `autocorrect_undo` with `revertedVia: "retype"` and no text mutation.
+emits `autocorrect_undo` with `revertedVia: "retype"` and no text mutation, whether
+the whole correction was erased or only its end.
 
 `ui(action: "swipe_end")` includes `topScore` (negative ranked decoder cost),
 `margin` (runner-up cost minus first cost), `partnerLanguage`, and `chosenRank`

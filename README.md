@@ -42,6 +42,16 @@ Labs that is off until you turn it on:
   "pasame", "bancame") cost what a chat makes of them, not what the books
   count. Tú is untouched. See
   [`ios/docs/keyboard.md`](ios/docs/keyboard.md#spanish-with-vos-settings--labs--spanish-with-vos).
+- **It keeps what you typed** (always on). In English and Spanish, a word
+  autocorrect can't read from your taps stays as typed: it no longer takes the
+  iPhone dictionary's guesses, which made "aproe" of "aprox", "teens" of "tenes"
+  and "grazier" of "grazie". A word you didn't type (you went
+  back to it, dictated it or pasted it) is never corrected, and erasing just the
+  wrong end of a correction and typing your letters again keeps your word. A
+  space typed right before a period shows at once, a tap in the gap between
+  delete and return deletes instead of starting a new line, and "aprox." is
+  known as an abbreviation. See
+  [`ios/docs/keyboard.md`](ios/docs/keyboard.md#words-autocorrect-leaves-alone).
 - **Lean towards the words you use most** (always on). The keyboard counts the
   everyday words you tap and swipe, on the iPhone only, and when a swipe or a
   typo could be two words, it leans towards the one you use more; the
