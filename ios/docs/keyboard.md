@@ -429,7 +429,7 @@ On, Español reads taps and swipes with `HEXKeyboard/TypingModel/es-vos.hextm` i
 (`FullKeyboardSettings.typingModel(for:)`, the one place the keys ask for a language's
 model, so the decoder, the letter odds, the strip, a bilingual partner, swipe typing and
 Swipe in all languages all take it): every word of `es.hextm`, at the cost it has there
-but for 14 that are vos's alone and 12 the chat list prices, and 1,626 more. The file is
+but for 14 that are vos's alone and 26 the chat list prices, and 1,627 more. The file is
 3.6 MB more in the keyboard's bundle, and the keys map it in place of `es.hextm`, not
 beside it.
 
@@ -443,7 +443,7 @@ beside it.
   Argentine dictionary adds that the books have as often as `es.hextm`'s rarest word
   ("laburo", "quilombo", "pucho", "zapallo", "puntaje", "inscripto") and a list of
   everyday ones no dictionary has, or that the books have too rarely for that rule
-  (`scripts/es-vos-chat-words.tsv`, 149): what is said in passing in a chat ("chau",
+  (`scripts/es-vos-chat-words.tsv`, 150): what is said in passing in a chat ("chau",
   "jaja", "porfa", "tranqui", "okey", "ey", "ufa", "holis"), what people call each other
   ("pibe", "chabón", "seño", "mami", "genia", "gurí"), short forms and diminutives
   ("peli", "finde", "compu", "cafecito", "cortito", "besote") and what is eaten ("palta",
@@ -464,21 +464,30 @@ beside it.
   model and the rest on the list.
 - **A chat's prices.** Books are where a chat's words are rarest: they have "chau" 47,991
   times since 1980 where "hola" has 789,485, "jaja" 8,450, "finde" 6,055 and "bancame"
-  54, and the model's rarest word has 4,155. So the same file gives 86 words a tier, the
+  54, and the model's rarest word has 4,155. So the same file gives 87 words a tier, the
   tiers of English's chat list (`TIER_COST` in `build-typing-model.py`), and a tier is the
   word's cost whatever the books say:
 
   | Tier | Nats | Beside | Words |
   | --- | --- | --- | --- |
   | 1 | 10 | "mirá", "re" | 6: "jaja", "jajaja", "chau", "hola", "dale", "seguís" |
-  | 2 | 12 | "dejame", "decile" | 16: "porfa", "tranqui", "finde", "peli", "pibe", "okey", "genia", "jeje", "jajajaja", "laburo", "laburar", "bancar", "boludo", "pasame", "avisame", "mandame" |
-  | 3 | 13.5 | "contame", "posta" | 64, among them "holis", "porfis", "chabón", "fernet", "birra", "cafecito", "celu", "facu", "quilombo", "pucho", "bancame", "bancate", "laburando", "traeme", "ponele" |
+  | 2 | 12 | "dejame", "decile" | 18: "porfa", "tranqui", "finde", "peli", "pibe", "okey", "genia", "jeje", "jajajaja", "laburo", "laburar", "bancar", "boludo", "pasame", "avisame", "mandame", "conseguí", "invertí" |
+  | 3 | 13.5 | "contame", "posta" | 63, among them "holis", "porfis", "chabón", "fernet", "birra", "cafecito", "celu", "facu", "quilombo", "pucho", "bancame", "bancate", "laburando", "traeme", "ponele" |
 
-  A tier goes to a word of the list (44 of the 149), to one another rule finds (4 of the
+  Thirteen more have a cost of their own, in nats, where a tier is too coarse. All thirteen
+  are the books' words, and each was taking or losing an everyday word's swipe. "su" costs
+  6.75 (the books: 5), half a nat over "si": the two are a key apart, the books have "su"
+  1.25 nats commoner and a chat with vos the other way round, so a swipe that ends between
+  the u and the i is "si" and one that ends on the u is still "su". "avisa" costs 10.5,
+  "revisando" 11.5 and "copado" 13, all dearer in books; "menor" 10 and "pese" 10.5, which
+  took "mejor"'s and "puede"'s; and "avía", "abia", "amia", "hez", "cea", "inri" and
+  "mesmas" 16, near the rarest, which took "avisa"'s, "había"'s and "vez"'s.
+
+  A tier goes to a word of the list (44 of the 150), to one another rule finds (4 of the
   Argentine dictionary's, 11 forms of the Río de la Plata's verbs, 14 of vos's
-  imperatives with a pronoun) or to one `es.hextm` has (13: "hola", "dale", "boludo",
-  "birra", "copado", "seguís"), which is then a word of the list below too. The tiers put 32 more
-  words in the model, 22 of the 149 among them (87 of those now, the other 62 on the list
+  imperatives with a pronoun) or to one `es.hextm` has (14: "hola", "dale", "boludo",
+  "birra", "seguís", "conseguí"), which is then a word of the list below too. The tiers put 32 more
+  words in the model, 22 of the 150 among them (88 of those now, the other 62 on the list
   alone). A tiered word is as much commoner after each word the books have before it as
   it is alone ("una peli" cost 11 nats and costs 8.6, "el finde" is kept where it was
   not), or the tier would make it dearer there than it was. What follows one is left as
@@ -564,8 +573,8 @@ What it does on the keys, each checked in `SpanishWithVosTests`:
   which it could not; over "chabon" and "choripan" it writes "chabón" and "choripán". After
   the word before, too: "peli" after "una" or "la", "finde" after "el" or "este" (without
   its tier, "donde"), "birra" after "una", "facu" after "la". One a commoner word shares
-  its keys with still comes after it: "pucho" after "poco" and "pico", "copado" after
-  "copiado".
+  its keys with still comes after it: "pucho" after "poco" and "pico". "copado" and
+  "copiado" cost about the same, and each keeps its own swipe.
 - With Swipe in all languages on English's keys (a Duo's cover), English's words beside
   the tiered ones are read as they were ("advisable", "setup", "key", "fine", "genius",
   "champion"), and a swipe there writes "jaja", "chau", "dale", "porfa", "peli", "laburo"
@@ -582,7 +591,7 @@ form that is also a surname or a word of another language costs less than it sho
 word when typed and is never read from a swipe or a slip, which read the model's words:
 that is the 62 chat words without a tier that the books have too rarely ("chaucito",
 "pochoclo", "matecito") and most forms of the Río de la Plata's verbs ("bancarme",
-"bancando", "laburás"). Nor is its accent put back. The tiers are 86 words: the rest of a
+"bancando", "laburás"). Nor is its accent put back. The priced words are 100: the rest of a
 chat still costs what the books give it ("che" 11 nats, "posta" 13, "mami" 13, "ey"
 13.75), and so does every vos form without one ("contame" 13.1, "llamame" 13.6,
 "esperame" 14.1). What the tiers cost the words beside them, against the model without
@@ -638,8 +647,9 @@ their place at once). Once one is in use those offsets stop moving the decoder's
 (they stay that baseline), and Learn how I type's word-level learning carries on.
 
 - **What teaches it (`AdaptiveTouchLabels.swift`):** only taps with evidence of the
-  letter meant, and only once the next word shows the word stood: a word the language's
-  word lists know, left as typed (letters the key under the finger typed, not ones the
+  letter meant, and only once the next word, tapped or swiped, shows the word stood: a word
+  the word lists of the language, or of the one beside it (bilingual autocorrect), know, left
+  as typed (letters the key under the finger typed, not ones the
   next-letter odds claimed), a picked suggestion of the same length (at most two letters
   changed), a word kept over an autocorrection by tapping it in the strip, and a letter
   erased and retyped as a neighbour (the erased tap is labelled with the letter that
@@ -1103,13 +1113,13 @@ tell apart. Unmeasured on real fingers and on any pair but English and Spanish; 
 decode takes twice as long (two lists).
 `SwipeDecoder` is a shape-matching decoder after SHARK2: the path is resampled to 32
 points in key pitches; words come from the language's typing model by the keys the
-path starts and ends near (up to 4 start keys; each start letter is one range of the sorted word list,
+path starts and ends near (up to 4 start keys, within 1.28 key pitches of the touch-down; each start letter is one range of the sorted word list,
 read in place from the memory-mapped model, so nothing is built or kept between
 swipes), kept when every key lies near the path and their ideal path (the polyline
 through their keys' centres) is about as long; each is scored on location (point by
-point, then dynamic time warping for the best 80), shape, and how near its first and
+point, then dynamic time warping for the best 200), shape, and how near its first and
 last keys the finger went down and lifted (with log-determinant-normalised per-key 2D
-Gaussian endpoint costs on English QWERTY, applied to both `geo` and `cost`), the best 80 also on how their keys account
+Gaussian endpoint costs on English QWERTY, applied to both `geo` and `cost`), the best 200 also on how their keys account
 for where the finger turned and, from the touches' times, where it slowed (an edit
 distance: a turn or pause no key of the word explains costs, and so does a key the word
 goes straight through without a pause on it), and weighed with the model's word-pair
@@ -1253,7 +1263,10 @@ English; none for Русский, Українська, Ελληνικά, Srpski
 with its Spatial model where it has one, as Apple's "Français et English" keyboard does: a
 word either language knows as typed is never changed, a typo only one can fix gets that
 fix ("teh" → "the" while French types), and when both can, the language of the last words
-only one dictionary knows wins, else the clearly cheaper slip, else the keyboard's own;
+only one dictionary knows wins, else the reading of your taps that is likelier by 2 nats
+(how near they landed, and how common the word is: "fuia" is "fui a", not "fyi";
+`AutocorrectEngine.partnerFixMargin`), else the keyboard's own, and where no typing model
+reads the taps the clearly cheaper slip;
 the strip shows fixes and completions in the language the words before are in, never the
 other's, even where that language has none (TestFlight build 56, Čeština and English:
 "autocomplete suggests English words in Czech too"; the iOS 27.2 simulator's Czech
@@ -1604,7 +1617,8 @@ row 1 is the same digits, so there the band holds the #+= page's row 1 instead, 
 page already, as Apple's 13-inch iPad keyboard puts those symbols right under its number row
 on its 123 page (iPadOS 27.2 simulator); the #+= page keeps the digits. The band's keys never
 reach Spatial autocorrect, next-letter touch help or Swipe typing (a drag from one is no
-swipe), and a word holding digits is never corrected. Where iOS gives less height, the
+swipe), and a word holding digits is never corrected, nor one with
+a letter three times running ("siii", "nooo": how it felt, not a slip; `AutocorrectEngine.isDrawnOut`). Where iOS gives less height, the
 number row shrinks with the others (`KeyboardMetrics.fitted`). The iPad keeps Apple's rows
 for now: its docked keyboards would need Apple's own number row on the 13-inch and room
 above the strip on the others. There the switch is hidden (Hex is an iPhone app, so the page
@@ -1936,7 +1950,10 @@ the row-1 key below the finger
 (`FullKeyboardEngine.takesStripTouch`): Record typing logs showed every strip
 pick that soon after a key was an e aimed high landing on the left slot, which
 kept "th" and typed a space where "the" was meant; nobody reads a new suggestion
-and taps it that fast. Taps are not
+and taps it that fast. For the same reason a slot remembers the word it showed: when typing
+that word's last letter gives the slot a longer one ("another" becomes "another's" at the
+r), a tap in the next 0.6 s still picks the word it showed
+(`SuggestionStripState.meant`; the logged taps came 0.18 to 0.54 s after). Taps are not
 shifted: moving every logged tap up by 2 to 8 pt landed no more of them on the
 meant key, and Apple's row borders sit within about 2 pt of the gaps' middles
 when nothing is typed. While autocorrect is on in a text field that allows it,
@@ -1945,7 +1962,16 @@ it is on) let the likelier next letter claim up to 5 pt of a
 neighbouring letter's target, 1.25 pt for each e-fold it is likelier
 (`FullKeyboardEngine.letterOdds`): after "th" a tap just inside d types e, as
 Apple's does (there e reaches about 10 pt into d). A finger that rolls within
-that reach keeps the letter. Other layouts keep fixed targets. A thumb aimed at delete
+that reach keeps the letter. With a second language beside the first (bilingual
+autocorrect) a letter is as likely as the two languages make it together, each counted by
+how much of it starts with the letters typed so far, so a start only one has is that one's to
+say (`FullKeyboardEngine.nextLetterShares`); before, English alone made "mako" of "malo".
+Other layouts keep fixed targets. On a Duo's cover a tap on a letter that lands within 10 pt
+above delete's target deletes while there is text to delete
+(`FullKeyboardEngine.commitDeleteAboveItsKey`): thumbs aimed at delete there come down on l's
+bottom edge, which typed an l instead. In the logs 12 of 14 such taps came down in that band
+and no l that was meant did. A swipe from there is still its word, and the inner screen and
+other iPhones keep l whole. A thumb aimed at delete
 that comes down on the letter beside or above it (m, l: within 0.85 key pitches of
 delete's target) and settles onto delete's keycap pressed delete
 (`FullKeyboardEngine.slideOntoDelete`, as row 2's slides onto the space bar): it deletes

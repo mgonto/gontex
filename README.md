@@ -95,7 +95,8 @@ Labs that is off until you turn it on:
   none. Where Apple Speech dictates, it listens in your first two languages and
   keeps the better match; Smart context downloads its 69.5 MB typing model by
   itself on Wi-Fi, on iPhones with 6 GB of memory; and the keys move toward where
-  your thumbs land while Privacy › Learn how I type is on. Settings › Labs ›
+  your thumbs land, learned from the words of both languages you type in, while
+  Privacy › Learn how I type is on. Settings › Labs ›
   **Reset touch learning** starts your touches over. See
   [`ios/docs/dictation.md`](ios/docs/dictation.md#two-language-dictation-ios-26)
   and [`ios/docs/keyboard.md`](ios/docs/keyboard.md#adaptive-touch).

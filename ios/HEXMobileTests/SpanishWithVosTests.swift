@@ -93,7 +93,7 @@ final class SpanishWithVosTests: XCTestCase {
         let book = try XCTUnwrap(TypingDecoderModel.bundled("es"))
         let vos = try XCTUnwrap(TypingDecoderModel.bundled("es-vos"))
         XCTAssertLessThanOrEqual(vos.byteCount, 3_600_000, "no larger than a language's model may be")
-        XCTAssertEqual(vos.wordCount - book.wordCount, 1_626)
+        XCTAssertEqual(vos.wordCount - book.wordCount, 1_627)
         // Every word the books gave Spanish is there at its cost, but the ones that are vos's
         // alone and the ones the chat list gives a tier.
         var raised: [String] = []
@@ -102,14 +102,17 @@ final class SpanishWithVosTests: XCTestCase {
             let cost = try XCTUnwrap(vos.cost(of: word, after: nil), word)
             if cost != book.cost(of: word, after: nil) { raised.append(word) }
         }
-        let tiered = ["birra", "boluda", "boludo", "copada", "copado", "dale", "garrón", "groso", "hola", "medialunas", "milanesa", "zarpado"]
+        let tiered = [
+            "abia", "amia", "avisa", "avía", "birra", "boluda", "boludo", "cea", "conseguí", "copada", "copado", "dale", "garrón",
+            "groso", "hez", "hola", "inri", "invertí", "medialunas", "menor", "mesmas", "milanesa", "pese", "revisando", "su", "zarpado",
+        ]
         XCTAssertEqual(
             raised.filter { !tiered.contains($0) }.sorted(),
             (Self.irPresents + [
                 "callate", "cuidate", "decí", "dejate", "fijate", "hacé", "imaginate", "poné", "quedate", "sabé", "sos", "tené", "vení", "vos",
             ]).sorted()
         )
-        XCTAssertEqual(raised.filter(tiered.contains).sorted(), tiered)
+        XCTAssertEqual(raised.filter(tiered.contains).sorted(), tiered.sorted())
         func cost(_ word: String) throws -> Double { try XCTUnwrap(vos.cost(of: word, after: nil), word) }
         // A vos form is as common as tú's at most: someone who writes with vos still reads tú.
         for (form, tu) in [("vos", "tú"), ("sos", "eres"), ("tenés", "tienes"), ("querés", "quieres"), ("sabés", "sabes"), ("podés", "puedes")] {
@@ -140,7 +143,7 @@ final class SpanishWithVosTests: XCTestCase {
 
     func testTheListHoldsEveryWordVosAdds() throws {
         let list = try XCTUnwrap(HexWordList.bundled("es-vos"))
-        XCTAssertEqual(list.byteCount, 38_573)
+        XCTAssertEqual(list.byteCount, 38_665)
         for word in ["tenés", "decime", "dejame", "pasámelo", "laburo", "bondi", "vos", "sos", "fijate", "chau", "chabón", "bancate", "laburando"] {
             XCTAssertTrue(list.contains(word), word)
         }
@@ -375,14 +378,19 @@ final class SpanishWithVosTests: XCTestCase {
         func cost(_ word: String, in model: TypingDecoderModel) throws -> Double { try XCTUnwrap(model.cost(of: word, after: nil), word) - 0.92 }
         // scripts/es-vos-chat-words.tsv's tiers, the English chat list's: 10 nats, 12 and 13.5.
         for (tier, words) in [
-            (10.0, ["jaja", "jajaja", "chau", "hola", "dale", "seguís"]),
-            (12.0, ["porfa", "tranqui", "finde", "peli", "pibe", "okey", "genia", "laburo", "laburar", "bancar", "boludo", "avisame", "pasame", "mandame"]),
+            // A number is the cost itself: "su" half a nat over "si", an old spelling near the rarest.
+            (6.75, ["su"]),
+            (16.0, ["avía", "abia", "amia", "hez", "cea", "inri", "mesmas"]),
+            (13.0, ["copado"]),
+            (10.5, ["avisa", "pese"]),
+            (11.5, ["revisando"]),
+            (10.0, ["jaja", "jajaja", "chau", "hola", "dale", "seguís", "menor"]),
+            (12.0, ["porfa", "tranqui", "finde", "peli", "pibe", "okey", "genia", "laburo", "laburar", "bancar", "boludo", "avisame", "pasame", "mandame", "conseguí", "invertí"]),
             (
                 13.5,
                 [
                     "holis", "porfis", "chabón", "fernet", "ídola", "grosa", "pilcha", "birrita", "mensajito", "chamuyo", "choripán", "celu",
                     "facu", "quilombo", "pucho", "laburando", "laburé", "bancá", "bancame", "bancate", "garpar", "traeme", "ponele", "birra",
-                    "copado",
                 ]
             ),
         ] {
@@ -503,9 +511,15 @@ final class SpanishWithVosTests: XCTestCase {
         for word in ["chaucito", "matecito", "bancarme", "bancando"] {
             XCTAssertFalse(swiped(word, vos, keys).contains(word), word)
         }
-        // A tiered word a commoner one shares a path with comes second ("poco", "copiado").
+        // A tiered word a commoner one shares a path with comes second ("poco").
         XCTAssertEqual(Array(swiped("pucho", vos, keys).prefix(3)), ["poco", "pico", "pucho"])
-        XCTAssertEqual(Array(swiped("copado", vos, keys).prefix(2)), ["copiado", "copado"])
+        // "copado" and "copiado" cost about the same: a key's width of path tells them apart.
+        XCTAssertEqual(Array(swiped("copado", vos, keys).prefix(2)), ["copado", "copiado"])
+        XCTAssertEqual(swiped("copiado", vos, keys).first, "copiado")
+        // Everyday words the books' old spellings and rare nouns took the swipe of.
+        for word in ["avisa", "había", "vez", "conseguí", "invertí", "revisando", "apuesta", "mejor", "menor", "puede", "pese"] {
+            XCTAssertEqual(swiped(word, vos, keys).first, word)
+        }
         // The paths beside them read as with the book model.
         for word in [
             "pelo", "piel", "ser", "sea", "serio", "eh", "el", "en", "es", "señor", "seno", "chal", "papa", "pies", "seco", "usa", "cima",

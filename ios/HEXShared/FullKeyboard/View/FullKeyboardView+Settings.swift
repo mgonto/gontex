@@ -266,6 +266,7 @@ extension FullKeyboardView {
             let theirs = settings.spatialAutocorrect ? settings.typingModel(for: partner.language) : nil
             if partner.decoder?.model !== theirs {
                 partner.decoder = theirs.map { TypingDecoder(model: $0) }
+                engine.primeWordStarts()
                 engine.refreshSuggestions()
             }
         }

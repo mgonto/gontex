@@ -25,7 +25,8 @@ nonisolated struct AdaptiveTouchTap: Equatable {
 /// Strict hygiene rules:
 /// - Autocorrected words (`.corrected`) teach nothing.
 /// - Reverted autocorrections (`undone`) teach nothing and are forgotten immediately.
-/// - Unmodified `.typed` words must be attested known words in the language's lexicon and
+/// - Unmodified `.typed` words must be attested known words in the language's lexicon (or the
+///   bilingual partner's) and
 ///   only admit taps that landed inside their unshifted hit rectangle within 0.85 pitch.
 nonisolated struct AdaptiveTouchSpans {
     enum Outcome: Equatable {
@@ -166,6 +167,17 @@ nonisolated struct AdaptiveTouchSpans {
         return stood
     }
 
+    /// A swipe's word is going in after `before`: the word tapped just before it (`token`,
+    /// when no space ended it) and the one finished before that stood, as they would before a
+    /// tapped word. The swipe has no taps to stage, so nothing is left waiting.
+    mutating func swiped(token: String?, before: String?, now: TimeInterval) -> [Span] {
+        var stood = finish(token: token, before: before, now: now)
+        let text = Self.trailingSeparatorsRemoved(Substring(before ?? ""))
+        stood += pending.filter { now - $0.at <= Self.timeout && Self.endsWithWord(text, $0.labels) }
+        forget()
+        return stood
+    }
+
     private func span(token: String?, corrected: String?, picked: String?, overCorrection: Bool, now: TimeInterval) -> Span? {
         guard !wordBroken, let token, Self.matches(word, token) else { return nil }
         let typed = word.map(\.letter)
@@ -254,6 +266,13 @@ extension AdaptiveTouch {
         admit(spans.finish(token: token, corrected: corrected, previousRevised: previousRevised, before: before, now: clock()))
     }
 
+    /// A swipe's word went in after `before` (`AdaptiveTouchSpans.swiped`). Someone who swipes
+    /// most words and taps a few taught nothing without it: a tapped word waited for the next
+    /// tapped one, and the swipe between them threw it away.
+    func swiped(token: String?, before: String?) {
+        admit(spans.swiped(token: token, before: before, now: clock()))
+    }
+
     func picked(token: String, replacement: String, overCorrection: Bool, before: String?) {
         admit(spans.finish(token: token, picked: replacement, overCorrection: overCorrection, before: before, now: clock()))
     }
@@ -270,7 +289,7 @@ extension AdaptiveTouch {
         if model == nil && validList == nil { return true }
         if model?.index(of: word) != nil || validList?.contains(word) == true { return true }
         let caps = HexWordList.bundled(language, "capitals") ?? HexWordList.bundled(baseLang, "capitals")
-        return caps?.contains(word) == true
+        return caps?.contains(word) == true || partnerKnows?(word) == true
     }
 
     private func admit(_ stood: [AdaptiveTouchSpans.Span]) {

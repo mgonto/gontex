@@ -19,7 +19,8 @@ What joins, each word counted in the same Google Books Ngram v3 Spanish counts (
 - CHAT_WORDS, es-vos-chat-words.tsv beside this script: everyday words neither list has, or
   has too rarely for that rule ("pibe", "bondi", "chau", "jaja", "porfa", "peli", "chabón"),
   each a word when the books have it MIN_COUNT times, at the cost the books give it. The
-  file gives some a tier, build-typing-model.py's TIER_COST, and so it may any word another
+  file gives some a tier, build-typing-model.py's TIER_COST (or a cost in nats, "11.5"), and
+  so it may any word another
   rule here finds or es.hextm has ("pasame", "laburo", "boludo", "hola"): a tier is the
   word's cost whatever the books say and whatever the rule made of them, since a chat is
   what books have least of ("chau" 47,991 times, "hola" 789,485, "bancame" 54).
@@ -379,7 +380,7 @@ def chat_words():
             continue
         word, _, tier = line.rstrip("\n").partition("\t")
         assert re.fullmatch("[" + btm.LETTERS["es"] + "]+", word) and word not in words, word
-        words[word] = btm.TIER_COST[tier] if tier else None
+        words[word] = (float(tier) if "." in tier else btm.TIER_COST[tier]) if tier else None
     return words
 
 

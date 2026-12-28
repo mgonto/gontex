@@ -339,6 +339,9 @@ final class AdaptiveTouch {
     var clock: () -> TimeInterval = { CACurrentMediaTime() }
     /// Optional override for known-word validation in isolated tests.
     var wordValidator: ((String) -> Bool)?
+    /// Whether the bilingual partner knows a word the keys' own language doesn't: your taps
+    /// on a Spanish word typed on English keys say as much about where you aim.
+    var partnerKnows: ((String) -> Bool)?
     private(set) var version = 0
     private(set) var geometry: AdaptiveTouchGeometry?
     var spans = AdaptiveTouchSpans()

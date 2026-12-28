@@ -158,19 +158,16 @@ extension FullKeyboardEngine {
         let near = layout.keys.filter {
             $0.character != nil && !$0.isNumberRow && $0.kind != key.kind && Self.distance(from: point, to: $0.hitFrame) < reach
         }
-        guard !near.isEmpty, let continuations = continuationMass(model, computeIfMissing: true) else { return key }
-        // An accented letter without a key of its own is typed from its base letter's (é from e).
-        var mass = [Double](repeating: 0, count: continuations.count)
-        let keyed = Set(layout.keys.compactMap { key in
-            key.character.flatMap { $0.count == 1 ? model.codes[Character($0)] : nil }
-        })
-        for (code, m) in continuations.enumerated() where m > 0 {
-            mass[keyed.contains(UInt8(code)) ? code : Int(model.baseCodes[code])] += m
-        }
-        let total = mass.reduce(0, +)
+        guard !near.isEmpty else { return key }
+        // With a bilingual partner, each language's shares count half: the keys' own alone
+        // moved letters out of the other's words (Record typing logs: "malo" typed "mako",
+        // "onda" "inda"). Of a word only one has begun, that one's shares are the odds.
+        let theirs = partnerOdds.flatMap { partner in partnerContinuationMass(partner).map { nextLetterShares($0, of: partner) } }
+        let shares = [continuationMass(model, computeIfMissing: true).map { nextLetterShares($0, of: model) }, theirs].compactMap { $0 }
+        guard !shares.isEmpty else { return key }
         func odds(_ k: KeyboardKey) -> Double? {
-            guard let c = k.character, c.count == 1, let code = model.codes[Character(c)] else { return nil }
-            return log(mass[Int(code)] + total * 1e-4)
+            guard let c = k.character, c.count == 1, model.codes[Character(c)] != nil else { return nil }
+            return log(shares.reduce(0) { $0 + ($1[Character(c)] ?? 0) } / Double(shares.count) + 1e-4)
         }
         guard let own = odds(key) else { return key }
         var best = key
@@ -206,6 +203,55 @@ extension FullKeyboardEngine {
         let mass = model.continuations(after: prefix)
         continuationCache = (prefix, mass)
         return mass
+    }
+
+    /// How much of `mass`, `model`'s next-letter frequencies, each letter key takes: an
+    /// accented letter without a key of its own is typed from its base letter's (é from e).
+    private func nextLetterShares(_ mass: [Double], of model: TypingDecoderModel) -> [Character: Double] {
+        var keyed: [UInt8: Character] = [:]
+        for key in layout.keys {
+            if let c = key.character, c.count == 1, let code = model.codes[Character(c)] { keyed[code] = Character(c) }
+        }
+        let total = mass.reduce(0, +)
+        guard total > 0 else { return [:] }
+        var shares: [Character: Double] = [:]
+        for (code, m) in mass.enumerated() where m > 0 {
+            guard let letter = keyed[UInt8(code)] ?? keyed[model.baseCodes[code]] else { continue }
+            shares[letter, default: 0] += m / total
+        }
+        return shares
+    }
+
+    /// The bilingual partner's typing model, whose words the next-letter odds count too.
+    var partnerOdds: TypingDecoderModel? { autocorrect.workingPartner?.decoder?.model }
+
+    /// `continuationMass` in the partner's word list. A swiped or typed word's letters are
+    /// looked up as they are; the word's start comes ready from `primeWordStarts`.
+    private func partnerContinuationMass(_ partner: TypingDecoderModel) -> [Double]? {
+        let before = typingContext ?? ""
+        let token = AutocorrectEngine.currentToken(in: before)
+        if token == nil, let last = before.last, last.isLetter || last.isNumber || last == "'" { return nil }
+        guard let prefix = partner.encode((token ?? "").lowercased()) else { return nil }
+        if let kept = partnerContinuations.mass(after: prefix, of: partner) { return kept }
+        let mass = partner.continuations(after: prefix)
+        partnerContinuations.keep(mass, after: prefix, of: partner)
+        return mass
+    }
+
+    /// The taps of the word being typed when every letter came from a key, else nil. Letters
+    /// typed onto a word already there (a swiped word you took the end off and finished by
+    /// hand) leave its first letters without a tap: each counts as one in the middle of its
+    /// key, or the word was read without any and the dictionary alone corrected it
+    /// (Record typing logs: "tenes" became "teens").
+    var currentTokenTaps: [CGPoint]? {
+        let taps = tokenTaps.compactMap { $0 }
+        guard taps.count == tokenTaps.count, !taps.isEmpty else { return nil }
+        guard let token = AutocorrectEngine.currentToken(in: typingContext), token.count > taps.count, !token.contains("'"),
+              let keys = autocorrect.decoderBaselineKeys ?? autocorrect.decoderKeys else { return taps }
+        let first = token.lowercased().dropLast(taps.count).compactMap { letter in
+            keys.centres[letter] ?? keys.centres[Character(String(letter).folding(options: .diacriticInsensitive, locale: nil))]
+        }
+        return first.count + taps.count == token.count ? first + taps : taps
     }
 
     /// Whether a shift press goes down while another finger holds an uncommitted space or
@@ -257,6 +303,27 @@ extension FullKeyboardEngine {
         retargeted.key = delete
         retargeted.startPoint = point
         return retargeted
+    }
+
+    /// How far above delete a tap still means it on a Duo's cover screen, in points.
+    static let deleteReachUp: CGFloat = 10
+
+    /// A tap on the bottom edge of the letter above delete, on a Duo's cover screen, is a
+    /// press on delete: in six days of Record typing logs 12 of the 14 taps there were, their
+    /// "l" erased at once or left in the text, and no "l" that was meant came down so low.
+    /// Only when the finger lifts as a tap, so a swipe may still start there ("la", "los"),
+    /// and only with something to delete. The inner screen's taps land where they should.
+    /// True when delete acted.
+    func commitDeleteAboveItsKey(_ touch: ActiveTouch) -> Bool {
+        guard posture == .cover, layerState.layer == .letters, touch.key.character?.first?.isLetter == true,
+              touch.flick == nil, typingContext?.isEmpty == false, let delete = layout.key(.delete)?.hitFrame,
+              (delete.minX...delete.maxX).contains(touch.startPoint.x),
+              (0..<Self.deleteReachUp).contains(delete.minY - touch.startPoint.y) else { return false }
+        if let counted = touch.countedTap { learning?.forgetTap(on: counted, at: touch.startPoint, in: learningPlace) }
+        typingLog?.ui("delete_above", [])
+        noteTypedDuringHeldLayerSwitch()
+        deleteBackward()
+        return true
     }
 
     /// A letter touch became a press on delete (`slideOntoDelete`): delete acts once now, as
@@ -328,4 +395,26 @@ extension FullKeyboardEngine {
             if returnLayer == .letters { refreshAutoCapitalization() }
         }
     }
+}
+
+/// The bilingual partner's next-letter frequencies, as the engine keeps the keys' own
+/// language's (`continuationCache`, `wordStartMass`): the last word's start, and the first
+/// letters', the costliest to add up.
+struct PartnerContinuations {
+    private var model: TypingDecoderModel?
+    private var start: [Double]?
+    private var last: (prefix: [UInt8], mass: [Double]?)?
+
+    func mass(after prefix: [UInt8], of partner: TypingDecoderModel) -> [Double]?? {
+        guard model === partner else { return nil }
+        if prefix.isEmpty { return start.map { .some($0) } }
+        return last?.prefix == prefix ? .some(last?.mass) : nil
+    }
+
+    mutating func keep(_ mass: [Double]?, after prefix: [UInt8], of partner: TypingDecoderModel) {
+        if model !== partner { self = PartnerContinuations(model: partner) }
+        if prefix.isEmpty { start = mass } else { last = (prefix, mass) }
+    }
+
+    init(model: TypingDecoderModel? = nil) { self.model = model }
 }
