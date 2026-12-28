@@ -214,6 +214,18 @@ extension FullKeyboardView {
         } else {
             plane.swipe?.syncWords()
         }
+        syncWordUse()
+    }
+
+    /// How often you use each word, and the word lists the keys read. Nothing is counted
+    /// with Learn how I type off.
+    private func syncWordUse() {
+        let store = WordUseStore.shared(enabled: engine.journal != nil)
+        guard store != nil || engine.wordUse.store != nil else { return }
+        var models: [TypingDecoderModel] = []
+        let read = [engine.letterOdds, engine.autocorrect.partner?.decoder?.model] + (plane.swipe?.otherModels ?? [])
+        for case let model? in read where !models.contains(where: { $0 === model }) { models.append(model) }
+        engine.setWordUse(store, models: models)
     }
 
     /// Swipe in all languages: the word lists of the other languages a swipe

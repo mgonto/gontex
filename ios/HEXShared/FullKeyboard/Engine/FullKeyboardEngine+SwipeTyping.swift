@@ -339,6 +339,7 @@ extension FullKeyboardEngine {
                 TypingLogField("partnerLanguage", .text(autocorrect.partner?.language.rawValue)),
                 // This is the committed decoder rank, not a ground-truth accuracy label.
                 TypingLogField("chosenRank", readings.isEmpty ? .string("miss") : .int(1)),
+                TypingLogField("leanedFrom", .text(wordUse.leanedFrom)),
                 TypingLogField("ms", decodeTime.map { .ms($0 * 1000) } ?? .null),
                 TypingLogField("readings", .strings(Array(readings.prefix(4)))),
             ])
@@ -364,7 +365,7 @@ extension FullKeyboardEngine {
         adaptiveTouch?.forget()
         // The swipe ends a word typed right before it, and shows the one before that stood.
         ownWordEnded(space ? AutocorrectEngine.currentToken(in: before) : nil, taps: taps, before: before, ending: .swipe)
-        ownWordSwiped(word)
+        ownWordSwiped(word, after: (before ?? "") + (space ? " " : ""))
         if let typingLog {
             let fields = [
                 TypingLogField("inserted", .string(inserted)),

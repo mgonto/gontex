@@ -184,6 +184,8 @@ final class AutocorrectEngine {
     var typingLMReadsField = false {
         didSet { partner?.typingLMReadsField = typingLMReadsField }
     }
+    /// What your most used words are worth; nil while Learn how I type is off.
+    var wordLeans: WordLeans? { didSet { partner?.wordLeans = wordLeans } }
     /// Set only while opt-in typing logs record; off leaves decoder decisions free of diagnostic work.
     var recordsNeuralDiagnostic = false {
         didSet {
@@ -443,6 +445,7 @@ final class AutocorrectEngine {
         engine.decoderTaps = decoderTaps
         engine.typingLM = typingLM
         engine.typingLMReadsField = typingLMReadsField
+        engine.wordLeans = wordLeans
         engine.recordsNeuralDiagnostic = recordsNeuralDiagnostic
         partner = engine
     }
@@ -764,7 +767,7 @@ final class AutocorrectEngine {
         if pool.count < end, token.count <= (neural == nil ? 6 : 12), let model, model.language == language.rawValue {
             let previous = Self.previousWord(beforeInput ?? "", token: token)
             predictions = (preparedSuggestions?.completions ?? model.completions(
-                of: lower, after: previous, allowing: { mayOffer($0, after: previous) }, neural: neural
+                of: lower, after: previous, allowing: { mayOffer($0, after: previous) }, neural: neural, leans: wordLeans
             ))
                 .map { Self.matchCase(of: token, onto: stripSpelling(of: $0)) }
             if autoFix == nil, token.count <= 3, let first = predictions.first(where: { !has($0) }) { pool.append(first) }
@@ -1295,7 +1298,7 @@ final class AutocorrectEngine {
             needsPartnerDecision: workingPartner?.knowsAsTyped(token) == true,
             vocabularySpellings: Set(Self.vocabularyWords(vocabulary) + learning.dictationWords.filter { mayOffer($0) }),
             model: predictionModel?.language == language.rawValue ? predictionModel : nil,
-            neural: neuralSnapshot(before: before, token: token),
+            neural: neuralSnapshot(before: before, token: token), leans: wordLeans,
             offensive: offensiveWords, swearing: allowsSwearing,
             ownTerms: lexiconTerms + Array(lexiconShortcuts.values)
         )

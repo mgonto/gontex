@@ -3,9 +3,11 @@ import SwiftUI
 /// What Learn how I type has gathered so far, with a way to edit individual word fixes or erase all of it.
 struct TypingInsightsView: View {
     private static let collapsedFixLimit = 5
+    private static let mostUsedLimit = 8
 
     @State private var snapshot = TypingJournalSnapshot()
     @State private var disabledFixes: Set<String> = []
+    @State private var mostUsed: [(word: String, times: Int)] = []
     @State private var showingAllFixes = false
     @State private var editingFix: TypingJournalFix?
     @State private var confirmingDelete = false
@@ -66,6 +68,15 @@ struct TypingInsightsView: View {
                 }
             }
 
+            // How often you use each word (`WordUseStore`), which unclear swipes lean on.
+            if !mostUsed.isEmpty {
+                section("Words you use most") {
+                    ForEach(mostUsed, id: \.word) { use in
+                        row(use.word, detail: "\(use.times)×")
+                    }
+                }
+            }
+
             if !missedKeys.isEmpty {
                 section("Where you tap off-center") {
                     ForEach(missedKeys, id: \.key) { item in
@@ -80,7 +91,7 @@ struct TypingInsightsView: View {
                 Text("Delete what Hex learned")
                     .font(.subheadline.weight(.medium))
             }
-            .disabled(snapshot.isEmpty && disabledFixes.isEmpty)
+            .disabled(snapshot.isEmpty && disabledFixes.isEmpty && mostUsed.isEmpty)
             .confirmationDialog("Delete what Hex learned?", isPresented: $confirmingDelete) {
                 Button("Delete", role: .destructive) {
                     TypingJournal.delete()
@@ -111,7 +122,7 @@ struct TypingInsightsView: View {
     }
 
     private var summary: String {
-        if snapshot.isEmpty {
+        if snapshot.isEmpty, mostUsed.isEmpty {
             return String(localized: "Nothing learned yet")
         }
         let taps = snapshot.tapCount
@@ -207,6 +218,7 @@ struct TypingInsightsView: View {
             .containerURL(forSecurityApplicationGroupIdentifier: KeyboardBridge.appGroup)?
             .appendingPathComponent(TypingJournal.fileName))
         disabledFixes = TypingJournalSettings().disabledDictationFixes
+        mostUsed = WordUseStore.mostUsed(Self.mostUsedLimit)
         if snapshot.typingFixes.count <= Self.collapsedFixLimit {
             showingAllFixes = false
         }

@@ -83,6 +83,7 @@ extension FullKeyboardEngine {
     func insertPicked(_ word: String) {
         retroactiveRepair.clearTransient()
         let holds = textAfterSeparates
+        wordWentIn(after: typingContext)
         insert(holds ? word : word + " ", source: nil)
         if holds {
             holdSpaceAfterWord()

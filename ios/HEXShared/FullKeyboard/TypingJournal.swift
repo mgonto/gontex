@@ -254,8 +254,8 @@ final class TypingJournal {
     }
 
     /// Erases everything Learn how I type gathered: the file, the switched-off fixes, the words
-    /// autocorrect learned to keep, and (through `erasedAt`) whatever another process still
-    /// holds in memory.
+    /// autocorrect learned to keep, how often you use each word, and (through `erasedAt`)
+    /// whatever another process still holds in memory.
     static func delete(
         in directory: URL? = FileManager.default.containerURL(
             forSecurityApplicationGroupIdentifier: KeyboardBridge.appGroup
@@ -268,6 +268,7 @@ final class TypingJournal {
         settings.disabledDictationFixes = []
         settings.eraseLearnedWords()
         shared?.refreshFromDisk(force: true)
+        WordUseStore.delete(in: directory)
         if let url = directory?.appendingPathComponent(fileName) {
             writeQueue.sync {
                 try? FileManager.default.removeItem(at: url)
@@ -595,6 +596,7 @@ final class TypingJournal {
     /// Synchronously flushes any unsaved taps, corrections, or dictation fixes on the serial
     /// writer queue so nothing is lost when the keyboard disappears or the host backgrounds.
     func flush() {
+        WordUseStore.shared?.save()
         pendingSaveWork?.cancel()
         pendingSaveWork = nil
         syncExternalChanges()

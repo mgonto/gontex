@@ -33,6 +33,11 @@ extension FullKeyboardEngine {
             return
         }
         swipeWordEnded(token, before: before, ending: ending)
+        if ending == .corrected {
+            wordWentIn(after: before)
+        } else if let token, before.hasSuffix(token) {
+            wordWentIn(after: String(before.dropLast(token.count)))
+        }
         if let staged, Self.follows(staged, in: before, ending: token) {
             autocorrect.noteStood(staged.word)
         }
@@ -48,8 +53,10 @@ extension FullKeyboardEngine {
     /// `word` went in by a swipe: for one of your learned words that is a day of use
     /// (`AutocorrectEngine.noteUsed`), as a typed one is when it ends. Only where Learn how I
     /// type may learn, as `ownWordEnded`.
-    func ownWordSwiped(_ word: String) {
+    /// `before` is the text before it, for how often you use it (`wordWentIn`).
+    func ownWordSwiped(_ word: String, after before: String? = nil) {
         guard learning != nil, target.isSecureTextEntry != true else { return }
+        wordWentIn(after: before)
         autocorrect.noteUsed(word)
     }
 

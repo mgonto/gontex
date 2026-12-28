@@ -198,8 +198,12 @@ nonisolated final class TypingDecoderModel: @unchecked Sendable {
     /// model's own top whole words that also start with the prefix added. Only a word the
     /// neural model writes as one token of its own keeps its neural odds, so a piece never
     /// wins a slot. Nil ranks by the typing model alone, exactly as before.
+    ///
+    /// `leans`: the words you use most that start with the prefix join the contenders, and
+    /// each contender is worth its lean more (`leaned`). Nil ranks as without it.
     func completions(
-        of prefix: String, after previous: String?, allowing: (String) -> Bool, neural: TypingLMSnapshot? = nil
+        of prefix: String, after previous: String?, allowing: (String) -> Bool,
+        neural: TypingLMSnapshot? = nil, leans: WordLeans? = nil
     ) -> [String] {
         guard let codes = encode(prefix), (1...(neural == nil ? 6 : 12)).contains(codes.count) else { return [] }
         var lo = 0, hi = wordCount
@@ -240,8 +244,11 @@ nonisolated final class TypingDecoderModel: @unchecked Sendable {
             best.insert((rank, cost, i, text), at: at)
             if best.count > keep { best.removeLast() }
         }
-        guard let neural else { return best.map(\.text) }
-        return neuralCompletions(best, prefix: prefix, previous: previous, neural: neural, allowing: allowing)
+        if let leans {
+            addMostUsed(to: &best, startingWith: prefix, letters: codes.count, after: previous, leans: leans, allowing: allowing)
+        }
+        guard let neural else { return Self.leaned(best, by: leans) }
+        return neuralCompletions(best, prefix: prefix, previous: previous, neural: neural, leans: leans, allowing: allowing)
     }
 
     /// `best`'s completions with the neural model's odds for each whole word blended in, beside
@@ -251,14 +258,14 @@ nonisolated final class TypingDecoderModel: @unchecked Sendable {
     /// typing model's own order), so turning the model on never completes a long word worse.
     private func neuralCompletions(
         _ best: [(rank: Int, cost: Int, index: Int, text: String)],
-        prefix: String, previous: String?, neural: TypingLMSnapshot, allowing: (String) -> Bool
+        prefix: String, previous: String?, neural: TypingLMSnapshot, leans: WordLeans?, allowing: (String) -> Bool
     ) -> [String] {
         var ranked: [(cost: Double, text: String)] = []
         var seen: Set<String> = []
         func add(_ word: String, hextm: Double, index: Int) {
             guard seen.insert(word.lowercased()).inserted,
                   let logProb = neural.logProb(of: word, rarity: unigramCost(index)) else { return }
-            ranked.append((TypingLMBlend.cost(hextm: hextm, logProb: logProb), word))
+            ranked.append((TypingLMBlend.cost(hextm: hextm, logProb: logProb) - (leans?.nats(for: word) ?? 0), word))
         }
         for entry in best {
             add(entry.text, hextm: Double(entry.cost) / 8, index: entry.index)
@@ -608,6 +615,8 @@ nonisolated struct TypingDecoder: Sendable {
     var neural: TypingLMSnapshot?
     /// When true (only while opt-in typing logs record), populates `Decision.neuralDiagnostic`.
     var recordsNeuralDiagnostic = false
+    /// The words you use most (`TypingDecoder+WordLeans`). Nil decides as without them.
+    var leans: WordLeans?
 
     /// Learn how I type's average tap offsets (in keycap widths and heights) as points, for
     /// letters with 20 taps or more, shrunk toward the centre while there are few.
@@ -750,6 +759,13 @@ nonisolated struct TypingDecoder: Sendable {
                 readings.removeAll { $0.text.lowercased() == fallback.text.lowercased() }
                 readings.insert(fallback, at: 0)
             }
+        }
+        if let leans, !isKnownWord, let fix = replacement,
+           let leaned = leans.fix(among: readings, over: fix, spatial: own.map { ($0.text, $0.spatial) },
+                                  weight: parameters.lmWeight, clears: { choice([$0]) != nil }) {
+            replacement = leaned.text
+            readings.removeAll { $0.text == leaned.text }
+            readings.insert(leaned, at: 0)
         }
         let diagnostic: NeuralDiagnostic?
         if recordsNeuralDiagnostic, let neural {
