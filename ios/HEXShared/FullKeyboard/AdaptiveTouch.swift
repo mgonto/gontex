@@ -48,6 +48,16 @@ struct AdaptiveTouchSettings {
         }
     }
 
+    /// When a tap map was last imported (`ImportStamp`).
+    fileprivate var importStamp: TimeInterval {
+        ImportStamp(defaults: defaults).value(of: .tapMap)
+    }
+
+    /// When a swipe map was last imported.
+    var swipeImportStamp: TimeInterval {
+        ImportStamp(defaults: defaults).value(of: .swipeMap)
+    }
+
     /// Reset touch learning: every keyboard forgets what it learned at once, of taps and of
     /// swipes (`SwipeMap`), and removes any stored file in the shared container.
     func requestReset(now: TimeInterval = Date().timeIntervalSince1970) {
@@ -351,6 +361,9 @@ final class AdaptiveTouch {
     private var unsaved = 0
     private var unsavedWords = 0
     private var offsetsCache: (geometry: UInt64, version: Int, offsets: [Character: CGVector])?
+    private let inheriting: URL?
+    /// The import this model was loaded after (`ImportStamp`).
+    private var importStamp: TimeInterval
     private static let writer = DispatchQueue(label: "anomaly.hex.adaptive-touch.writer", qos: .utility)
 
     /// `inheriting`: a learning place's file that doesn't exist yet starts as a copy of
@@ -366,9 +379,20 @@ final class AdaptiveTouch {
         self.storage = storage
         self.place = place
         self.settings = settings
+        self.inheriting = inheriting
+        importStamp = settings.importStamp
+        let loaded = Self.load(storage, resetAt: settings.resetAt, inheriting: inheriting)
+        model = loaded.model
+        // What was inherited is written to the place's own file at the next save.
+        if loaded.inherited { unsaved = 1 }
+    }
+
+    /// The model `storage` holds, or `inheriting`'s where its file doesn't exist yet.
+    private static func load(
+        _ storage: Storage, resetAt: TimeInterval, inheriting: URL?
+    ) -> (model: AdaptiveTouchModel, inherited: Bool) {
         var model = AdaptiveTouchModel()
         var inherited = false
-        let resetAt = settings.resetAt
         if case .file(let url) = storage {
             if let legacy = Self.legacyV1URL, legacy != url {
                 try? FileManager.default.removeItem(at: legacy)
@@ -384,9 +408,7 @@ final class AdaptiveTouch {
             }
         }
         model.generation = max(model.generation, resetAt)
-        self.model = model
-        // What was inherited is written to the place's own file at the next save.
-        if inherited { unsaved = 1 }
+        return (model, inherited)
     }
 
     // MARK: - Decoder
@@ -440,11 +462,33 @@ final class AdaptiveTouch {
     }
 
     func applyResetIfNeeded() {
+        reloadIfImported()
         let resetAt = settings.resetAt
         guard resetAt > model.generation else { return }
         let hadProfile = model.contexts.contains(where: \.inUse)
         model = AdaptiveTouchModel()
         model.generation = resetAt
+        startOver()
+        if case .file(let url) = storage { try? FileManager.default.removeItem(at: url) }
+        if hadProfile { changed() }
+    }
+
+    /// An import replaced the file since this model was loaded: takes the one on disk, so the
+    /// next save doesn't write the old one over it.
+    private func reloadIfImported() {
+        let stamp = settings.importStamp
+        guard stamp != importStamp else { return }
+        importStamp = stamp
+        guard case .file = storage else { return }
+        let loaded = Self.load(storage, resetAt: settings.resetAt, inheriting: inheriting)
+        model = loaded.model
+        startOver()
+        if loaded.inherited { unsaved = 1 }
+        changed()
+    }
+
+    /// Another model than before: nothing staged or measured on the old one counts.
+    private func startOver() {
         spans.forget()
         for i in gainCount.indices {
             gainCount[i] = 0
@@ -452,8 +496,6 @@ final class AdaptiveTouch {
         }
         unsaved = 0
         unsavedWords = 0
-        if case .file(let url) = storage { try? FileManager.default.removeItem(at: url) }
-        if hadProfile { changed() }
     }
 
     func noteCommittedWord() {

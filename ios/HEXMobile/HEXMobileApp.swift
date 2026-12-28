@@ -28,6 +28,7 @@ struct HEXMobileApp: App {
         #endif
         KeyboardParakeetSettings().forgetUnavailableWithoutReason()
         HexInbox.sweep()
+        HexBackupImport().prune()
     }
 
     private static var initialOpenedFromKeyboard: Bool {
@@ -97,7 +98,8 @@ struct HEXMobileApp: App {
         .onOpenURL { url in
             // What's new waits for an open that no link asked for.
             WhatsNew.openedByLink = true
-            // A Hex words file from AirDrop, Files or Open in Hex: its review sheet.
+            // A Hex words file or an exported backup from AirDrop, Files or Open in Hex: its
+            // review sheet.
             if HexInbox.open(url) { return }
             guard let request = KeyboardLaunchRequest(url: url) else { return }
             if case .setup = request {

@@ -395,6 +395,7 @@ struct SettingsSegments<Item: Hashable>: View {
 /// - `settings-<page>` opens a page (`dictation`, `keyboard`, `privacy`, `experiments`) with
 ///   every switch at its default; `-on` turns the switches on, `-end` starts scrolled to the end.
 ///   `settings-keyboard-languages[-on]` opens Keyboard › Languages.
+///   `settings-experiments-backup` opens Labs › Export and import.
 ///   `settings-privacy-confirm` opens Record typing logs' consent dialog.
 ///
 /// `KeyboardSetupMonitor.refresh` and `DictationController` supply the matching state.
@@ -434,6 +435,11 @@ enum SettingsSnapshotFixture {
     static var adaptiveTouchStatus: AdaptiveTouchStatus? {
         guard let scene, scene.hasPrefix("settings-experiments") else { return nil }
         return scene.contains("-on") ? .learning(taps: 90) : nil
+    }
+
+    /// `settings-experiments-backup`: Labs › Export and import, open.
+    static var opensBackup: Bool {
+        scene?.hasPrefix("settings-experiments-backup") == true
     }
 
     /// `settings-keyboard-languages[-on]`: Keyboard › Languages, open (Automatic, or with

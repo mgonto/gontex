@@ -360,6 +360,7 @@ struct KeyboardSettingsPage: View {
                     .confirmationDialog("Clear emoji history?", isPresented: $confirmingClearEmoji, titleVisibility: .visible) {
                         Button("Clear", role: .destructive) {
                             EmojiUsageStore().clear()
+                            HexBackupImport().forgetUndo()
                             emojiHistoryEmpty = true
                         }
                     }

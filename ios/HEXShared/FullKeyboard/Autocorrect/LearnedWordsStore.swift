@@ -93,6 +93,10 @@ final class LearnedWordsStore {
     private var counted: Set<String> = []
     private var countedSession = -1
     private var loadedAt = Date().timeIntervalSince1970
+    /// The import this copy was loaded after (`ImportStamp`), and the keyboard session it was
+    /// last compared in.
+    private var importStamp: TimeInterval = 0
+    private var importSession = -1
     /// The words whose use this keyboard counted on `usedDay` already: typing one again reads
     /// and writes nothing.
     private var usedToday: Set<String> = []
@@ -103,6 +107,7 @@ final class LearnedWordsStore {
     init(defaults: UserDefaults? = KeyboardBridge.sharedDefaults, language: String? = nil) {
         self.defaults = defaults
         self.language = language
+        importStamp = ImportStamp(defaults: defaults).value(of: .learnedWords)
         load()
     }
 
@@ -169,6 +174,7 @@ final class LearnedWordsStore {
     /// Returns true when the word is in the learned list after this call.
     @discardableResult
     func recordExplicitKeep(_ raw: String, isKnown: Bool = false) -> Bool {
+        reloadIfImported()
         dropIfErased()
         let key = raw.lowercased()
         guard key.count >= 2, key.count <= 40 else { return false }
@@ -193,6 +199,7 @@ final class LearnedWordsStore {
     /// Whether `recordStood` would count `raw` now: not learned yet, and not counted in this
     /// session already.
     func countsStanding(_ raw: String) -> Bool {
+        reloadIfImported()
         dropIfErased()
         let key = raw.lowercased()
         guard key.count >= 2, key.count <= 40, !wordSet.contains(key) else { return false }
@@ -228,6 +235,7 @@ final class LearnedWordsStore {
     }
 
     func learn(_ raw: String) {
+        reloadIfImported()
         dropIfErased()
         let key = raw.lowercased()
         guard !key.isEmpty, !wordSet.contains(key) else { return }
@@ -251,6 +259,7 @@ final class LearnedWordsStore {
     /// counted and nothing is written. True when the day was counted.
     @discardableResult
     func noteUsed(_ raw: String) -> Bool {
+        reloadIfImported()
         dropIfErased()
         let key = raw.lowercased()
         guard wordSet.contains(key) else { return false }
@@ -293,7 +302,24 @@ final class LearnedWordsStore {
         counted.removeAll(keepingCapacity: true)
     }
 
+    /// An import replaced the lists since this copy was loaded: takes the ones on disk, so
+    /// nothing written from here puts the old list back.
+    private func reloadIfImported() {
+        importSession = Self.session
+        let stamp = ImportStamp(defaults: defaults).value(of: .learnedWords)
+        guard stamp != importStamp else { return }
+        importStamp = stamp
+        storage = []
+        wordSet = []
+        pending = [:]
+        usedToday = []
+        loadedAt = max(Date().timeIntervalSince1970, TypingJournalSettings(defaults: defaults).erasedAt)
+        load()
+    }
+
     private func dropIfErased() {
+        // Reading asks once a keyboard session; everything that writes asks each time.
+        if importSession != Self.session { reloadIfImported() }
         let erasedAt = TypingJournalSettings(defaults: defaults).erasedAt
         guard erasedAt > loadedAt else { return }
         storage = []

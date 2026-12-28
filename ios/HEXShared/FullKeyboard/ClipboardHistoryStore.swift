@@ -62,6 +62,11 @@ struct ClipboardHistorySettings {
         nonmutating set { defaults?.set(newValue, forKey: Key.confirmedSilentPaste) }
     }
 
+    /// When a clipboard history was last imported (`ImportStamp`).
+    var importStamp: TimeInterval {
+        ImportStamp(defaults: defaults).value(of: .clipboard)
+    }
+
     /// Toggles the Lab. Turning it OFF immediately clears tracking state and deletes all stored
     /// `.clip` entries from `store` while leaving `.dictation` entries untouched.
     func setEnabled(_ enabled: Bool, store: ClipboardHistoryStore? = nil) {
@@ -157,6 +162,8 @@ final class ClipboardHistoryStore {
     private let writesSynchronously: Bool
     private(set) var entries: [ClipboardEntry] = []
     private var loaded = false
+    /// The import `entries` were read after (`ImportStamp`).
+    private var importStamp: TimeInterval = 0
 
     init(
         fileURL: URL? = ClipboardHistoryStore.defaultFileURL,
@@ -173,6 +180,7 @@ final class ClipboardHistoryStore {
     @discardableResult
     func reload(now: Date = Date()) -> [ClipboardEntry] {
         let diskEntries: [ClipboardEntry]
+        importStamp = settings.importStamp
         if let fileURL {
             if !writesSynchronously {
                 ClipboardFileIO.queue.sync {}
@@ -402,7 +410,7 @@ final class ClipboardHistoryStore {
     }
 
     private func ensureLoaded(now: Date) {
-        if !loaded {
+        if !loaded || (fileURL != nil && importStamp != settings.importStamp) {
             reload(now: now)
         }
     }
