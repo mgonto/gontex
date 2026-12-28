@@ -112,7 +112,8 @@ extension FullKeyboardEngine {
     /// `touchBegan(id:at:)` will press, up to the next-letter odds choosing a neighbouring
     /// letter. Cheap and free of side effects, so the key haptic can fire before any typing.
     func keyKind(at point: CGPoint) -> KeyKind? {
-        layout.hitTest(pointOnKeys(point))?.kind
+        let point = pointOnKeys(point)
+        return layout.hitTest(point).map { deleteAboveReturn($0, at: point) ?? $0 }?.kind
     }
 
     /// The kinds of every key a finger holds down now, its slide's key too.
@@ -150,6 +151,7 @@ extension FullKeyboardEngine {
     func key(at point: CGPoint) -> KeyboardKey? {
         let point = pointOnKeys(point)
         guard let stock = layout.hitTest(point) else { return nil }
+        if let delete = deleteAboveReturn(stock, at: point) { return delete }
         let key = personalKey(at: point, stock: stock) ?? stock
         guard key.character != nil, !key.isNumberRow, let model = letterOdds, layerState.layer == .letters,
               field.takesWords, autocorrect.isEnabled, target.autocorrectionType != .no,
@@ -238,6 +240,13 @@ extension FullKeyboardEngine {
         return mass
     }
 
+    /// Hands autocorrect the word's taps (`currentTokenTaps`), and whether the keys typed any
+    /// letter of it: an accent from its key's menu has no tap but counts.
+    func syncWordTaps(_ taps: [CGPoint]?) {
+        autocorrect.decoderTaps = taps
+        autocorrect.untouchedWord = tokenTaps.isEmpty ? AutocorrectEngine.currentToken(in: typingContext) : nil
+    }
+
     /// The taps of the word being typed when every letter came from a key, else nil. Letters
     /// typed onto a word already there (a swiped word you took the end off and finished by
     /// hand) leave its first letters without a tap: each counts as one in the middle of its
@@ -324,6 +333,22 @@ extension FullKeyboardEngine {
         noteTypedDuringHeldLayerSwitch()
         deleteBackward()
         return true
+    }
+
+    /// How soon after a finger on return another in the gap above it is a second return.
+    static let returnRepeat: TimeInterval = 0.5
+
+    /// Delete, for a tap in the gap between it and the return key below it on an iPhone. The
+    /// gap is split between the two rows, but a thumb there is aimed at delete: in six days of
+    /// Record typing logs from two iPhones 12 of the 14 taps in return's half of it, under
+    /// delete, typed a new line that was erased at once. The other two were the second of a
+    /// quick double return, so for `returnRepeat` after return the gap is still return's.
+    func deleteAboveReturn(_ key: KeyboardKey, at point: CGPoint) -> KeyboardKey? {
+        guard key.kind == .returnKey, layout.metrics.pad == nil, point.y < key.frame.minY,
+              let delete = layout.key(.delete), (delete.hitFrame.minX...delete.hitFrame.maxX).contains(point.x),
+              abs(delete.hitFrame.maxY - key.hitFrame.minY) < 1 else { return nil }
+        if let lastReturnDownAt, (0..<Self.returnRepeat).contains(clock() - lastReturnDownAt) { return nil }
+        return delete
     }
 
     /// A letter touch became a press on delete (`slideOntoDelete`): delete acts once now, as

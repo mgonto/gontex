@@ -93,6 +93,8 @@ final class AutocorrectEngine {
     /// start; if they immediately retype the exact original words, Space respects them.
     private(set) var dismantledCorrection: AppliedCorrection?
     private var dismantledTypedAny = false
+    /// How many letters of `dismantledCorrection` Backspace left in the text.
+    private var dismantledLeft = 0
     /// The language of the fix space would apply to the word it was asked about: the
     /// partner's when its fix won, else this engine's; nil for a text replacement.
     private(set) var lastFixLanguage: KeyboardLanguage?
@@ -131,6 +133,9 @@ final class AutocorrectEngine {
     var decoderTaps: [CGPoint]? {
         didSet { partner?.decoderTaps = decoderTaps }
     }
+    /// The word before the cursor when the keys typed no letter of it (dictated, pasted, or
+    /// gone back to): it is left as it reads, whatever ends it.
+    var untouchedWord: String?
     /// German nouns' shares of capitalised uses (`de.capitals`, beside the German model): the
     /// keyboard reads it with the German model, and a German word before that reads it itself;
     /// never for another language. Tests set their own list.
@@ -220,7 +225,7 @@ final class AutocorrectEngine {
     }
 
     /// `mayOffer` for a candidate in place of `token`, after the word before it.
-    private func mayOffer(_ candidate: String, replacing token: String) -> Bool {
+    func mayOffer(_ candidate: String, replacing token: String) -> Bool {
         mayOffer(candidate, after: Self.previousWord(beforeInput ?? "", token: token))
     }
 
@@ -301,6 +306,7 @@ final class AutocorrectEngine {
     func clearDismantledCorrection() {
         dismantledCorrection = nil
         dismantledTypedAny = false
+        dismantledLeft = 0
     }
 
     func recordAppliedCorrection(original: String, corrected: String, anchor: String, changes: [AppliedCorrection.Change]) {
@@ -308,11 +314,13 @@ final class AutocorrectEngine {
         clearDismantledCorrection()
     }
 
-    /// Records when Backspace erased a just-applied autocorrection back to where it began.
+    /// Records when Backspace erased a just-applied autocorrection, back to where it began or
+    /// only its end: what was typed comes back either way ("aproe", its e erased and x typed).
     func noteDeleteAcrossCorrection(beforeDelete: String?, afterDelete: String?) {
         guard let lastCorrection,
               let after = afterDelete,
-              lastCorrection.suffixAfterPrefix(in: after)?.isEmpty == true,
+              let left = lastCorrection.suffixAfterPrefix(in: after),
+              left.count < lastCorrection.corrected.count, lastCorrection.corrected.hasPrefix(left),
               let before = beforeDelete,
               let remaining = lastCorrection.suffixAfterPrefix(in: before),
               !remaining.isEmpty,
@@ -321,6 +329,7 @@ final class AutocorrectEngine {
         else { return }
         dismantledCorrection = lastCorrection
         dismantledTypedAny = false
+        dismantledLeft = left.count
     }
 
     /// Drops `dismantledCorrection` when the host moves the cursor away from its prefix or
@@ -332,6 +341,9 @@ final class AutocorrectEngine {
         }
         if typed.isEmpty, dismantledTypedAny {
             forgetCorrection()
+        } else if typed.isEmpty, dismantledLeft > 0 {
+            // Its start went too: cleared by the host, or by the delete under way, which notes it anew.
+            clearDismantledCorrection()
         }
     }
 
@@ -339,7 +351,7 @@ final class AutocorrectEngine {
     func isDismantledRetype(beforeInput: String?) -> Bool {
         guard let dismantled = dismantledCorrection,
               let typed = dismantled.suffixAfterPrefix(in: beforeInput ?? "") else { return false }
-        if !typed.isEmpty { dismantledTypedAny = true }
+        if typed.count > dismantledLeft { dismantledTypedAny = true }
         return typed.caseInsensitiveCompare(dismantled.original) == .orderedSame
     }
 
@@ -865,8 +877,11 @@ final class AutocorrectEngine {
         // Your own text replacement comes first, as on Apple's keyboard: before the chat
         // shorthand Hex leaves alone ("brb"), with Autocorrect off or no dictionary, and
         // however often you kept the shortcut.
-        if let replaced = textReplacement(before: beforeInput) ?? pronounCapital(before: beforeInput) { return (replaced.typed, replaced.replacement) }
-        guard let token = Self.currentToken(in: beforeInput) else { return nil }
+        let token = Self.currentToken(in: beforeInput), isUntouched = token != nil && token == untouchedWord
+        if let replaced = textReplacement(before: beforeInput) ?? (isUntouched ? nil : pronounCapital(before: beforeInput)) {
+            return (replaced.typed, replaced.replacement)
+        }
+        guard let token else { return nil }
         self.beforeInput = beforeInput
         partner?.beforeInput = beforeInput
         if consumeDismantledRetype(beforeInput: beforeInput) != nil {
@@ -895,6 +910,10 @@ final class AutocorrectEngine {
         if let shortcut = shortcut(for: token) {
             lastFixLanguage = nil
             return shortcut
+        }
+        if token == untouchedWord {
+            lastFixLanguage = nil
+            return nil
         }
         if let term = vocabularyTerm(for: token) {
             lastFixLanguage = nil
@@ -1175,6 +1194,7 @@ final class AutocorrectEngine {
         }
 
         // 5. Single-edit `UITextChecker` typo on words of 3+ characters, never rewriting valid words
+        // and never where English's or Spanish's typing model decides (`leavesGuessesToModel`)
         // (a French elision's sides each as a word, `frenchElisionFix`; English contractions fall
         // through to `UITextChecker` so "dom't" -> "don't", "didm't" -> "didn't", "cam't" -> "can't").
         if language.isFrench, token.contains("'") { return frenchElisionFix(for: token) }
@@ -1183,24 +1203,7 @@ final class AutocorrectEngine {
         guard !checker.isWordValid(token),
               !checker.isWordValid(token.replacingOccurrences(of: "'", with: SmartPunctuation.apostrophe)) else { return nil }
 
-        var bestGuess: String?
-        var bestScore = Double.greatestFiniteMagnitude
-        let strippedLower = lower.replacingOccurrences(of: "'", with: "")
-        let guesses = checker.guesses(for: token)
-        for (rank, checkerGuess) in guesses.prefix(8).enumerated() {
-            guard let rawGuess = usableGuess(checkerGuess, typed: token, among: guesses),
-                  !token.contains("'") || rawGuess.contains("'"),
-                  mayOffer(rawGuess, replacing: token) else { continue }
-            let normalizedGuess = rawGuess.replacingOccurrences(of: "'", with: "").lowercased()
-            guard let editCost = Self.singleEditKeyboardCost(from: strippedLower, to: normalizedGuess, language: layoutLanguage, letters: layoutLetters) else { continue }
-            let totalScore = editCost + Double(rank) * 0.08
-            if totalScore < bestScore {
-                bestScore = totalScore
-                bestGuess = rawGuess
-            }
-        }
-        guard let bestGuess, bestScore <= 1.35 else { return nil }
-        return withoutAddedCapitals(cased(bestGuess, typed: token), typed: token)
+        return leavesGuessesToModel ? contractionFix(for: token) : dictionaryFix(for: token)
     }
 
     /// The language's own accented spelling of `token`, where the plain spelling is no word

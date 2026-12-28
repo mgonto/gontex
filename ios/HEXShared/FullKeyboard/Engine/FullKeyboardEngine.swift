@@ -59,6 +59,8 @@ final class FullKeyboardEngine {
     /// Where each letter of the word being typed was tapped (nil for one that came another
     /// way, such as an accent), for Spatial autocorrect.
     var tokenTaps: [CGPoint?] = []
+    /// When a finger last came down on return itself (`deleteAboveReturn`).
+    var lastReturnDownAt: TimeInterval?
     /// Spatial autocorrect: where you tend to tap each letter, from its centre (Learn how I type).
     var tapOffsets: [Character: CGVector] = [:] {
         didSet { if tapOffsets != oldValue { syncDecoderKeys() } }
@@ -440,7 +442,7 @@ final class FullKeyboardEngine {
             publishSuggestions(displayed(swipeSuggestions))
             return
         }
-        autocorrect.decoderTaps = currentTokenTaps
+        syncWordTaps(currentTokenTaps)
         let before = stripBefore
         syncTypingLM(before: before)
         let field = field
@@ -665,6 +667,7 @@ final class FullKeyboardEngine {
         if key.character != nil || key.kind == .delete || key.kind == .space || key.kind == .returnKey {
             noteTypedDuringHeldLayerSwitch()
         }
+        if key.kind == .returnKey { lastReturnDownAt = clock() }
         switch key.kind {
         case .shift:
             if !capsLockHolds {
@@ -976,7 +979,7 @@ final class FullKeyboardEngine {
             // Apple's keyboard; the new line goes in on its own, so a field's return (Send,
             // Search) still sees just "\n". finishWord respects takesWords and autocorrection.
             if !afterSwipe, !applyTextReplacement(ending: "") {
-                autocorrect.decoderTaps = currentTokenTaps
+                syncWordTaps(currentTokenTaps)
                 _ = finishWord(ending: "")
             }
             insert("\n", source: nil)
@@ -1100,10 +1103,10 @@ final class FullKeyboardEngine {
         let before = typingContext
         guard let last = before?.last, last.isLetter || last == "'", let token = AutocorrectEngine.currentToken(in: before) else { return false }
         // "approx." and "etc." are abbreviations, not typos.
-        if mark == ".", AutocorrectEngine.abbreviations.contains(token.lowercased()) { return false }
+        if mark == ".", autocorrect.isAbbreviation(token) { return false }
         learning?.didFinish(word: token, language: autocorrect.language.rawValue)
         syncLearning()
-        autocorrect.decoderTaps = currentTokenTaps
+        syncWordTaps(currentTokenTaps)
         guard finishWord(ending: text, sureOnly: beforeSlash) else { return false }
         finishedWord = nil
         lastSpaceAt = nil
@@ -1253,6 +1256,7 @@ final class FullKeyboardEngine {
         let afterSwipe = previousSwiped != nil
         swipedWord = nil
         let now = clock()
+        if typesHeldSpace(at: now) { return }
         if let before = suggestionSpaceBefore {
             suggestionSpaceBefore = spacePending ? before : nil
             // Swallowing types and deletes nothing, so a host that lags is read as Hex typed.
@@ -1268,7 +1272,7 @@ final class FullKeyboardEngine {
             }
         }
         let beforeSpace = typingContext
-        if DoubleSpacePeriod.shouldReplace(before: beforeSpace, lastSpaceAt: lastSpaceAt, now: now, field: field) {
+        if !markFollows, DoubleSpacePeriod.shouldReplace(before: beforeSpace, lastSpaceAt: lastSpaceAt, now: now, field: field) {
             typingLog?.edit("double_space_period", [
                 TypingLogField("deleted", .string(" ")),
                 TypingLogField("inserted", .string(". ")),
@@ -1294,7 +1298,7 @@ final class FullKeyboardEngine {
         let taps = currentTokenTaps
         learning?.didFinish(word: token, language: autocorrect.language.rawValue)
         syncLearning()
-        autocorrect.decoderTaps = taps
+        syncWordTaps(taps)
         if !afterSwipe, applyTextReplacement(ending: ending) {
             lastSpaceAt = now
             typingLog?.context("space")
