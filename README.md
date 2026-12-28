@@ -45,7 +45,8 @@ Labs that is off until you turn it on:
 - **It keeps what you typed** (always on). In English and Spanish, a word
   autocorrect can't read from your taps stays as typed: it no longer takes the
   iPhone dictionary's guesses, which made "aproe" of "aprox", "teens" of "tenes"
-  and "grazier" of "grazie". A word you didn't type (you went
+  and "grazier" of "grazie". A slip in a contraction ("dom't") is still fixed,
+  and a name still gets its capital ("mary's"). A word you didn't type (you went
   back to it, dictated it or pasted it) is never corrected, and erasing just the
   wrong end of a correction and typing your letters again keeps your word. A
   space typed right before a period shows at once, a tap in the gap between

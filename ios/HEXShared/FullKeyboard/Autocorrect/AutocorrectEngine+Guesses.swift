@@ -39,17 +39,45 @@ extension AutocorrectEngine {
     /// read. Four letters or more, five before an "'s": shorter ones are as likely a name's
     /// ("ig's", "sue's").
     func contractionFix(for token: String) -> String? {
-        guard language.usesEnglishFixes, token.contains("'") else { return nil }
-        let typed = token.lowercased().replacingOccurrences(of: "'", with: "")
-        guard typed.count >= (token.hasSuffix("'s") ? 5 : 4) else { return nil }
-        var best: (contraction: String, cost: Double)?
-        for contraction in Self.englishContractions {
+        contractionReadings(of: token).first.flatMap { withoutAddedCapitals(cased($0, typed: token), typed: token) }
+    }
+
+    /// `contractionFix` for a word ending in "'t", whatever the dictionaries say of it: iOS's
+    /// take "dom't", "cam't" and "ism't" for words, in English and in Spanish, as they do "dom",
+    /// "cam" and "ism", and no English word but a contraction ends that way. Only where a single
+    /// contraction is that near ("son't" may be "don't" or "won't"), and never in capitals.
+    func negativeContractionFix(for token: String) -> String? {
+        guard token.hasSuffix("'t"), !token.dropFirst().contains(where: \.isUppercase),
+              !lexiconTerms.contains(where: { $0.caseInsensitiveCompare(token) == .orderedSame }) else { return nil }
+        let readings = contractionReadings(of: token)
+        return readings.count == 1 ? cased(readings[0], typed: token) : nil
+    }
+
+    /// The contractions one slip from `token`, nearest first; none when it is one itself.
+    private func contractionReadings(of token: String) -> [String] {
+        guard language.usesEnglishFixes, token.contains("'") else { return [] }
+        let lower = token.lowercased(), typed = lower.replacingOccurrences(of: "'", with: "")
+        guard typed.count >= (token.hasSuffix("'s") ? 5 : 4),
+              !Self.englishContractions.contains(where: { $0.lowercased() == lower }) else { return [] }
+        return Self.englishContractions.compactMap { contraction -> (text: String, cost: Double)? in
             let letters = contraction.lowercased().replacingOccurrences(of: "'", with: "")
             guard letters.count == typed.count,
                   let cost = Self.singleEditKeyboardCost(from: typed, to: letters, language: layoutLanguage, letters: layoutLetters),
-                  cost <= 0.65, cost < best?.cost ?? .greatestFiniteMagnitude else { continue }
-            best = (contraction, cost)
-        }
-        return best.flatMap { withoutAddedCapitals(cased($0.contraction, typed: token), typed: token) }
+                  cost <= 0.65 else { return nil }
+            return (contraction, cost)
+        }.sorted { $0.cost < $1.cost }.map(\.text)
+    }
+
+    /// A name typed in lowercase that the typing model does not read, with the capital the
+    /// dictionary only knows it by, as one it reads gets ("mary" -> "Mary"): an English
+    /// possessive of three letters or more ("mary's" -> "Mary's"), or a name with an accent
+    /// picked from its key's menu ("méxico" -> "México").
+    func nameCapital(for token: String) -> String? {
+        guard addsCapitals, token == token.lowercased() else { return nil }
+        let ending = language.usesEnglishFixes && token.hasSuffix("'s") ? "'s" : ""
+        let name = String(token.dropLast(ending.count))
+        guard name.count >= 3, !name.contains("'"), let capitalised = nounCapitalised(for: name, typed: token),
+              mayOffer(capitalised, replacing: token) else { return nil }
+        return capitalised + ending
     }
 }

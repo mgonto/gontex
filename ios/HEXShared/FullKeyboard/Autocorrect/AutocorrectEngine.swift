@@ -143,7 +143,7 @@ final class AutocorrectEngine {
         didSet { germanCapitalsRead = true }
     }
     private var germanCapitalsRead = false
-    private var germanNouns: GermanCapitals? {
+    var germanNouns: GermanCapitals? {
         if !germanCapitalsRead { germanCapitals = GermanCapitals.bundled() }
         return germanCapitals
     }
@@ -924,6 +924,11 @@ final class AutocorrectEngine {
             lastFixLanguage = nil
             return nil
         }
+        // Before the dictionaries, which take "dom't" for a word.
+        if let contraction = negativeContractionFix(for: token) ?? workingPartner?.negativeContractionFix(for: token) {
+            lastFixLanguage = .english
+            return contraction
+        }
         // This language's own accented spelling decides before any partner logic: the table
         // only holds plain spellings that are no word of this language ("perche" -> "perché"),
         // so an English lean must not hand it to the other dictionary's guess.
@@ -1195,15 +1200,14 @@ final class AutocorrectEngine {
 
         // 5. Single-edit `UITextChecker` typo on words of 3+ characters, never rewriting valid words
         // and never where English's or Spanish's typing model decides (`leavesGuessesToModel`)
-        // (a French elision's sides each as a word, `frenchElisionFix`; English contractions fall
-        // through to `UITextChecker` so "dom't" -> "don't", "didm't" -> "didn't", "cam't" -> "can't").
+        // (a French elision's sides each as a word, `frenchElisionFix`).
         if language.isFrench, token.contains("'") { return frenchElisionFix(for: token) }
         if let french = frenchElisionFix(for: token) { return french }
         guard token.count >= 3, !token.hasSuffix("'") else { return nil }
         guard !checker.isWordValid(token),
               !checker.isWordValid(token.replacingOccurrences(of: "'", with: SmartPunctuation.apostrophe)) else { return nil }
 
-        return leavesGuessesToModel ? contractionFix(for: token) : dictionaryFix(for: token)
+        return leavesGuessesToModel ? contractionFix(for: token) ?? nameCapital(for: token) : dictionaryFix(for: token)
     }
 
     /// The language's own accented spelling of `token`, where the plain spelling is no word
@@ -1357,22 +1361,6 @@ final class AutocorrectEngine {
             || lexiconShortcuts.keys.contains { $0.lowercased() == lower }
             || lexiconShortcuts.values.contains { $0.lowercased() == lower }
             || learning.dictationWords.contains { mayOffer($0) && $0.lowercased() == lower }
-    }
-
-    /// `properNoun`, with German's noun list in front of the dictionary: a word the books write
-    /// with a capital almost always takes one anywhere ("haus" -> "Haus"), and one they write
-    /// that way half the time takes one after an article or determiner ("das leben" -> "das
-    /// Leben"; "zu leben" stays). Without a determiner a 50-94% word still takes a capital
-    /// where only the capital is a word ("abbas" -> "Abbas", "heute abend" -> "heute Abend").
-    /// `typed` is what you typed, which finds the word before it when a correction changed
-    /// `word`. Words the list doesn't know, and every other language, keep the dictionary's
-    /// rule.
-    private func nounCapitalised(for word: String, typed token: String) -> String? {
-        guard language == .german, let capitals = germanNouns,
-              let capitalise = capitals.capitalises(word, after: Self.previousWord(beforeInput ?? "", token: token)),
-              capitalise, let first = word.first
-        else { return modelSpelling(of: word) ?? properNoun(for: word) }
-        return first.uppercased() + word.dropFirst()
     }
 
     /// One word in place of `first`, a space tapped near the letter row's edge (`space`) and
