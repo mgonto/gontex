@@ -179,6 +179,43 @@ extension AutocorrectEngine {
         return (leftAdj || rightAdj) ? 0.70 : 0.90
     }
 
+    /// How many nats likelier the partner's reading of your taps must be than this language's
+    /// for its fix to go in where the words before say nothing (`prefersPartner`). Of 350
+    /// words of each language slipped at random at the start of a text, 2 fixes 334 Spanish
+    /// ones on English keys, where the cheaper slip alone fixed 292, and 339 English ones (341).
+    static let partnerFixMargin = 2.0
+
+    /// Both languages can fix the typo: the partner's fix when the words before are in its
+    /// language, or, without a lean, when it is clearly the likelier: by how well each reads
+    /// your taps and how common it is ("fui a" over "fyi" for "fuia"), or, where a decoder
+    /// read none, by the cheaper slip on these keys.
+    func prefersPartner(_ lean: Int, token: String, own: String, theirs: String) -> Bool {
+        if lean != 0 { return lean > 0 }
+        if let mine = readingCost(of: own, for: token), let other = partner?.readingCost(of: theirs, for: token) {
+            return other + Self.partnerFixMargin < mine
+        }
+        let lower = token.lowercased()
+        func cost(_ fix: String) -> Double {
+            let normalized = fix.replacingOccurrences(of: "'", with: "").lowercased()
+            return Self.singleEditKeyboardCost(from: lower, to: normalized, language: layoutLanguage, letters: layoutLetters) ?? 1.0
+        }
+        return cost(theirs) + 0.2 < cost(own)
+    }
+
+    /// What `fix` costs as a reading of `token`'s taps in this language, or nil when they
+    /// were not read or it isn't among the readings.
+    private func readingCost(of fix: String, for token: String) -> Double? {
+        decoderDecision(for: token)?.readings.first { $0.text.caseInsensitiveCompare(fix) == .orderedSame }?.cost
+    }
+
+    /// Whether a letter comes three times running in `token` ("siii", "nooo", "holaaa"): how
+    /// it felt. Hardly a word has it: German's compounds ("Schifffahrt") do and stay as typed
+    /// too, and so does Dutch's "ideeen", which this keeps from its "ideeën".
+    static func isDrawnOut(_ token: String) -> Bool {
+        let letters = Array(token.lowercased())
+        return letters.indices.dropFirst(2).contains { letters[$0] == letters[$0 - 1] && letters[$0] == letters[$0 - 2] }
+    }
+
     /// Whether two letters differ only by an accent, diaeresis or tilde (e/é, u/ü, n/ñ).
     static func sameLetterIgnoringAccents(_ a: Character, _ b: Character) -> Bool {
         guard a != b else { return false }

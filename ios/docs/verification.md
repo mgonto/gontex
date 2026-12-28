@@ -195,14 +195,14 @@ What the simulator proves and what only a physical iPhone can.
   Access, and how the deadline feels on a slow connection.
 - **Spanish with vos:** `SpanishWithVosTests` cover the switch (off by default; on, Español
   is handed `es-vos.hextm` and no other language changes), the model against `es.hextm`
-  word for word (every book word at its cost but the 14 that are vos's alone and the 12
-  the chat list gives a tier, 1,626 added, no larger than a model may be, the pairs after
+  word for word (every book word at its cost but the 14 that are vos's alone and the 26
+  the chat list prices, 1,627 added, no larger than a model may be, the pairs after
   "vos"), the list, what the keys type and swipe with each model, which words are words,
   that "andate" and "bondi" are not made names, and the chat words and the Río de la
   Plata's verbs: which are in the model and which on the list alone, that "chau", "la
   seño dijo" and "bancame un toque" stay as typed, that a swipe over "chau", "peli" or
   "bancar" writes it, and that the words and paths beside them read as before. Of the
-  tiers (`scripts/es-vos-chat-words.tsv`): that a tiered word costs 10, 12 or 13.5 nats
+  tiers (`scripts/es-vos-chat-words.tsv`): that a tiered word costs 10, 12 or 13.5 nats, or the number the list gives it,
   whatever the books give it and one without a tier what they give, that the pair before
   one is kept and costs less than the word alone ("una peli", "el finde"), that a slip is
   read as one ("finfe" is "finde") and its accent put back ("idola"), that a swipe writes
@@ -260,9 +260,28 @@ What the simulator proves and what only a physical iPhone can.
   words differs between the models: unexplained) and nine wrong both ways; typed right,
   17 errors both and the accent and name figures the same. The gate run twice on the
   same model gave the same output, so the ten are the model's.
-  **Requires a physical iPhone:** nothing here was typed by a thumb or by someone who
-  writes with vos; the costs come from books and the tiers from judgment, and whether the
-  forms rank as such a person types them is unmeasured.
+  The costs in nats ("su", "avisa", "menor" and the rest) came from a person's own typing
+  logs: 743 swipes over six days, each labelled by hand with the word meant and read again
+  with the keyboard's own swipe map, languages and word before. Prices were chosen on the
+  last three days (444 swipes), "pese"'s on the first three (299). With the decoder settings
+  below, 362 of the 444 read right before and 376 after, and 256 of the 299 and 259, none
+  lost. Swept as above against the model before them: of 81,300 paths of Spanish's 16,270 words four read differently, all "avía"'s, now
+  "avisa"; of 97,560 after each of six words 17, seven of them the same pair or "pese"
+  after "que"; beside English seven readings of English's 84,390 paths, five of them for
+  the better ("purse", "memoir", "shy", "ssh"), and of Spanish's only "avía"'s. A swipe through the
+  centres of "su", or 12 pt to either side or 14 above or below, is "su" as it was.
+  **Requires a physical iPhone:** beyond those logs nothing here was typed by a thumb or by
+  someone who writes with vos; the other costs come from books and the tiers from judgment,
+  and whether the forms rank as such a person types them is unmeasured.
+- **Swipe decoder settings:** the same 743 swipes chose the start keys' radius (1.28 key
+  pitches, was 1.6) and the shortlist (200 words, was 108). Some 130 settings were tried
+  one at a time and about 40 together, and one was kept only if it lost no logged swipe and no word of a synthetic guard: about 1,600 words
+  each of English, Spanish, French, German and Polish, and English and Spanish beside each
+  other on a Duo's cover, swiped through the key centres and with 0.2 of a key's scatter.
+  With 0.33 of a key's scatter the two gain 21 and lose 5 of about 11,400. A wider time
+  warping band (0.2) read three more logged swipes and was left out: it reads a clean
+  "parada" as "para" and "quoi" as "qui". A decode takes as long as it did (about 1 ms, in
+  the simulator). The guard and the replay are not kept: the logs are private.
 - **Dictation languages:** `SpeechLanguagePickerTests` cover the picking rule
   and `DictationControllerTests` a language change during a dictation, Automatic
   following the keyboard's language, and Spanish never reaching Parakeet. The

@@ -166,6 +166,47 @@ struct SuggestionStripState {
     private var layoutRevision = -1
     var language: KeyboardLanguage?
     private var staleTail: [KeyboardSuggestion] = []
+    /// The word a slot offered until typing its last letter gave the slot another one.
+    private var finished: (slot: Int, suggestion: KeyboardSuggestion, token: String, at: TimeInterval)?
+
+    /// How long after a slot changed a tap on it may still mean the word it showed before: the
+    /// finger was on its way. Record typing logs had such taps land 0.18 to 0.54 s after it.
+    static let finishedReach: TimeInterval = 0.6
+
+    /// The strip goes from `current` to `next` with `token` being typed: a slot that offered
+    /// just that word ("another" while "anothe" was typed) now offers a longer one ("another's").
+    mutating func willShow(_ next: [KeyboardSuggestion], over current: [KeyboardSuggestion], token: String?, at now: TimeInterval) {
+        guard let token else { return finished = nil }
+        if let finished, finished.token != token { self.finished = nil }
+        for (slot, shown) in current.enumerated() where Self.isCandidate(shown) {
+            guard Self.isSameWord(shown.replacement, token), next.indices.contains(slot),
+                  !next.contains(where: { $0.kind != .keepLiteral && Self.isSameWord($0.replacement, shown.replacement) })
+            else { continue }
+            finished = (slot, shown, token, now)
+        }
+    }
+
+    /// What a tap on `suggestion` picks: the word its slot offered until a moment ago, when
+    /// that is the word now typed and the slot went on to a longer one.
+    func meant(by suggestion: KeyboardSuggestion, slot: Int?, token: String?, at now: TimeInterval) -> KeyboardSuggestion {
+        guard let finished, finished.slot == slot, finished.token == token,
+              Self.isCandidate(suggestion),
+              (0..<Self.finishedReach).contains(now - finished.at) else { return suggestion }
+        return finished.suggestion
+    }
+
+    /// A fix, guess or completion for the word being typed.
+    private static func isCandidate(_ suggestion: KeyboardSuggestion) -> Bool {
+        switch suggestion.kind {
+        case .primary, .secondary: true
+        default: false
+        }
+    }
+
+    /// Whether two spellings are one word, whatever their capitals and accents.
+    private static func isSameWord(_ a: String, _ b: String) -> Bool {
+        a.compare(b, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+    }
 
     mutating func clear(contextPrefix: String?, layoutRevision: Int, language: KeyboardLanguage) {
         staleTail = []

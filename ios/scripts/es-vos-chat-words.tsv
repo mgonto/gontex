@@ -5,8 +5,8 @@
 # times, at the cost the books give it. A tier is the word's cost whatever the books say,
 # since a chat is what books have least of: tier 1 costs 10 nats (beside "mirá" and "re"),
 # tier 2 12 ("dejame", "decile"), tier 3 13.5 ("contame", "posta"), en-extra-words.tsv's
-# tiers. A word at 16.5 nats or less is in the model, where a swipe can write it and a slip
-# is read as it; a rarer one is a word when typed. Lowercase letters only, no names.
+# tiers; a number with a point is the cost itself, in nats. A word at 16.5 nats or less is in
+# the model, where a swipe can write it and a slip is read as it; a rarer one is a word when typed. Lowercase letters only, no names.
 # Which words have a tier is a judgment: after a change, sweep the common words' swipes in
 # Spanish and beside English (docs/verification.md says how it was measured), since a tier
 # can take a path from the word next to it ("avisale" at tier 3 took "advisable"'s).
@@ -39,6 +39,7 @@ pibe	2
 piba	3
 pibes	3
 pibas	3
+minita
 chabón	3
 chabona
 chabones
@@ -213,10 +214,39 @@ dale	1
 boludo	2
 boluda	3
 birra	3
-copado	3
+copado	13.0
 copada	3
 garrón	3
 groso	3
 zarpado	3
 medialunas	3
 milanesa	3
+
+# Everyday words a chat has far more than books do. "apesta" is not one of them: its swipe is
+# "apuesta"'s to the point. "copado", above, costs about what "copiado" does, so each keeps its
+# own swipe. "avisa" is no cheaper because after "me" it takes some of "abusa"'s and "aviva"'s.
+avisa	10.5
+conseguí	2
+invertí	2
+revisando	11.5
+
+# "su" (his, her, their, your with usted) is one of a book's commonest words, 1.25 nats
+# commoner than "si"; a chat with vos says "si" far more. One key apart, a swipe that ended
+# between u and i was read as "su". It costs half a nat more than "si" now, so such a swipe is
+# "si" and one that ends on the u is still "su".
+su	6.8
+
+# Old spellings and rare nouns the books have often enough to take an everyday word's swipe:
+# "avía" took "avisa"'s and "había"'s, "hez" "vez"'s.
+avía	16.0
+abia	16.0
+amia	16.0
+hez	16.0
+cea	16.0
+inri	16.0
+mesmas	16.0
+
+# Bookish words one key from an everyday one, dearer than the books have them by about a nat, so
+# a swipe between the two is the everyday word: "menor" beside "mejor", "pese" beside "puede".
+menor	10.0
+pese	10.5

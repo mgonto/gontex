@@ -87,6 +87,8 @@ final class FullKeyboardEngine {
     var continuationCache: (prefix: [UInt8], mass: [Double]?)?
     /// The first letters' frequencies, the costliest to add up (every word), kept apart.
     var wordStartMass: [Double]??
+    /// The same of the bilingual partner's word list (`key(at:)`).
+    var partnerContinuations = PartnerContinuations()
 
     var activeAccentMenu: AccentMenu?
     var activeAccentTouchID: Int?
@@ -122,6 +124,7 @@ final class FullKeyboardEngine {
             guard adaptiveTouch !== oldValue else { return }
             adaptiveTouch?.onChange = { [weak self] in self?.syncDecoderKeys() }
             adaptiveTouch?.clock = { [weak self] in self?.clock() ?? CACurrentMediaTime() }
+            adaptiveTouch?.partnerKnows = { [weak self] in self?.autocorrect.workingPartner?.knowsAsTyped($0) == true }
             adaptiveTouch?.forget()
             syncAdaptiveField()
             syncDecoderKeys()
@@ -500,21 +503,26 @@ final class FullKeyboardEngine {
 
     private func publishSuggestions(_ next: [KeyboardSuggestion]) {
         guard next != suggestions else { return }
+        stripState.willShow(next, over: suggestions, token: AutocorrectEngine.currentToken(in: stripBefore), at: clock())
         suggestions = next
         typingLog?.suggestionsChanged(next)
         onChange?()
     }
 
-    private func primeWordStarts() {
+    func primeWordStarts() {
         continuationWorker.invalidate()
         guard let model = letterOdds else { return }
-        continuationWorker.submit({ model.continuations(after: []) }, completion: { [weak self] mass in
+        let theirs = partnerOdds
+        continuationWorker.submit({ (model.continuations(after: []), theirs?.continuations(after: [])) }, completion: { [weak self] mass in
             guard let self, self.letterOdds === model else { return }
-            self.wordStartMass = .some(mass)
+            self.wordStartMass = .some(mass.0)
+            if let theirs { self.partnerContinuations.keep(mass.1, after: [], of: theirs) }
         })
     }
 
-    func acceptSuggestion(_ suggestion: KeyboardSuggestion) {
+    func acceptSuggestion(_ tapped: KeyboardSuggestion) {
+        let slot = suggestions.firstIndex(of: tapped), typed = AutocorrectEngine.currentToken(in: textBefore)
+        let suggestion = stripState.meant(by: tapped, slot: slot, token: typed, at: clock())
         // `typeHeldSpace` asks `spacePending`, so the record stays until the pick's own insert
         // replaces it; every delete below counts the token in the host's text (`textBefore`).
         typeHeldSpace(before: suggestion)
@@ -546,7 +554,7 @@ final class FullKeyboardEngine {
         if let log = typingLog {
             let token = replacing ?? ""
             log.edit("suggestion", [
-                TypingLogField("slot", suggestions.firstIndex(of: suggestion).map { .int($0) } ?? .null),
+                TypingLogField("slot", slot.map { .int($0) } ?? .null),
                 TypingLogField("text", .string(suggestion.displayText)),
                 TypingLogField("deleted", .string(token)),
                 TypingLogField("inserted", .string(suggestion.replacement + " ")),
@@ -606,7 +614,7 @@ final class FullKeyboardEngine {
                 commitAccentSelection(menu.selectedOption)
                 activeAccentMenu = nil
                 activeAccentTouchID = nil
-            } else if !commitFlick(touch) {
+            } else if !commitDeleteAboveItsKey(touch), !commitFlick(touch) {
                 commitCharacter(touch.key, at: touch.startPoint, down: touch.downPoint)
             }
             touch.committed = true
@@ -914,7 +922,7 @@ final class FullKeyboardEngine {
 
         switch touch.key.kind {
         case .character:
-            if !touch.committed, !commitFlick(touch) {
+            if !touch.committed, !commitDeleteAboveItsKey(touch), !commitFlick(touch) {
                 commitCharacter(touch.key, at: touch.startPoint, down: touch.downPoint)
             }
         case .shift:
@@ -1222,12 +1230,6 @@ final class FullKeyboardEngine {
         let before = typingContext ?? ""
         let anchor = before.range(of: corrected, options: .backwards).map { String(before[..<$0.upperBound]) } ?? before
         autocorrect.recordAppliedCorrection(original: original, corrected: corrected, anchor: anchor, changes: changes)
-    }
-
-    /// The taps of the word being typed when every letter came from a key, else nil.
-    private var currentTokenTaps: [CGPoint]? {
-        let taps = tokenTaps.compactMap { $0 }
-        return taps.count == tokenTaps.count && !taps.isEmpty ? taps : nil
     }
 
     private func commitAccentSelection(_ chosen: String) {

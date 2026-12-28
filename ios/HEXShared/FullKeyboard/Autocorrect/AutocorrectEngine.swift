@@ -884,8 +884,8 @@ final class AutocorrectEngine {
     /// the words before are in it: the other dictionary takes many of its typos for words
     /// ("dont", "im", "dk" in French, "im", "tkm" in German), and kept them. A typo either can
     /// fix gets the fix, though never the other's guess of a name ("Zuri" for "Ziri"); when both
-    /// can, the fix in the language of the words before it, else the cheaper slip on these
-    /// keys, else the keyboard's own language's. Held-out English benchmark, French beside it:
+    /// can, the fix in the language of the words before it, else the likelier reading of your
+    /// taps (`prefersPartner`), else the keyboard's own language's. Held-out English benchmark, French beside it:
     /// 7.56% WER before, 5.79% now, against 5.75% alone.
     func cautiousReplacement(for token: String) -> String? {
         lastFixNeuralDiagnostic = nil
@@ -896,6 +896,11 @@ final class AutocorrectEngine {
         if let term = vocabularyTerm(for: token) {
             lastFixLanguage = nil
             return Self.vocabularySpelling(of: token, as: term)
+        }
+        // "siii" and "nooo" are how it felt, not slips: they became "sii" and "nook".
+        if Self.isDrawnOut(token) {
+            lastFixLanguage = nil
+            return nil
         }
         // This language's own accented spelling decides before any partner logic: the table
         // only holds plain spellings that are no word of this language ("perche" -> "perché"),
@@ -1059,18 +1064,6 @@ final class AutocorrectEngine {
     }
 
     static let commonWordCost = 10.0
-
-    /// Both languages can fix the typo: the partner's fix when the words before are in its
-    /// language, or, without a lean, when its fix is clearly the cheaper slip on these keys.
-    private func prefersPartner(_ lean: Int, token: String, own: String, theirs: String) -> Bool {
-        if lean != 0 { return lean > 0 }
-        let lower = token.lowercased()
-        func cost(_ fix: String) -> Double {
-            let normalized = fix.replacingOccurrences(of: "'", with: "").lowercased()
-            return Self.singleEditKeyboardCost(from: lower, to: normalized, language: layoutLanguage, letters: layoutLetters) ?? 1.0
-        }
-        return cost(theirs) + 0.2 < cost(own)
-    }
 
     /// `cautiousReplacement` in this language alone.
     func ownReplacement(for token: String) -> String? {

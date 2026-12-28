@@ -29,7 +29,9 @@ nonisolated struct SwipeDecoder: Sendable {
         /// Points the gesture and each word's ideal path are resampled to.
         var samples = 32
         /// Keys within these radii (in pitches) of touch-down and lift may start or end a word.
-        var startRadius = 1.6
+        /// A finger goes down nearer its key than it lifts: past 1.28 the start keys only added
+        /// wrong words, in five languages' synthetic swipes and in a person's own.
+        var startRadius = 1.28
         var endRadius = 2.25
         var maxStartKeys = 4
         var maxEndKeys = 10
@@ -52,7 +54,7 @@ nonisolated struct SwipeDecoder: Sendable {
         var sentenceStartLmWeight = 1.18
         var contextLmWeight = 1.45
         /// Best quick-pass words re-scored with DTW alignment and turn/pause evidence.
-        var shortlist = 108
+        var shortlist = 200
         var prefilter = 1500
         /// Fractional DTW Sakoe-Chiba band width.
         var band = 0.14
