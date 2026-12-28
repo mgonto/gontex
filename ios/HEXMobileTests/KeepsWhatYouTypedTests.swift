@@ -139,6 +139,64 @@ final class KeepsWhatYouTypedTests: XCTestCase {
         for word in ["don't", "that's", "ig's", "sue's", "rima's", "sami's", "santi's", "o'brien"] { XCTAssertNil(fixWithoutTaps(word), word) }
     }
 
+    /// iOS's own dictionaries take "dom't" and "cam't" for words, in English and in Spanish, as
+    /// they do "dom" and "cam": a stand-in that knows neither hid that they stayed as typed.
+    func testNegativeContractionsAreFixedWhateverTheRealDictionariesSay() throws {
+        let alone = try realCorrector(.english, beside: nil), both = try realCorrector(.english, beside: .spanish)
+        let spanishFirst = try realCorrector(.spanish, beside: .english)
+        for corrector in [alone, both, spanishFirst] {
+            for (typed, meant) in [("dom't", "don't"), ("Dom't", "Don't"), ("didm't", "didn't"), ("cam't", "can't"), ("wom't", "won't"), ("ism't", "isn't")] {
+                XCTAssertEqual(fix(typed, corrector), meant, typed)
+            }
+            // Two contractions as near, other real endings, capitals, and words of their own.
+            for word in ["son't", "don't", "can't", "ain't", "shan't", "mightn't", "daren't", "that'd", "why'd", "how'd", "three's", "herd's", "DOM'T"] {
+                XCTAssertNil(fix(word, corrector), word)
+            }
+        }
+        alone.loadLexiconEntries([("dom't", "dom't")])
+        XCTAssertNil(fix("dom't", alone), "your own word")
+        both.suppressAndKeep("dom't")
+        XCTAssertNil(fix("dom't", both), "taken back once")
+    }
+
+    /// A name the typing model does not read, for its apostrophe or for an accent picked from its
+    /// key's menu, takes the capital the same name gets when it does.
+    func testANameTheTypingModelCannotReadTakesItsCapital() throws {
+        let both = try realCorrector(.english, beside: .spanish), spanish = try realCorrector(.spanish, beside: nil)
+        for (typed, meant) in [("mary's", "Mary's"), ("monday's", "Monday's"), ("london's", "London's"), ("sofia's", "Sofia's")] {
+            XCTAssertEqual(fix(typed, both), meant, typed)
+        }
+        for (typed, meant) in [("méxico", "México"), ("josé", "José"), ("sofía", "Sofía")] { XCTAssertEqual(fix(typed, spanish), meant, typed) }
+        // Words too, names already right, and no name at all.
+        for word in ["john's", "will's", "dog's", "today's", "ig's", "Mary's", "rima's"] { XCTAssertNil(fix(word, both), word) }
+        for word in ["así", "aprox", "tenes"] { XCTAssertNil(fix(word, spanish), word) }
+        both.addsCapitals = false
+        XCTAssertNil(fix("mary's", both), "Auto-capitalization off")
+    }
+
+    /// Autocorrect with iOS's own dictionaries and the bundled typing models.
+    private func realCorrector(_ language: KeyboardLanguage, beside partner: KeyboardLanguage?) throws -> AutocorrectEngine {
+        let keys = try XCTUnwrap(TypingDecoder.Keys(layout: KeyboardLayout(width: 402)))
+        func model(_ language: KeyboardLanguage) throws -> TypingDecoder {
+            TypingDecoder(model: try XCTUnwrap(TypingDecoderModel.bundled(language.rawValue)))
+        }
+        let corrector = AutocorrectEngine(checker: SystemTextChecker(), learnedWords: LearnedWordsStore(defaults: nil))
+        corrector.setLanguage(language)
+        corrector.decoder = try model(language)
+        corrector.decoderKeys = keys
+        if let partner {
+            corrector.setPartner(partner)
+            corrector.partner?.decoder = try model(partner)
+            corrector.partner?.decoderKeys = keys
+        }
+        return corrector
+    }
+
+    private func fix(_ word: String, _ corrector: AutocorrectEngine) -> String? {
+        corrector.decoderTaps = nil
+        return corrector.replacementOnSpace(beforeInput: "x " + word, field: .text, autocorrectionType: .default)?.replacement
+    }
+
     // MARK: Words you didn't type
 
     /// Going back to a word and pressing space or a mark after it leaves it as it reads.

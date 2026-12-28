@@ -333,7 +333,13 @@ guesses went in, eight of them wrong ("aprox" -> "aproe", "tenes" -> "teens", "g
 Spanish together, with an open dictionary standing in for Apple's, correctly typed words
 changed fell from 118 to 85 of 26,900 and typos left from 2,565 to 2,552 of 9,958. An English
 contraction typed with its apostrophe and a slip is matched to Hex's own list instead
-("dom't" -> "don't", `contractionFix`). The other languages, and English and Spanish with
+("thst's" -> "that's", `contractionFix`). One ending in "'t" is matched before the
+dictionaries are asked (`negativeContractionFix`): iOS's take "dom't", "cam't" and "ism't" for
+words, in English and in Spanish, as they do "dom", "cam" and "ism" (iOS 27.3 simulator), so
+"dom't" stayed. No English word but a contraction ends that way; where two are as near
+("son't") it stays as typed. A name keeps the capital the guesses gave it (`nameCapital`):
+"mary's" becomes "Mary's" and "méxico", its é picked from e's menu, "México", wherever the
+name alone would take one ("john's" stays, as "john" does). The other languages, and English and Spanish with
 Spatial autocorrect off, still take the guesses (`dictionaryFix`).
 
 The language model weighs the model's `TypingDecoder.Parameters.candidates` nearest words
