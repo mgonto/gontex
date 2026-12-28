@@ -25,13 +25,25 @@ final class EmojiUsageStore {
     /// Settings › Labs › Emoji favourites: the emoji pinned to the top of the panel, in the order
     /// they were pinned. Nothing about the person but the emoji they chose to keep.
     private(set) var pins: [String]
+    /// The import this copy was loaded after (`ImportStamp`).
+    private var importStamp: TimeInterval
 
     init(defaults: UserDefaults? = KeyboardBridge.sharedDefaults, now: @escaping () -> Date = Date.init) {
         self.defaults = defaults
         self.now = now
+        importStamp = ImportStamp(defaults: defaults).value(of: .emoji)
         usage = defaults?.dictionary(forKey: Key.usage) as? [String: [Double]] ?? [:]
         tones = defaults?.dictionary(forKey: Key.tones) as? [String: Int] ?? [:]
         pins = defaults?.stringArray(forKey: Key.pins) ?? []
+    }
+
+    /// An import replaced what is saved since this copy was loaded: takes it, so the next emoji
+    /// picked doesn't write the old one over it.
+    private func reloadIfImported() {
+        let stamp = ImportStamp(defaults: defaults).value(of: .emoji)
+        guard stamp != importStamp else { return }
+        let saved = EmojiUsageStore(defaults: defaults, now: now)
+        (usage, tones, pins, importStamp) = (saved.usage, saved.tones, saved.pins, stamp)
     }
 
     /// Whether `base` (the emoji without a skin tone) is pinned to the panel's Favourites.
@@ -41,6 +53,7 @@ final class EmojiUsageStore {
     /// emoji keeps the place it was given, after the ones pinned before it.
     @discardableResult
     func togglePin(_ base: String) -> Bool {
+        reloadIfImported()
         if let i = pins.firstIndex(of: base) {
             pins.remove(at: i)
         } else {
@@ -52,6 +65,7 @@ final class EmojiUsageStore {
 
     /// You picked `base` (the emoji without a skin tone).
     func record(_ base: String) {
+        reloadIfImported()
         let time = now().timeIntervalSince1970
         usage[base] = [score(of: base, at: time) + 1, time]
         if usage.count > Self.capacity {
@@ -68,6 +82,7 @@ final class EmojiUsageStore {
 
     /// Your emoji, most used first, with scores scaled so the first is 1.
     func ranked(limit: Int = 40) -> [(emoji: String, score: Float)] {
+        reloadIfImported()
         let time = now().timeIntervalSince1970
         let scored = usage.keys
             .map { ($0, score(of: $0, at: time)) }
@@ -83,6 +98,7 @@ final class EmojiUsageStore {
     }
 
     func setTone(_ tone: Int, for base: String) {
+        reloadIfImported()
         tones[base] = tone == 0 ? nil : tone
         defaults?.set(tones, forKey: Key.tones)
     }

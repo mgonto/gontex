@@ -8326,6 +8326,772 @@
           }
         }
       }
+    },
+    "Export and import" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出与导入"
+          }
+        }
+      }
+    },
+    "Your data" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的数据"
+          }
+        }
+      }
+    },
+    "Your settings and what Hex learned, in a file you choose what goes in" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将你的设置和 Hex 学到的内容存成一个文件，内容由你选择"
+          }
+        }
+      }
+    },
+    "Save your settings and what Hex learned about how you type to one file, to keep or to bring to another iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将你的设置和 Hex 学到的打字习惯存成一个文件，可自行保存，也可带到另一台 iPhone。"
+          }
+        }
+      }
+    },
+    "Import a file…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入文件…"
+          }
+        }
+      }
+    },
+    "See what is in it and choose before anything changes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先查看其中的内容并选择，之后才会更改"
+          }
+        }
+      }
+    },
+    "Choose what to export" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择要导出的内容"
+          }
+        }
+      }
+    },
+    "Select all" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全选"
+          }
+        }
+      }
+    },
+    "Select none" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全不选"
+          }
+        }
+      }
+    },
+    "Export…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出…"
+          }
+        }
+      }
+    },
+    "The file isn’t encrypted. It can hold words you typed, so keep it somewhere private. The swipe map only works on an iPhone with the same screen." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件未加密，其中可能包含你输入过的词，请妥善保管。滑行地图仅适用于屏幕相同的 iPhone。"
+          }
+        }
+      }
+    },
+    "Imported %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入于 %@"
+          }
+        }
+      }
+    },
+    "Undo last import?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销上次导入？"
+          }
+        }
+      }
+    },
+    "Undo import" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销导入"
+          }
+        }
+      }
+    },
+    "What the import replaced comes back, and what Hex learned there since then is lost." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将恢复导入时替换的内容，此后 Hex 在这些方面学到的内容会丢失。"
+          }
+        }
+      }
+    },
+    "Dictation settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听写设置"
+          }
+        }
+      }
+    },
+    "Dictation dictionary" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听写词典"
+          }
+        }
+      }
+    },
+    "Words Hex learned" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex 学到的词"
+          }
+        }
+      }
+    },
+    "Typing corrections" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打字修正"
+          }
+        }
+      }
+    },
+    "Dictation corrections" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听写修正"
+          }
+        }
+      }
+    },
+    "Tap map" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点地图"
+          }
+        }
+      }
+    },
+    "Swipe map" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑行地图"
+          }
+        }
+      }
+    },
+    "Emoji you use" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你使用的表情"
+          }
+        }
+      }
+    },
+    "API keys" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API 密钥"
+          }
+        }
+      }
+    },
+    "Languages, layout, and Labs switches" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语言、布局和“实验室”开关"
+          }
+        }
+      }
+    },
+    "Style, language, model, and Labs switches" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "风格、语言、模型和“实验室”开关"
+          }
+        }
+      }
+    },
+    "Custom vocabulary and word replacements" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定词汇和词语替换"
+          }
+        }
+      }
+    },
+    "Words autocorrect leaves alone" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动改正不会更改的词"
+          }
+        }
+      }
+    },
+    "What an unclear swipe or typo leans towards" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑行或输入不清楚时优先考虑的词"
+          }
+        }
+      }
+    },
+    "Typos you fixed and corrections you undid" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你修正的错字和撤销的改正"
+          }
+        }
+      }
+    },
+    "Words you fixed after dictating" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在听写后修正的词"
+          }
+        }
+      }
+    },
+    "Where you tap each key" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你轻点每个按键的位置"
+          }
+        }
+      }
+    },
+    "Where your swipes pass each key" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的滑行经过每个按键的位置"
+          }
+        }
+      }
+    },
+    "Most used, skin tones, and favourites" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最常用、肤色和收藏"
+          }
+        }
+      }
+    },
+    "Its settings, and the text you copied and dictated" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相关设置，以及你拷贝和听写的文本"
+          }
+        }
+      }
+    },
+    "Anyone with the file can use them" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任何拿到此文件的人都能使用"
+          }
+        }
+      }
+    },
+    "Nothing saved yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚无内容"
+          }
+        }
+      }
+    },
+    "What Hex learned" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex 学到的内容"
+          }
+        }
+      }
+    },
+    "Private" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "私密"
+          }
+        }
+      }
+    },
+    "%@, replacing %lld on this iPhone" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，替换这台 iPhone 上的 %2$lld 项"
+          }
+        }
+      }
+    },
+    "Import" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入"
+          }
+        }
+      }
+    },
+    "Import to Hex" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入 Hex"
+          }
+        }
+      }
+    },
+    "Imported" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已导入"
+          }
+        }
+      }
+    },
+    "Import undone" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已撤销导入"
+          }
+        }
+      }
+    },
+    "Everything the import replaced is back." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入时替换的内容已全部恢复。"
+          }
+        }
+      }
+    },
+    "What you leave on replaces the same thing on this iPhone. You can undo it for a week." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持打开的项目会替换这台 iPhone 上的相应内容。一周内可以撤销。"
+          }
+        }
+      }
+    },
+    "These dictation settings pick %@: with an API key saved, what you dictate goes to %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些听写设置选用了 %1$@：存有 API 密钥时，你的听写会发送给 %2$@。"
+          }
+        }
+      }
+    },
+    "Hex can’t read this in the file, so it stays as it is: %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex 无法读取文件中的以下内容，因此保持不变：%@。"
+          }
+        }
+      }
+    },
+    "Exported %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出于 %@"
+          }
+        }
+      }
+    },
+    "Exported %@ from version %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "于 %1$@ 从版本 %2$@ 导出"
+          }
+        }
+      }
+    },
+    "Hex uses it from now on, and the keyboard from the next time it opens." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex 现在就会使用这些内容，键盘会在下次打开时使用。"
+          }
+        }
+      }
+    },
+    "Hex couldn’t save this part of it: %@. Undo puts back what was there." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex 无法存储其中的以下内容：%@。撤销可恢复原来的内容。"
+          }
+        }
+      }
+    },
+    "Hex didn’t open this file: it’s larger than 32 MB." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex 未打开此文件：它大于 32 MB。"
+          }
+        }
+      }
+    },
+    "Hex didn’t open this file: it isn’t one that Export and import made, or it’s damaged." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex 未打开此文件：它不是由“导出与导入”生成的，或已损坏。"
+          }
+        }
+      }
+    },
+    "A newer version of Hex made this file. Update Hex to import it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件由较新版本的 Hex 生成。请更新 Hex 后再导入。"
+          }
+        }
+      }
+    },
+    "There is nothing in this file that Hex can import." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件中没有 Hex 可以导入的内容。"
+          }
+        }
+      }
+    },
+    "%lld entries" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entry"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entries"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 项"
+          }
+        }
+      }
+    },
+    "%lld words" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld word"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld words"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个词"
+          }
+        }
+      }
+    },
+    "%lld corrections" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld correction"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld corrections"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 处修正"
+          }
+        }
+      }
+    },
+    "%lld taps" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tap"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld taps"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 次轻点"
+          }
+        }
+      }
+    },
+    "%lld swipes" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld swipe"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld swipes"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 次滑行"
+          }
+        }
+      }
+    },
+    "%lld emoji" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个表情"
+          }
+        }
+      }
+    },
+    "%lld clips and dictations" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld clip or dictation"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld clips and dictations"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 条剪贴内容和听写"
+          }
+        }
+      }
+    },
+    "%lld keys" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld key"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld keys"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个密钥"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

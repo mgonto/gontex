@@ -184,6 +184,7 @@ struct TranscriptionModelRow: View {
             if hasKey {
                 Button("Remove key") {
                     try? RemoteTranscriptionSettings().removeKey()
+                    HexBackupImport().forgetUndo()
                     RemoteTranscriptionSettings().note(nil)
                     onKeyChange()
                 }

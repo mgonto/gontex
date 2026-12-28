@@ -424,6 +424,14 @@ final class DictationController {
         keyboardBridge.style = newStyle
     }
 
+    /// An import (Settings › Labs › Export and import) replaced the saved settings: takes the
+    /// ones kept here. The dictation language and its model follow in `followEngineSettings`.
+    func readImportedSettings() {
+        style = keyboardBridge.style
+        microphone = keyboardBridge.microphone
+        refreshWarmDuration()
+    }
+
     /// Settings › Dictation language. Prepares the new language's model now, or once the
     /// dictation in flight is done.
     func setDictationLanguage(_ identifier: String?) {

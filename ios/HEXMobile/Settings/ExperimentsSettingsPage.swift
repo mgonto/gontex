@@ -1,17 +1,19 @@
 import SwiftUI
 
 /// Settings › Labs: unfinished features grouped by domain (Dictation, Output, Languages,
-/// Keyboard layout, Typing), off until turned on, except Swipe typing in more languages,
-/// Trackpad haptics, and Steadier key haptics, which are on until turned off. They live in the
-/// App Group so the keyboard reads them too. Two things under Typing have no switch: Smart
-/// context autocorrect's download while its model isn't here yet (`SmartContextStatus`), and
-/// Reset touch learning, for Adaptive touch and the swipe map, with what the keys learned so far.
+/// Keyboard layout, Typing, Your data), off until turned on, except Swipe typing in more
+/// languages, Trackpad haptics, and Steadier key haptics, which are on until turned off. They
+/// live in the App Group so the keyboard reads them too. Export and import (`HexBackupPage`) is
+/// a page rather than a switch, and two things under Typing have no switch: Smart context
+/// autocorrect's download while its model isn't here yet (`SmartContextStatus`), and Reset
+/// touch learning, for Adaptive touch and the swipe map, with what the keys learned so far.
 struct ExperimentsSettingsPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var revision = 0
     @State private var cleanupAvailability = AppleIntelligenceCleanupAvailability.current
     @State private var adaptiveTouchStatus = AdaptiveTouchStatus.sessionOnly
     @State private var confirmingTouchReset = false
+    @State private var showsBackup = SettingsSnapshotFixture.opensBackup
     @State private var signatureDraft = SignatureSettings().signedText
 
     private func toggleBinding(_ get: @escaping () -> Bool, _ set: @escaping (Bool) -> Void) -> Binding<Bool> {
@@ -77,6 +79,7 @@ struct ExperimentsSettingsPage: View {
             ClipboardHistorySettingsSection(revision: $revision)
             layoutSection
             typingSection
+            backupSection
 
             // Testers tell the team how an experiment went (absent without a report key).
             if Feedback.isAvailable {
@@ -95,6 +98,38 @@ struct ExperimentsSettingsPage: View {
             cleanupAvailability = AppleIntelligenceCleanupAvailability.current
             refreshAdaptiveTouchStatus()
             revision += 1
+        }
+    }
+
+    /// No switch: it does nothing until something in it is tapped.
+    @ViewBuilder
+    private var backupSection: some View {
+        SettingsSectionHeader(title: "Your data")
+
+        SettingsCard {
+            Button {
+                showsBackup = true
+            } label: {
+                HStack(spacing: 12) {
+                    SettingsRowLabel(
+                        title: String(localized: "Export and import"),
+                        detail: String(localized: "Your settings and what Hex learned, in a file you choose what goes in")
+                    )
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(HexTheme.textMuted)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .frame(minHeight: 54)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("export-and-import")
+        }
+        .navigationDestination(isPresented: $showsBackup) {
+            SettingsPageScaffold(title: "Export and import") { HexBackupPage() }
         }
     }
 
@@ -516,6 +551,7 @@ struct ExperimentsSettingsPage: View {
                 .confirmationDialog("Reset touch learning?", isPresented: $confirmingTouchReset, titleVisibility: .visible) {
                     Button("Reset touch learning", role: .destructive) {
                         AdaptiveTouchSettings().requestReset()
+                        HexBackupImport().forgetUndo()
                         refreshAdaptiveTouchStatus()
                     }
                 }

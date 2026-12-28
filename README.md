@@ -66,6 +66,17 @@ Labs that is off until you turn it on:
   language ("tambien " made "también " comes back as typed). From
   [Jex](https://github.com/joelhooks/jex), another fork of this keyboard. See
   [`ios/docs/keyboard.md`](ios/docs/keyboard.md#pull-down-to-undo-autocorrect-settings--labs--typing-off-by-default).
+- **Export and import** (Settings › Labs › Your data; nothing to switch on).
+  Everything Hex keeps on the iPhone, in one file (`.hexbackup`) to put away or
+  bring to another iPhone: keyboard and dictation settings with their Labs
+  switches, the dictation dictionary, the words Hex learned and the ones you
+  use most, your typing and dictation corrections, the tap map, the swipe map
+  and your emoji. Each has a switch, so you choose what goes in; clipboard
+  history and API keys are left out until you turn them on, because the file
+  isn't encrypted. Importing shows what the file has beside what this iPhone
+  has, replaces only what you leave on, and can be undone for a week. Typing
+  logs and downloaded models are never in it. See
+  [`ios/docs/settings-and-home.md`](ios/docs/settings-and-home.md#export-and-import-settings--labs--your-data).
 - **Remote transcription** (Settings › Dictation › Model). Dictation can be
   transcribed by a speech service instead of the model on the iPhone, with an
   API key of your own that stays in the iPhone's Keychain. There are three

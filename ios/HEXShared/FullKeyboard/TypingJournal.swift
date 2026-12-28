@@ -167,7 +167,7 @@ nonisolated private final class TypingJournalLifecycleObservers {
 
 @MainActor
 final class TypingJournal {
-    static let fileName = "typing-journal.json"
+    nonisolated static let fileName = "typing-journal.json"
     static let defaultSaveInterval: TimeInterval = 2
     private static let writeQueue = DispatchQueue(label: "anomaly.hex.typing-journal.writer", qos: .utility)
     private static var shared: TypingJournal?
@@ -350,6 +350,39 @@ final class TypingJournal {
         if let shared, shared.url == url {
             shared.refreshFromDisk(force: true)
         }
+    }
+
+    /// Changes the journal on disk as `change` says, for Settings › Labs › Export and import,
+    /// and has every open journal load it again. Taps a keyboard hasn't saved yet are added to
+    /// what it finds there. False when the file couldn't be written.
+    @discardableResult
+    static func edit(
+        in directory: URL? = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: KeyboardBridge.appGroup
+        ),
+        settings: TypingJournalSettings = TypingJournalSettings(),
+        _ change: (inout TypingJournalSnapshot) -> Void
+    ) -> Bool {
+        guard let url = directory?.appendingPathComponent(fileName) else { return false }
+        if let shared, shared.url == url {
+            shared.flush()
+        }
+        let written = writeQueue.sync { () -> Bool in
+            var snapshot = load(from: url)
+            change(&snapshot)
+            return writeSnapshot(snapshot, to: url) != nil
+        }
+        guard written else { return false }
+        bumpEditedAt(settings: settings)
+        if let shared, shared.url == url {
+            shared.refreshFromDisk(force: true)
+        }
+        return true
+    }
+
+    /// Writes what this process's journal hasn't saved yet, so a read of the file has it.
+    static func flushShared() {
+        shared?.flush()
     }
 
     private static func bumpEditedAt(settings: TypingJournalSettings) {

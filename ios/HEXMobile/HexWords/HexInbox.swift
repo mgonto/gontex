@@ -9,26 +9,36 @@ import UIKit
 ///   `tmp/<bundle id>-Inbox` on iOS 27.
 /// - Settings › Dictation › Custom vocabulary › Words file › Open a words file… (`.fileImporter`)
 ///   hands Hex a security-scoped URL in place, which may live on a remote File Provider such as
-///   Tailscale Taildrive or iCloud Drive.
+///   Tailscale Taildrive or iCloud Drive. Settings › Labs › Export and import › Import a file…
+///   does the same.
 ///
-/// Today that is only Hex words files; another kind (a typing config, #2529) would add its own
-/// `Item` case and sheet. Local Inbox copies are read at once and both copies are deleted when
-/// the sheet closes; external URLs are coordinated off `@MainActor` with `NSFileCoordinator`
-/// while holding their security scope, size-checked and copied into Hex's private temporary
-/// folder inside the accessor, and only Hex's temporary copy is deleted when the sheet closes.
-/// Nothing applies without the sheet's Add, and only counts and reasons are logged, never what a
-/// file holds.
+/// A Hex words file and an exported backup (`HexBackup`) are told apart by how they start, and
+/// each has its own sheet; another kind (a typing config, #2529) would add its own. Local
+/// Inbox copies are read at once and both copies are deleted when the sheet closes; external
+/// URLs are coordinated off `@MainActor` with `NSFileCoordinator` while holding their security
+/// scope, size-checked and, a words file, copied into Hex's private temporary folder inside the
+/// accessor, and only Hex's temporary copy is deleted when the sheet closes. Nothing applies
+/// without the sheet's Add or Import, and only counts and reasons are logged, never what a file
+/// holds.
 @MainActor
 enum HexInbox {
     enum Item {
         /// nil: the file couldn't be opened at all.
         case words(HexWordsReadResult?)
+        case backup(Result<HexBackup, HexBackup.Refusal>?)
+    }
+
+    /// What the page that opened the file asked for, for what to say about one that is neither.
+    enum Kind {
+        case words, backup
     }
 
     nonisolated struct StagedOpen: Sendable {
         let result: HexWordsReadResult?
         let temporaryCopy: URL?
         let cleanup: @Sendable () -> Void
+        /// The whole file, when it is a backup rather than a words file; `result` is nil then.
+        var backup: Data?
     }
 
     nonisolated struct AccessHooks: Sendable {
@@ -86,10 +96,10 @@ enum HexInbox {
 
     /// Handles a file URL Hex was asked to open; false for any other URL.
     @discardableResult
-    static func open(_ url: URL) -> Bool {
+    static func open(_ url: URL, picked kind: Kind = .words) -> Bool {
         guard url.isFileURL else { return false }
         if isInInbox(url) {
-            openInboxCopy(url)
+            openInboxCopy(url, picked: kind)
             return true
         }
         activeOpenTask?.cancel()
@@ -100,8 +110,7 @@ enum HexInbox {
                 staged.cleanup()
                 return
             }
-            logResult(staged.result)
-            present(.words(staged.result), onClose: staged.cleanup)
+            present(item(staged.result, backup: staged.backup, picked: kind), onClose: staged.cleanup)
         }
         return true
     }
@@ -163,18 +172,17 @@ enum HexInbox {
 
     // MARK: Local Inbox
 
-    private static func openInboxCopy(_ url: URL) {
+    private static func openInboxCopy(_ url: URL, picked kind: Kind) {
         let folder = privateFolderUrl
         var leftovers: [URL] = [url]
         let staged = copyAndRead(url, in: folder, isCancelled: { false })
         if let copy = staged.copy {
             leftovers.append(copy)
         }
-        let result = staged.result
-        logResult(result)
+        let item = item(staged.result, backup: staged.backup, picked: kind)
         // On a cold launch the window may not be up yet when the URL arrives.
         DispatchQueue.main.async {
-            present(.words(result)) {
+            present(item) {
                 for file in leftovers { try? FileManager.default.removeItem(at: file) }
             }
         }
@@ -198,6 +206,7 @@ enum HexInbox {
 
         var copiedFile: URL?
         var readResult: HexWordsReadResult?
+        var backup: Data?
         var accessorRan = false
 
         do {
@@ -211,6 +220,7 @@ enum HexInbox {
                 )
                 copiedFile = staged.copy
                 readResult = staged.result
+                backup = staged.backup
             }
         } catch {
             if let copiedFile { try? FileManager.default.removeItem(at: copiedFile) }
@@ -240,7 +250,8 @@ enum HexInbox {
                 if let copyToDelete {
                     try? FileManager.default.removeItem(at: copyToDelete)
                 }
-            }
+            },
+            backup: backup
         )
     }
 
@@ -251,61 +262,98 @@ enum HexInbox {
         _ source: URL,
         in folder: URL,
         isCancelled: () -> Bool
-    ) -> (result: HexWordsReadResult?, copy: URL?) {
+    ) -> (result: HexWordsReadResult?, copy: URL?, backup: Data?) {
         let values = try? source.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey])
-        if values?.isDirectory == true { return (nil, nil) }
+        if values?.isDirectory == true { return (nil, nil, nil) }
+        if let backup = readBackup(source) { return (nil, nil, backup) }
 
         let knownSize = values?.fileSize
             ?? (try? FileManager.default.attributesOfItem(atPath: source.path)[.size] as? NSNumber)?.intValue
 
         if let knownSize {
             if knownSize > HexWordsReader.maxBytes {
-                return (.refused(.tooLarge), nil)
+                return (.refused(.tooLarge), nil, nil)
             }
             if let copy = privateCopy(of: source, in: folder) {
                 if isCancelled() {
                     try? FileManager.default.removeItem(at: copy)
-                    return (nil, nil)
+                    return (nil, nil, nil)
                 }
                 let read = HexWordsReader.read(contentsOf: copy)
                 if read == nil || read == .refused(.tooLarge) {
                     try? FileManager.default.removeItem(at: copy)
-                    return (read, nil)
+                    return (read, nil, nil)
                 }
-                return (read, copy)
+                return (read, copy, nil)
             }
-            return (HexWordsReader.read(contentsOf: source), nil)
+            return (HexWordsReader.read(contentsOf: source), nil, nil)
         }
 
         // Size wasn't reported (missing file, or a provider stream without stat metadata):
         // bound the read to `maxBytes + 1` before touching disk or memory.
         guard let handle = try? FileHandle(forReadingFrom: source) else {
-            return (nil, nil)
+            return (nil, nil, nil)
         }
         defer { try? handle.close() }
         let chunk: Data
         do {
             chunk = try handle.read(upToCount: HexWordsReader.maxBytes + 1) ?? Data()
         } catch {
-            return (nil, nil)
+            return (nil, nil, nil)
         }
-        if isCancelled() { return (nil, nil) }
+        if isCancelled() { return (nil, nil, nil) }
         if chunk.count > HexWordsReader.maxBytes {
-            return (.refused(.tooLarge), nil)
+            return (.refused(.tooLarge), nil, nil)
         }
         if let copy = privateWrite(chunk, in: folder) {
             if isCancelled() {
                 try? FileManager.default.removeItem(at: copy)
-                return (nil, nil)
+                return (nil, nil, nil)
             }
             let read = HexWordsReader.read(contentsOf: copy)
             if read == nil || read == .refused(.tooLarge) {
                 try? FileManager.default.removeItem(at: copy)
-                return (read, nil)
+                return (read, nil, nil)
             }
-            return (read, copy)
+            return (read, copy, nil)
         }
-        return (HexWordsReader.read(chunk), nil)
+        return (HexWordsReader.read(chunk), nil, nil)
+    }
+
+    /// `source` whole when it starts as a backup does, and nil when it doesn't. One past
+    /// `HexBackup.maxBytes` stops a byte over it, for its reader to refuse.
+    nonisolated private static func readBackup(_ source: URL) -> Data? {
+        guard let handle = try? FileHandle(forReadingFrom: source) else { return nil }
+        defer { try? handle.close() }
+        guard var data = try? handle.read(upToCount: 8), HexBackup.looksLikeOne(data) else { return nil }
+        while data.count <= HexBackup.maxBytes {
+            guard let more = try? handle.read(upToCount: HexBackup.maxBytes + 1 - data.count), !more.isEmpty else { break }
+            data.append(more)
+        }
+        return data
+    }
+
+    /// The sheet for a file that was read.
+    private static func item(_ result: HexWordsReadResult?, backup: Data?, picked kind: Kind) -> Item {
+        if let backup {
+            let read = HexBackup.read(backup)
+            logResult(read)
+            return .backup(read)
+        }
+        logResult(result)
+        if case .read = result { return .words(result) }
+        guard kind == .backup else { return .words(result) }
+        return .backup(result.map { _ in .failure(.notABackup) })
+    }
+
+    private static func logResult(_ result: Result<HexBackup, HexBackup.Refusal>) {
+        switch result {
+        case .failure(let refusal):
+            log.notice("backup refused: \(String(describing: refusal), privacy: .public)")
+        case .success(let backup):
+            let parts = backup.parts.keys.map(\.rawValue).sorted().joined(separator: ", ")
+            log.notice("backup read: \(parts, privacy: .public), \(backup.unreadable.count) unreadable")
+        }
     }
 
     /// Normalizes `/var/` and `/tmp/` prefixes without touching external File Provider mounts.
@@ -377,6 +425,10 @@ enum HexInbox {
         switch item {
         case .words(let result):
             view = AnyView(HexWordsReviewSheet(result: result, onClose: onClose))
+        case .backup(let result):
+            // Read already, and nothing of it was copied.
+            onClose()
+            view = AnyView(HexBackupReviewSheet(result: result))
         }
         let controller = UIHostingController(rootView: view)
         controller.overrideUserInterfaceStyle = .dark

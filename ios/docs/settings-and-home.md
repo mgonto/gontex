@@ -76,7 +76,7 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   learned below the switch), and under **Advanced**, Record typing logs (off
   by default) with its Typing logs viewer while it's on; last, under **Feedback**, what
   Send feedback sends and when (only in a build with a report key).
-- **Labs**, in five groups: **Dictation**: While dictating, Show what goes in,
+- **Labs**, in six groups: **Dictation**: While dictating, Show what goes in,
   Live words from the speech model, Voice isolation, Clean up with Apple Intelligence and
   14-language speech model;
   **Output**: Signature (below the switch while it's on, its one line, at most 200 characters,
@@ -100,7 +100,9 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   is learned from touches),
   Two-thumb selection, Trackpad haptics (on until turned off),
   Steadier key haptics (on until turned off), Delete swiped words letter by letter, Hide word
-  suggestions, Emoji shortcodes and Learn each language separately. Three Labs switches are on
+  suggestions, Emoji shortcodes and Learn each language separately;
+  **Your data**: Export and import, a page rather than a switch
+  ([below](#export-and-import-settings--labs--your-data)). Three Labs switches are on
   until turned off for new/unset users while preserving any explicit stored off choice:
   Swipe typing in more languages, Trackpad haptics, and Steadier key haptics.
   Seven left Labs and are always on, whatever their switch was left at: Two-language dictation,
@@ -132,7 +134,8 @@ so no scene sends anything). Each settings scene writes
 its page's switches to the App Group: off by default, on with `-on`; switches that are
 on by default (Spatial autocorrect, Swipe typing, Emoji key, Emoji suggestions) stay on,
 except the default-on Labs switches, written off without `-on` so Labs renders as before.
-`-end` starts the page scrolled to the bottom. `settings-privacy-confirm`
+`-end` starts the page scrolled to the bottom. `settings-experiments-backup`
+opens Labs › Export and import. `settings-privacy-confirm`
 opens Record typing logs' consent dialog. `--experiment-keyboard-themes` turns
 Key colors on, and `--keyboard-theme automatic|black|white|navy|forest|ember|burgundy`
 picks the theme. A theme colours the keys only (every keycap, special keys included, their
@@ -140,6 +143,65 @@ pressed and held states, the key pop-ups and the labels), the same in light and 
 background stays iOS's glass, matching the band iOS draws above a third-party keyboard and
 the globe row below it, and the strip, emoji panel, menus and dictation bar keep the system
 look.
+
+## Export and import (Settings › Labs › Your data)
+
+`HEXMobile/Backup/`. Writes what you choose of everything Hex saves on the iPhone to one file,
+and puts such a file's parts in place of what an iPhone has. A page and not a switch: it does
+nothing until something in it is tapped.
+
+**The parts** (`HexBackup.Part`), each with a switch when exporting and again when importing:
+
+| Part | What it carries |
+| --- | --- |
+| Keyboard settings | Settings › Keyboard, the keyboard's Labs switches, Learn how I type |
+| Dictation settings | Settings › Dictation, dictation's Labs switches, the picked model or service |
+| Dictation dictionary | Custom vocabulary and Word replacements |
+| Words Hex learned | `LearnedWordsStore`: every language's list, the words on their way to it, how much each is used |
+| Words you use most | `word-uses.json` (`WordUseStore`) |
+| Typing corrections | The typing journal's corrections |
+| Dictation corrections | The journal's dictation fixes and outcomes, and the fixes switched off in Typing insights |
+| Tap map | The journal's tap averages, Adaptive touch's file for each screen |
+| Swipe map | `swipe-map-v1.json` for each screen |
+| Emoji you use | Most used, skin tones, favourites |
+| Clipboard history | Its switch and how long it keeps clips, and `clips.json` with the clips and dictations |
+| API keys | ElevenLabs's and AssemblyAI's, from the Keychain |
+
+The last two are off until turned on. Clipboard history's switch travels with its clips because
+the keyboard deletes the clips where the switch is off. What Hex saves and never exports is in
+`HexBackup.notExported`, each with why: Record typing logs (its consent screen must not be
+answered by an import) and its recordings, downloaded models, what the keyboard and the app tell
+each other, what this iPhone has been shown. **A new setting or file has to go in one of the
+two**: `HexBackupTests` reads the sources and fails on a key in neither.
+
+**The file** (`HexBackup`, extension `hexbackup`, type `anomaly.hex.backup`) is a binary property
+list: the format's name, a version, the app's version, the date, and each part's `settings` (by
+their key in the App Group's defaults), `unset` (its settings that were at their default) and
+`files`. It isn't encrypted, and the page says so. Reading one takes only the keys and files a
+part names and puts each through its store's own types and limits (`Part.checked`), so an edited
+or damaged file can't leave a number a keyboard can't add up; a part that doesn't read is listed
+and the rest still imports. At most 32 MB. A newer version is refused with a sentence.
+
+**Importing** (`HexBackupReviewSheet`) opens from **Import a file…**, or from AirDrop, Files and
+Open in Hex (`HexInbox`, which tells a backup from a words file by how it starts). It shows what
+the file has and what this iPhone has of the same, and says when the dictation settings pick a
+service what you dictate would go to. **Import** replaces each part left on, whole: a setting
+the file had at its default goes back to its default, one its Hex didn't have yet stays, and an
+API key is replaced only for a service the file has one for. The swipe map is kept by keyboard
+size, so it is only read on an iPhone with the same screen.
+
+**A keyboard that is already running** holds its own copy of the learned words, both maps, the
+emoji and the clips, and would write it over the import with its next save. `ImportStamp` is
+bumped after the import has written, and each of those stores loads again when its stamp is
+another one; the journal and `word-uses.json` have their own way of noticing. Both maps take
+this iPhone's last Reset touch learning as theirs, or the keyboard would drop them as older.
+
+**Undo last import** (on the page and on the sheet after importing) puts back what the import
+replaced, for a week (`HexBackupImport`): a file of the same kind in the app's own container,
+encrypted while the iPhone is locked and out of its backups, with replaced API keys in the
+Keychain under another service name. What was learned in those parts since goes. Delete what Hex
+learned, Reset touch learning, clearing the clipboard or the emoji and removing an API key
+delete that copy too, so nothing erased can come back.
 
 ## What's new (`HEXMobile/WhatsNew/`)
 

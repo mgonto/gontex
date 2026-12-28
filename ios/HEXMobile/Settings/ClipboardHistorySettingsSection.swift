@@ -31,6 +31,7 @@ struct ClipboardHistorySettingsSection: View {
                     get: { isEnabled },
                     set: { enabled in
                         ClipboardHistorySettings().setEnabled(enabled, store: .shared)
+                        if !enabled { HexBackupImport().forgetUndo() }
                         refreshCounts()
                         revision += 1
                     }
@@ -140,18 +141,21 @@ struct ClipboardHistorySettingsSection: View {
             if counts.unpinnedClips > 0 {
                 Button("Clear unpinned", role: .destructive) {
                     ClipboardHistoryStore.shared.clearUnpinnedClips()
+                    HexBackupImport().forgetUndo()
                     refreshCounts()
                 }
             }
             if counts.pinnedClips > 0 {
                 Button("Clear all clips", role: .destructive) {
                     ClipboardHistoryStore.shared.deleteAllClips()
+                    HexBackupImport().forgetUndo()
                     refreshCounts()
                 }
             }
             if counts.totalClips == 0 && counts.dictations > 0 {
                 Button("Clear dictations", role: .destructive) {
                     ClipboardHistoryStore.shared.clearUnpinnedDictations()
+                    HexBackupImport().forgetUndo()
                     refreshCounts()
                 }
             }

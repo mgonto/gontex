@@ -96,6 +96,7 @@ struct TypingInsightsView: View {
                 Button("Delete", role: .destructive) {
                     TypingJournal.delete()
                     AdaptiveTouchSettings().requestReset()
+                    HexBackupImport().forgetUndo()
                     reload()
                 }
             }

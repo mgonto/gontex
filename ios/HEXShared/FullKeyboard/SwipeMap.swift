@@ -256,7 +256,10 @@ final class SwipeMap {
             return nil
         }
         let storage: Storage = persistent ? (defaultURL(for: place).map(Storage.file) ?? .memory) : .memory
-        if let shared, shared.storage == storage, shared.place == place { return shared }
+        if let shared, shared.storage == storage, shared.place == place {
+            shared.reloadIfImported()
+            return shared
+        }
         if let shared {
             shared.save()
             if shared.storage == .memory { parked[shared.place] = shared }
@@ -280,6 +283,8 @@ final class SwipeMap {
     /// Bumped whenever what a swipe reads may have changed.
     private(set) var revision = 0
     private var unsaved = 0
+    /// The import this map was loaded after (`ImportStamp`).
+    private var importStamp: TimeInterval
     private var cache: (layout: Int, revision: Int, plane: UInt64?, profile: SwipeMapProfile?)?
     private static let writer = DispatchQueue(label: "anomaly.hex.swipe-map.writer", qos: .utility)
 
@@ -287,18 +292,36 @@ final class SwipeMap {
         self.storage = storage
         self.place = place
         self.settings = settings
-        let resetAt = settings.resetAt
+        importStamp = settings.swipeImportStamp
+        model = Self.load(storage, resetAt: settings.resetAt)
+    }
+
+    private static func load(_ storage: Storage, resetAt: TimeInterval) -> SwipeMapModel {
         if case .file(let url) = storage, let data = try? Data(contentsOf: url),
            let loaded = try? JSONDecoder().decode(SwipeMapModel.self, from: data),
            loaded.version == SwipeMapModel.currentVersion, loaded.generation >= resetAt {
-            model = loaded
-        } else {
-            model.generation = resetAt
+            return loaded
         }
+        var model = SwipeMapModel()
+        model.generation = resetAt
+        return model
+    }
+
+    /// An import replaced the file since this map was loaded: takes the one on disk, so the
+    /// next save doesn't write the old one over it.
+    private func reloadIfImported() {
+        let stamp = settings.swipeImportStamp
+        guard stamp != importStamp else { return }
+        importStamp = stamp
+        guard case .file = storage else { return }
+        model = Self.load(storage, resetAt: settings.resetAt)
+        unsaved = 0
+        revision &+= 1
     }
 
     /// Reset touch learning ran since this map was loaded: it starts over.
     func applyResetIfNeeded() {
+        reloadIfImported()
         let resetAt = settings.resetAt
         guard resetAt > model.generation else { return }
         model = SwipeMapModel()
@@ -348,6 +371,7 @@ final class SwipeMap {
 
     /// Writes what was learned since the last save, off the main thread.
     func save() {
+        reloadIfImported()
         guard unsaved > 0, case .file(let url) = storage else { return }
         unsaved = 0
         let model = model

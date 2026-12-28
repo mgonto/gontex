@@ -604,3 +604,11 @@ What the simulator proves and what only a physical iPhone can.
 - **No iOS CI:** Custom vocabulary is covered by unit tests only. No CI job
   compiles or tests the iOS targets, so these checks run only in a local
   `xcodebuild test`.
+- **Export and import (Settings › Labs › Your data):** `HexBackupTests` move every part to
+  another set of settings, files and keys, leave out what isn't chosen, import a default as a
+  default, undo, refuse and cut down damaged files, reload stores already open, and read the
+  sources for a saved key no part exports. In the simulator: exported through Save to Files with
+  one part off, the file's parts read back, imported from the Files picker and from a file handed
+  to `onOpenURL`, undone, and the page read in Chinese. Only an iPhone shows AirDrop between two
+  of them, the API keys moving from one Keychain to another, and a keyboard open across an
+  import.

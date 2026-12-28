@@ -60,6 +60,12 @@ targets:
             LSHandlerRank: Owner
             LSItemContentTypes:
               - anomaly.hex.words
+          # Labs › Export and import (HexBackup).
+          - CFBundleTypeName: Settings backup
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - anomaly.hex.backup
         LSSupportsOpeningDocumentsInPlace: false
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: anomaly.hex.words
@@ -71,6 +77,13 @@ targets:
                 - hexwords
               public.mime-type:
                 - application/vnd.anomaly.hex-words+json
+          - UTTypeIdentifier: anomaly.hex.backup
+            UTTypeDescription: Settings backup
+            UTTypeConformsTo:
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - hexbackup
         NSMicrophoneUsageDescription: Hex turns what you say into text. Audio stays on this iPhone unless you pick a Remote model in Settings › Dictation, and is deleted once it's transcribed.
         NSSpeechRecognitionUsageDescription: Hex uses Apple's on-device speech recognition to turn what you say into text. It sends nothing you say to a server.
         NSSupportsLiveActivities: true
@@ -245,6 +258,12 @@ targets:
             LSHandlerRank: Owner
             LSItemContentTypes:
               - anomaly.hex.words
+          # Labs › Export and import (HexBackup).
+          - CFBundleTypeName: Settings backup
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - anomaly.hex.backup
         LSSupportsOpeningDocumentsInPlace: false
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: anomaly.hex.words
@@ -256,6 +275,13 @@ targets:
                 - hexwords
               public.mime-type:
                 - application/vnd.anomaly.hex-words+json
+          - UTTypeIdentifier: anomaly.hex.backup
+            UTTypeDescription: Settings backup
+            UTTypeConformsTo:
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - hexbackup
         NSMicrophoneUsageDescription: Hex turns what you say into text. Audio stays on this iPhone unless you pick a Remote model in Settings › Dictation, and is deleted once it's transcribed.
         NSSpeechRecognitionUsageDescription: Hex uses Apple's on-device speech recognition to turn what you say into text. It sends nothing you say to a server.
         NSSupportsLiveActivities: true
