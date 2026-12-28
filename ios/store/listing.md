@@ -185,9 +185,17 @@ On an iPhone Duo, the cover screen and the inner screen now always learn your to
 
 Spanish with vos, in Labs, knows the words of an everyday Argentine chat: chau, porfa, finde, laburar and over a hundred more. Swiping writes verbs like venís, decís and salís far more often.
 
+Autocorrect leaves what you typed alone. In English and Spanish, a word it can't read from your taps stays as you typed it, so "aprox" no longer turns into "aproe". A word you dictated or pasted is never corrected. If a correction is wrong, erase just the wrong letters and type yours again: your word stays.
+
+The keyboard leans towards the words you use most. It counts the everyday words you tap and swipe, and when a swipe or a typo could be two words, it prefers the one you use more. The count stays on your iPhone unless you export it. Settings › Privacy shows it and can delete it.
+
+Export and import, in Settings › Labs, puts your settings and what the keyboard learned in a file, to keep or to bring to another iPhone. You choose what goes in.
+
 Two new switches in Labs, both off until you turn them on: Tools in the bar, and Words fix themselves as you type.
 
 Fixed: when you swipe in several languages, everyday words that are also in your Contacts, such as todo, could come out as another word.
+
+Fixed: a tap in the gap between delete and return started a new line. Now it deletes.
 
 Fixed: on an iPhone Duo, taps right after unfolding could type stray letters, and the keyboard could draw the cover screen's keys stretched across the inner screen.
 ```
@@ -203,9 +211,17 @@ En un iPhone Duo, la pantalla de afuera y la de adentro ahora siempre aprenden t
 
 Spanish with vos, en Labs, conoce las palabras de un chat argentino de todos los días: chau, porfa, finde, laburar y más de cien otras. Al deslizar, escribe mucho más seguido verbos como venís, decís y salís.
 
+El autocorrector no toca lo que escribiste. En inglés y español, una palabra que no puede leer en tus toques queda como la escribiste: "aprox" ya no se convierte en "aproe". Una palabra que dictaste o pegaste no se corrige nunca. Si una corrección está mal, borrá solo las letras equivocadas y escribí las tuyas de nuevo: tu palabra queda.
+
+El teclado se inclina por las palabras que más usás. Cuenta las palabras de todos los días que tocás y deslizás, y cuando un trazo o un error puede ser dos palabras, prefiere la que más usás. La cuenta se queda en tu iPhone salvo que la exportes. En Settings › Privacy la ves y la podés borrar.
+
+Export and import, en Settings › Labs, guarda tus ajustes y lo que aprendió el teclado en un archivo, para tenerlo o llevarlo a otro iPhone. Vos elegís qué incluye.
+
 Dos interruptores nuevos en Labs, apagados hasta que los prendas: Tools in the bar y Words fix themselves as you type.
 
 Arreglado: al deslizar en varios idiomas, palabras de todos los días que también están en tus contactos, como todo, podían salir como otra palabra.
+
+Arreglado: un toque en el espacio entre borrar y return empezaba una línea nueva. Ahora borra.
 
 Arreglado: en un iPhone Duo, tocar justo después de desplegarlo podía escribir letras de más, y el teclado podía dibujar las teclas de la pantalla de afuera estiradas sobre la de adentro.
 ```
@@ -309,7 +325,7 @@ What Gontex adds to Hex, always on:
 - Swipe in all languages: swipe typing reads every chosen language at once (the space bar says "Multi").
 - Keyboard words in dictation: dictation listens for the words the keyboard learned.
 - Remote transcription: optional dictation through ElevenLabs or AssemblyAI with the person's own API key. Both are listed in Settings › Dictation › Model; no audio leaves the iPhone until the person picks one and saves a key.
-- While Privacy › Learn how I type is on, the keyboard learns where the person taps and swipes each key, apart for a foldable iPhone's two screens. It stays on the iPhone.
+- While Privacy › Learn how I type is on, the keyboard learns where the person taps and swipes each key (apart for a foldable iPhone's two screens) and counts the everyday words they use. It stays on the iPhone unless exported to a file (Settings › Labs).
 
 As switches in Settings › Labs, off by default: Spanish with vos (verb forms and words of Argentina and Uruguay), No opening ¿ and ¡, Pull down to undo autocorrect, Swipe space to delete a word.
 
@@ -317,7 +333,7 @@ To try it: open Gontex and follow the setup, which adds Gontex Keyboard in Setti
 
 Full Access: the keyboard types without it. It is asked for so the keyboard can dictate with the microphone and share settings with the app. The keyboard makes no network requests unless a Remote transcription service is picked and has a key.
 
-Background audio (guideline 2.5.4): Gontex records in the background; it does not play sound there. The audio background mode keeps the microphone recording a dictation while Gontex is not on screen. Without it, going to another app or locking the iPhone would cut the dictation off. To see it, once the speech model has downloaded:
+Background audio (guideline 2.5.4): Gontex records in the background; it does not play sound there. The audio background mode keeps the microphone recording a dictation while Gontex is not on screen. Without it, leaving the app or locking the iPhone would cut the dictation off. To see it, once the speech model has downloaded:
 1. Open Control Center and tap Gontex's Dictate control (added as under Widgets below). Gontex opens and starts recording.
 2. Go to the Home Screen and keep talking. The Dynamic Island, or the Lock Screen, shows the recording and its time.
 3. Touch and hold it and tap Done. What was said on the Home Screen is in the text too, which is copied: paste it in Notes.
@@ -329,7 +345,7 @@ Widgets: Gontex has no Home Screen or Lock Screen widgets. Its widget extension 
 
 Remote transcription needs an ElevenLabs or AssemblyAI API key, entered in Settings › Dictation under the picked service, and does nothing without one. Everything else can be reviewed without it.
 
-New in 1.2: Two-language dictation, Keyboard words in dictation, Swipe in all languages, Smart context autocorrect, Adaptive touch, Shift key targets and Remote transcription lost their Labs switches and are always available. Swipes teach the keyboard too. More words in Spanish with vos, two new Labs switches (Tools in the bar, Words fix themselves as you type), and fixes. Reset touch learning in Settings › Labs clears what was learned.
+New in 1.2: Two-language dictation, Keyboard words in dictation, Swipe in all languages, Smart context autocorrect, Adaptive touch, Shift key targets and Remote transcription need no Labs switch. Swipes teach the keyboard too. More words in Spanish with vos, two new Labs switches (Tools in the bar, Words fix themselves as you type), a count of the words used most, Export and import, and fixes.
 
 On iPhones with 6 GB of memory, two models download by themselves on Wi-Fi: Multilingual speech (632 MB) and Smart context autocorrect (69.5 MB). The app works without them until then. There is no account or sign-in anywhere in the app.
 ```
