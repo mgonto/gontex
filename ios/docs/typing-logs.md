@@ -89,7 +89,7 @@ The keyboard appeared (`trigger`: `appear`), the field changed while it showed
   (`iOS 26.1`), `version` and `build` of Hex, `locale`, `languages` (first
   four preferred), `keyboardLanguage` (the keyboard's `primaryLanguage`),
   `inputMode` (the field's input mode language), `fullAccess`.
-- `settings`: `autocorrect` (Hex's), `spatialAutocorrect`, `liveWords`, `barTools`, `swipeTyping`, `emoji`,
+- `settings`: `autocorrect` (Hex's), `spatialAutocorrect`, `liveWords`, `barTools`, `deleteSlider`, `swipeTyping`, `emoji`,
   `emojiSuggestions`, `key_popups`, `haptics`, `learnHowIType`, `touchLearningPlace`
   (`folded` or `unfolded` on a foldable iPhone, else `null`), `swipeMapActive` (whether
   swipes on these keys read the swipe map now), `cleanupTagger`,

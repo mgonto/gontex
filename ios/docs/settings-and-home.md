@@ -99,7 +99,7 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   it also clears the swipe map; not there while Privacy › Learn how I type is off, when nothing
   is learned from touches),
   Two-thumb selection, Trackpad haptics (on until turned off),
-  Steadier key haptics (on until turned off), Delete swiped words letter by letter, Hide word
+  Steadier key haptics (on until turned off), Delete slider, Delete swiped words letter by letter, Hide word
   suggestions, Emoji shortcodes and Learn each language separately;
   **Your data**: Export and import, a page rather than a switch
   ([below](#export-and-import-settings--labs--your-data)). Three Labs switches are on
