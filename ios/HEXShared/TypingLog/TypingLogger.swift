@@ -571,6 +571,7 @@ extension DictationStages {
         add("language", language)
         if let recordedMS { fields.append(TypingLogField("recordedMS", .int(recordedMS))) }
         if let transcribeMS { fields.append(TypingLogField("transcribeMS", .int(transcribeMS))) }
+        if let hints { fields.append(TypingLogField("hints", .strings(hints))) }
         add("raw", raw)
         add("fixed", fixed)
         add("spelled", spelled)

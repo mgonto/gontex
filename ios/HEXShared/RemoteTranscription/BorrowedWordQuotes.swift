@@ -185,10 +185,15 @@ nonisolated struct LanguageWords: Sendable {
     /// How unusual `word` (lower case) is in the language, as -ln of its share of the
     /// language's text; nil when it is no word there.
     var cost: @Sendable (_ word: String, _ language: String) -> Double?
+    /// How often the language's books write `word` (lower case) with a capital, in percent
+    /// (`en.names`, `de.capitals`); nil when the build has no such table for the language, or
+    /// the table lacks the word.
+    var capitalShare: @Sendable (_ word: String, _ language: String) -> Int? = { _, _ in nil }
 
     static let bundled = LanguageWords(
         has: { BundledLanguageWords.lists(for: $0) != nil },
-        cost: { BundledLanguageWords.lists(for: $1)?.cost(of: $0) }
+        cost: { BundledLanguageWords.lists(for: $1)?.cost(of: $0) },
+        capitalShare: { BundledLanguageWords.lists(for: $1)?.capitals?.value(of: $0) }
     )
 }
 
@@ -204,6 +209,8 @@ nonisolated enum BundledLanguageWords {
     struct Lists: Sendable {
         let models: [TypingDecoderModel]
         let lists: [HexWordList]
+        /// The language's table of how often each word is written with a capital, if it has one.
+        var capitals: HexWordList?
 
         func cost(of word: String) -> Double? {
             var best: Double?
@@ -248,7 +255,11 @@ nonisolated enum BundledLanguageWords {
                     .first
                     .flatMap { HexWordList(url: $0) }
             }
-            return Lists(models: models, lists: lists)
+            let capitals = ["names", "capitals"].lazy
+                .compactMap { bundle.url(forResource: language, withExtension: $0) }
+                .first
+                .flatMap { HexWordList(url: $0) }
+            return Lists(models: models, lists: lists, capitals: capitals)
         }
         return nil
     }

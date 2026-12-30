@@ -49,18 +49,46 @@ Labs that is off until you turn it on:
   and a name still gets its capital ("mary's"). A word you didn't type (you went
   back to it, dictated it or pasted it) is never corrected, and erasing just the
   wrong end of a correction and typing your letters again keeps your word. A
-  space typed right before a period shows at once, a tap in the gap between
+  space typed right before a period shows at once, as does one typed before
+  another word, a tap in the gap between
   delete and return deletes instead of starting a new line, and "aprox." is
-  known as an abbreviation. See
+  known as an abbreviation. Two words typed in your second language are not
+  joined into a word of the first ("con que" stays, where English made
+  "connie" of it), and deleting a word you selected no longer leaves a letter
+  of the next one you type stuck to the one before. See
   [`ios/docs/keyboard.md`](ios/docs/keyboard.md#words-autocorrect-leaves-alone).
 - **Lean towards the words you use most** (always on). The keyboard counts the
   everyday words you tap and swipe, on the iPhone only, and when a swipe or a
   typo could be two words, it leans towards the one you use more; the
   suggestions while you type do too. A word typed right is never changed by it.
+  It learns from the swipes you put right as well: the word you keep correcting
+  a swipe to gains, and the word swipes keep typing and you keep taking back
+  loses ("si" where a swipe wrote "su").
   Settings › Privacy lists them under Learn how I type as "Words you use most";
   "Delete what Hex learned" erases the count, and turning Learn how I type off
   stops it. See
   [`ios/docs/keyboard.md`](ios/docs/keyboard.md#lean-towards-the-words-you-use-most).
+- **It learns where you tap** (always on, with Learn how I type). The keyboard
+  learns where your thumbs land on each key and reads your taps by that. It
+  now learns from the taps that say most (a letter autocorrect swapped for
+  you, a letter read off the key beside it), a key you plainly miss is reason
+  enough to use what was learned, and the border between two keys moves only
+  towards the key you were aiming at, by how often you type each. One rule
+  for every key, nothing set by hand for any letter. A key aimed a little
+  high right after another no longer picks a suggestion. See
+  [`ios/docs/keyboard.md`](ios/docs/keyboard.md#adaptive-touch).
+- **Dictation learns a name the first time you correct it** (always on, with
+  Learn how I type). Correct a name in a dictation once and it is a word of
+  your dictionary from then on: dictation listens for it, on the iPhone's
+  models and a remote service alike, and spells it your way, and the keys
+  never autocorrect it away, complete it and swipe it. Before, a fix had to
+  be made twice the same way, and a name the speech model doesn't know is
+  heard differently each time. A name is a word your languages' word lists
+  don't have, or one written with a capital that is no everyday word; slips
+  between everyday words are left alone. The words the keys learn go to
+  dictation too (Keyboard words in dictation, below), so both share one set
+  of your words. Typing insights lists the names, each with a switch. See
+  [`ios/docs/dictation.md`](ios/docs/dictation.md#names-you-corrected-with-learn-how-i-type).
 - **Keyboard words in dictation** (always on). The words
   the keyboard learned from you (a name you kept over an autocorrection, a word
   of your own you keep typing) are handed to dictation as words to listen for.

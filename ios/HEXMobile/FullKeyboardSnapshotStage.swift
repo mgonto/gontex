@@ -793,6 +793,7 @@ class FixtureTextTarget: KeyboardTextTarget {
     var enablesReturnKeyAutomatically: Bool? = false
     var smartQuotesType: UITextSmartQuotesType?
     var smartDashesType: UITextSmartDashesType?
+    var smartInsertDeleteType: UITextSmartInsertDeleteType?
     var isSecureTextEntry: Bool?
     var textContentType: UITextContentType?
     var selectedText: String?
@@ -820,7 +821,9 @@ class FixtureTextTarget: KeyboardTextTarget {
 
     var hasText: Bool { !text.isEmpty }
 
+    /// Typing over a selection replaces it (`selectedText` is not part of `text`).
     func insertText(_ inserted: String) {
+        selectedText = nil
         let clamped = max(0, min(text.count, cursorIndex))
         let idx = text.index(text.startIndex, offsetBy: clamped)
         text.insert(contentsOf: inserted, at: idx)
@@ -828,7 +831,13 @@ class FixtureTextTarget: KeyboardTextTarget {
         onTextDidChange?()
     }
 
+    /// Delete over a selection takes the selection and nothing else.
     func deleteBackward() {
+        if !(selectedText ?? "").isEmpty {
+            selectedText = nil
+            onTextDidChange?()
+            return
+        }
         let clamped = max(0, min(text.count, cursorIndex))
         guard clamped > 0 else { return }
         let removeIdx = text.index(text.startIndex, offsetBy: clamped - 1)

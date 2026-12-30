@@ -123,12 +123,17 @@ nonisolated extension HexBackup.Part {
         !word.isEmpty && word.count <= wordLimit
     }
 
+    private static func count(_ value: Double?) -> Double? {
+        guard let value, value.isFinite, value > 0 else { return nil }
+        return min(value, Double(countLimit))
+    }
+
     static func wordUses(_ data: Data) -> [String: WordUseStore.Use]? {
         guard let uses = try? JSONDecoder().decode([String: WordUseStore.Use].self, from: data) else { return nil }
         let kept = uses.filter { isWord($0.key) && $0.value.score.isFinite }.mapValues {
             WordUseStore.Use(
                 score: min(max(0, $0.score), Double(countLimit)), day: min(max(0, $0.day), dayLimit),
-                times: min(max(0, $0.times), countLimit)
+                times: min(max(0, $0.times), countLimit), fixed: count($0.fixed), rejected: count($0.rejected)
             )
         }
         return Dictionary(uniqueKeysWithValues: 

@@ -143,6 +143,7 @@ final class EmojiRoutedTarget: KeyboardTextTarget {
     var textContentType: UITextContentType? { isSearching ? nil : document.textContentType }
     var smartQuotesType: UITextSmartQuotesType? { isSearching ? .no : document.smartQuotesType }
     var smartDashesType: UITextSmartDashesType? { isSearching ? .no : document.smartDashesType }
+    var smartInsertDeleteType: UITextSmartInsertDeleteType? { isSearching ? .no : document.smartInsertDeleteType }
     var selectedText: String? { isSearching ? nil : document.selectedText }
     var isSecureTextEntry: Bool? { isSearching ? nil : document.isSecureTextEntry }
     var documentIdentifier: UUID? { document.documentIdentifier }

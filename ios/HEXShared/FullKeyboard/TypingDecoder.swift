@@ -1106,9 +1106,11 @@ nonisolated struct TypingDecoder: Sendable {
     /// "delicate", "a out" for "about"): the likeliest reading of the first word's taps, the
     /// space tap as a letter and the second word's taps, when it beats the two words as they
     /// read by the margin and the tap was near enough the row (`mergeReach`). Nil to keep them.
+    /// `otherSplit` is what the two words cost a second language (`splitCost`): the join has
+    /// to beat the cheaper of the two.
     func merge(
         first: String, firstTaps: [CGPoint], space: CGPoint, second: String, secondTaps: [CGPoint],
-        previous: String?, firstIsValid: Bool, secondIsValid: Bool, keys: Keys
+        previous: String?, firstIsValid: Bool, secondIsValid: Bool, keys: Keys, otherSplit: Double? = nil
     ) -> String? {
         guard firstTaps.count == first.count, secondTaps.count == second.count, !second.isEmpty,
               let firstCodes = model.encode(first.lowercased()), let secondCodes = model.encode(second.lowercased()),
@@ -1116,8 +1118,46 @@ nonisolated struct TypingDecoder: Sendable {
         let taps = firstTaps + [space] + secondTaps
         guard let costs = Self.tapCostMatrix(taps: taps, model: model, keys: keys, parameters: parameters) else { return nil }
         let prev = previous.flatMap { model.index(of: $0) }
-        // The two words as space would leave them: each as typed or its likeliest reading
-        // ("i dkdnt" is "I didn't", never "obedient").
+        let split = min(
+            splitCost(costs, first: firstCodes, second: secondCodes, prev: prev, firstIsValid: firstIsValid, secondIsValid: secondIsValid),
+            otherSplit ?? .infinity
+        )
+        guard split.isFinite else { return nil }
+        var best: (word: Int, cost: Double)?
+        for (word, spatial) in search(model, costs, range: 0..<costs.count, limit: 3, maxEdits: parameters.maxEdits, skipping: neverSuggest.words)
+        where model.length(word) > max(first.count, second.count) && !neverSuggest.follows(word, after: prev) {
+            let cost = spatial + parameters.lmWeight * lmCost(word, after: prev) + reach
+            if cost < best?.cost ?? .infinity { best = (word, cost) }
+        }
+        guard let best else { return nil }
+        let margin = firstIsValid && secondIsValid ? parameters.validMargin : parameters.autoMargin
+        return split - best.cost >= margin ? model.word(best.word) : nil
+    }
+
+    /// What `first` and `second` cost this language as the two words space would leave, for a
+    /// keyboard in another language to weigh a join against (`merge`'s `otherSplit`): Spanish
+    /// "con que" is no English "connie". Nil when a letter isn't this language's.
+    func splitCost(
+        first: String, firstTaps: [CGPoint], space: CGPoint, second: String, secondTaps: [CGPoint],
+        previous: String?, firstIsValid: Bool, secondIsValid: Bool, keys: Keys
+    ) -> Double? {
+        guard firstTaps.count == first.count, secondTaps.count == second.count, !second.isEmpty,
+              let firstCodes = model.encode(first.lowercased()), let secondCodes = model.encode(second.lowercased()),
+              let costs = Self.tapCostMatrix(taps: firstTaps + [space] + secondTaps, model: model, keys: keys, parameters: parameters)
+        else { return nil }
+        let cost = splitCost(
+            costs, first: firstCodes, second: secondCodes, prev: previous.flatMap { model.index(of: $0) },
+            firstIsValid: firstIsValid, secondIsValid: secondIsValid
+        )
+        return cost.isFinite ? cost : nil
+    }
+
+    /// The two words as space would leave them: each as typed or its likeliest reading
+    /// ("i dkdnt" is "I didn't", never "obedient"). `costs` has a row for every tap, the
+    /// space's between the words' included.
+    private func splitCost(
+        _ costs: [[Double]], first: [UInt8], second: [UInt8], prev: Int?, firstIsValid: Bool, secondIsValid: Bool
+    ) -> Double {
         func reading(_ codes: [UInt8], at range: Range<Int>, after before: Int?, valid: Bool) -> (cost: Double, word: Int?) {
             let typed = model.index(ofCodes: codes)
             var spatial = 0.0
@@ -1130,20 +1170,9 @@ nonisolated struct TypingDecoder: Sendable {
             }
             return best
         }
-        let firstRange = 0..<firstCodes.count
-        let firstReading = reading(firstCodes, at: firstRange, after: prev, valid: firstIsValid)
-        let secondReading = reading(secondCodes, at: (firstCodes.count + 1)..<taps.count, after: firstReading.word, valid: secondIsValid)
-        let split = firstReading.cost + secondReading.cost
-        guard split.isFinite else { return nil }
-        var best: (word: Int, cost: Double)?
-        for (word, spatial) in search(model, costs, range: 0..<costs.count, limit: 3, maxEdits: parameters.maxEdits, skipping: neverSuggest.words)
-        where model.length(word) > max(first.count, second.count) && !neverSuggest.follows(word, after: prev) {
-            let cost = spatial + parameters.lmWeight * lmCost(word, after: prev) + reach
-            if cost < best?.cost ?? .infinity { best = (word, cost) }
-        }
-        guard let best else { return nil }
-        let margin = firstIsValid && secondIsValid ? parameters.validMargin : parameters.autoMargin
-        return split - best.cost >= margin ? model.word(best.word) : nil
+        let firstReading = reading(first, at: 0..<first.count, after: prev, valid: firstIsValid)
+        let secondReading = reading(second, at: (first.count + 1)..<costs.count, after: firstReading.word, valid: secondIsValid)
+        return firstReading.cost + secondReading.cost
     }
 
     /// A word that may stand alone in a split: two or more letters, or a common one-letter

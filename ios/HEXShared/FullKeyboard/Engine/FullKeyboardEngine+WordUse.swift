@@ -46,6 +46,21 @@ extension FullKeyboardEngine {
         syncWordLeans()
     }
 
+    /// A swiped word stood (`SwipeLessons`) where swipes had typed other words first, each
+    /// taken back or replaced in the strip: the word that stood was what those swipes
+    /// meant, and the words they typed were not. Counted for the next swipe that reads both
+    /// about as well (`WordLeans.correctionNats`). Only words a word list has, as for uses.
+    func countSwipeCorrection(_ lesson: SwipeLessons.Lesson) {
+        guard let store = wordUse.store, learning != nil, target.isSecureTextEntry != true else { return }
+        let word = lesson.word.lowercased()
+        let rejected = Set(lesson.rejected.map { $0.lowercased() }).subtracting([word]).filter(countsUse)
+        guard !lesson.rejected.isEmpty, lesson.rejected.contains(where: { $0.lowercased() != word }) else { return }
+        let fixed = countsUse(of: word) ? word : nil
+        guard fixed != nil || !rejected.isEmpty else { return }
+        store.noteCorrection(to: fixed, from: rejected)
+        syncWordLeans()
+    }
+
     /// The one word between the text that ended in `tail` and the end of `before`, when only
     /// a space and marks follow it. A space or a new line must be among them, as for a word
     /// of your own (`follows`).

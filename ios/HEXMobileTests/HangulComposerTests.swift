@@ -217,9 +217,13 @@ final class HangulKeyboardTests: XCTestCase {
         tap("ㅇ")
         tap("ㅣ")
         XCTAssertEqual(target.text, "이")
-        target.selectedText = "이"
+        // Text selected in the field: the fixture keeps a selection apart from `text`.
+        target.selectedText = "가"
         engine.deleteBackward()
-        XCTAssertEqual(target.text, "", "the host's delete, not deleteHangulBackward's stepping")
+        XCTAssertNil(target.selectedText)
+        XCTAssertEqual(target.text, "이", "the host's delete took the selection, not deleteHangulBackward's stepping")
+        engine.deleteBackward()
+        XCTAssertEqual(target.text, "", "the run was committed: delete takes the syllable whole")
     }
 
     /// A host with no text after the cursor still tells two lines ending alike apart from the

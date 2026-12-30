@@ -22,9 +22,17 @@ final class FullKeyboardEngine {
     /// Apple's space bar turns into the trackpad 330 to 365 ms after touch-down (iOS 27.2, the
     /// cursor's first move after holds of 250 to 550 ms), and travel before then doesn't count.
     static let trackpadHoldDelay: TimeInterval = 0.35
-    /// A finger on the strip's bottom 8 pt rim this soon after a key went down or came up (or
-    /// while one is down) types the row-1 key below it (`takesStripTouch(at:)`).
-    static let stripTouchGuard: TimeInterval = 0.12
+    /// A finger on the strip's bottom rim this soon after a key went down or came up (or
+    /// while one is down) types the row-1 key below it (`takesStripTouch(at:)`). It was
+    /// 0.12 s; three more days of Record typing logs had seven picks that were a key aimed
+    /// high ("hac" kept where "hace" was meant, "blo" for "bloque"), 0.14 to 0.25 s after
+    /// the key before lifted, and no pick that was meant sooner than 0.30 s.
+    static let stripTouchGuard: TimeInterval = 0.26
+    /// How much of the strip's bottom, under the suggestions, is that rim: 14 pt, or two
+    /// fifths of a shorter strip. It was 8 pt. Row-1 taps land 11 pt either side of their
+    /// keycap's middle, so those that clear the keys' own band reach about that far up;
+    /// the logs kept no strip positions to measure it by (they do now, `strip_pick`).
+    static let stripTouchRim: CGFloat = 14
     /// How far past its `hitFrame` an unclaimed character touch must slide before re-anchoring
     /// onto a neighbouring character key.
     static let characterBorderCushion: CGFloat = 12.5
@@ -144,6 +152,8 @@ final class FullKeyboardEngine {
     /// The personal centres' offsets by letter, in points, while `adaptiveHitTest` is on and
     /// a profile is in use; else none.
     var hitOffsets: [Character: CGVector] = [:]
+    /// With them, how many taps the profile has for each letter (`AdaptiveTouch.usage`).
+    var hitUsage: [Character: Double] = [:]
 
     private func syncAdaptiveField() {
         adaptiveLearning = adaptiveTouch.flatMap { AdaptiveTouch.allows(field: field, target: target) ? $0 : nil }
@@ -1022,6 +1032,7 @@ final class FullKeyboardEngine {
     /// (`offeringRevert`); Adaptive touch keeps the word's taps for that revert.
     func deleteBackward(takesSwipeBack: Bool = true, source: String = "key") {
         if deleteHangulBackward() { return }
+        if deleteHostSelection(source: source) { return }
         if source == "key", undoRetroactiveRepairIfNeeded() { return }
         // The held space is a boundary question that deletes nothing: ask it before forgetting
         // what Hex typed, and keep the record when it answers, as the text has not changed.
@@ -1251,6 +1262,7 @@ final class FullKeyboardEngine {
     private func typeSpace(at point: CGPoint? = nil) {
         spaceDecodeUs = 0
         commitHangulComposition()
+        if typeSpaceOverHostSelection() { return }
         // Space never autocorrects a swiped word: it is a reading, not a typo.
         let previousSwiped = swipedWord
         let afterSwipe = previousSwiped != nil
@@ -1258,10 +1270,10 @@ final class FullKeyboardEngine {
         let now = clock()
         if typesHeldSpace(at: now) { return }
         if let before = suggestionSpaceBefore {
-            suggestionSpaceBefore = spacePending ? before : nil
+            suggestionSpaceBefore = nil
             // Swallowing types and deletes nothing, so a host that lags is read as Hex typed.
-            if before == typingContext, before.last == " " || suggestionSpaceBefore != nil {
-                // Typed or held (`spacePending`) already; it counts, so a quick second press types ". ".
+            if before == typingContext, before.last == " " {
+                // Typed already, there to see; it counts, so a quick second press types ". ".
                 typingLog?.edit("space_swallowed", [TypingLogField("after", .string("suggestion"))])
                 lastSpaceAt = now
                 tokenTaps.removeAll()
@@ -1292,8 +1304,8 @@ final class FullKeyboardEngine {
             typingLog?.context("space")
             return
         }
-        let ending = holdsTypedSpace ? "" : " "
-        defer { if ending.isEmpty { holdSpaceAfterWord(spaceBar: true) } }
+        // The space bar always types its space, where a space follows too (`FullKeyboardEngine+SmartSpace`).
+        let ending = " "
         let token = AutocorrectEngine.currentToken(in: beforeSpace)
         let taps = currentTokenTaps
         learning?.didFinish(word: token, language: autocorrect.language.rawValue)

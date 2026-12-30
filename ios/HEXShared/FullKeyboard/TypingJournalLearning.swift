@@ -158,6 +158,33 @@ extension TypingJournalSnapshot {
         return fixes
     }
 
+    /// The names Hex learned from the dictations you corrected, before the ones you switched
+    /// off, in any language: a name is the same name in each (`DictationLearningRule.names`).
+    func learnedDictationNames(
+        languages: [String] = RemoteTranscriptionLanguages.current().codes, words: LanguageWords = .bundled
+    ) -> [DictationLearnedName] {
+        DictationLearningRule.names(from: dictationFixes, languages: languages, words: words)
+    }
+
+    /// Those names as dictation takes them, to listen for and to spell: each name, then the
+    /// words of a longer one that are names by themselves ("Zorvex" of "Zorvex bot").
+    func dictationNames(
+        disabled: Set<String>, languages: [String] = RemoteTranscriptionLanguages.current().codes,
+        words: LanguageWords = .bundled
+    ) -> [String] {
+        let names = learnedDictationNames(languages: languages, words: words).filter { !disabled.contains($0.id) }
+        return TypingLearning.unique(names.map(\.name) + names.flatMap(\.words))
+    }
+
+    /// Those names as the keys take them, a word at a time: never autocorrected away,
+    /// completed, read by a swipe, and spelled with your capitals.
+    func dictationNameWords(
+        disabled: Set<String>, languages: [String] = RemoteTranscriptionLanguages.current().codes,
+        words: LanguageWords = .bundled
+    ) -> [String] {
+        learnedDictationNames(languages: languages, words: words).filter { !disabled.contains($0.id) }.flatMap(\.words)
+    }
+
     /// `language` keeps a dictation's fixes to those made in it and the ones never tagged
     /// (`Learn each language separately`); nil keeps every language's.
     func dictationCorrections(disabled: Set<String>, language: String? = nil) -> [DictationCorrection] {
@@ -213,6 +240,12 @@ nonisolated struct TypingLearning: Equatable, Sendable {
         guard let key = Self.apostropheKey(to), Self.apostropheKey(from) == key,
               !from.contains("'"), !from.contains("’"), to.contains("'") || to.contains("’") else { return 0 }
         return apostropheLeans[key] ?? 0
+    }
+
+    /// `words` without a second copy of one, whatever its capitals; the first spelling stays.
+    static func unique(_ words: [String]) -> [String] {
+        var seen = Set<String>()
+        return words.filter { seen.insert($0.lowercased()).inserted }
     }
 
     static func singleWords(from fixes: [DictationCorrection]) -> [String] {

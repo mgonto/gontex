@@ -131,19 +131,23 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(field.text, "pretty ", "a host that reports the keys' own edit leaves it swallowed")
     }
 
-    /// TestFlight: "Tapping on a word to select it, and then quickly typing in a correction
-    /// doesn't account for the trailing space and you end up with 2 spaces inserted."
-    func testASpaceBeforeASpaceMidSentenceIsHeldForTheNextWord() {
+    /// Record typing logs, 2026-12-28 to 12-30: words typed in before others ("y| de punta":
+    /// "para", "entrevistas", "y", "live"), and each space showed nothing until the next letter.
+    /// The space bar types its space at once, before a space too: two until the next word is
+    /// typed, as on Apple's keyboard.
+    func testASpaceBeforeASpaceMidSentenceIsTypedAtOnce() {
         typeOverBrown()
         type("black ")
-        XCTAssertEqual(target.text, "the quick black fox", "one space, not two")
-        tap(.space)
-        XCTAssertEqual(target.text, "the quick black fox", "nor after a second press")
+        XCTAssertEqual(target.text, "the quick black  fox", "the space shows when it is pressed")
+        XCTAssertEqual(target.documentContextBeforeInput, "the quick black ")
         type("cat")
-        XCTAssertEqual(target.text, "the quick black cat fox", "the next word gets the space")
+        XCTAssertEqual(target.text, "the quick black cat fox", "one space each side of the next word")
         tap(.space)
+        XCTAssertEqual(target.text, "the quick black cat  fox")
+        tap(.delete)
+        XCTAssertEqual(target.text, "the quick black cat fox", "and delete takes the space it shows")
         punctuate(",")
-        XCTAssertEqual(target.text, "the quick black cat, fox", "a mark goes against the word")
+        XCTAssertEqual(target.text, "the quick black cat, fox")
 
         target.adjustTextPosition(byCharacterOffset: 4)
         engine.textDidChange()
@@ -160,8 +164,9 @@ extension FullKeyboardEngineTests {
     func testAHeldSpaceOffersTheNextWordAndGoesBackToLetters() throws {
         typeOverBrown()
         engine.letterOdds = try XCTUnwrap(TypingDecoderModel.bundled("en"))
-        type("thank ")
-        XCTAssertEqual(target.text, "the quick thank fox")
+        type("than")
+        engine.acceptSuggestion(try XCTUnwrap(engine.suggestions.first { $0.replacement == "thank" }))
+        XCTAssertEqual(target.text, "the quick thank fox", "the pick's space is held")
         XCTAssertTrue(engine.suggestions.allSatisfy { $0.kind == .nextWord }, "\(engine.suggestions.map(\.replacement))")
         let you = try XCTUnwrap(engine.suggestions.first { $0.replacement == "you" })
         engine.acceptSuggestion(you)
@@ -171,24 +176,24 @@ extension FullKeyboardEngineTests {
         tap(.layerSwitch(.numbers))
         tap(.character("7"))
         tap(.space)
-        XCTAssertEqual(target.text, "the quick thank you 7 fox")
-        XCTAssertEqual(engine.layout.layer, .letters, "a held space goes back to ABC as a typed one does")
+        XCTAssertEqual(target.text, "the quick thank you 7  fox", "the space bar types its space")
+        XCTAssertEqual(engine.layout.layer, .letters, "and goes back to ABC")
     }
 
-    func testAnAutocorrectionMidSentenceHoldsItsSpaceAndDeleteStillOffersTheRevert() {
+    func testAnAutocorrectionMidSentenceTypesItsSpaceAndDeleteOffersTheRevert() {
         type("see  ok")
         target.adjustTextPosition(byCharacterOffset: -3)
         engine.textDidChange()
         type("teh ")
-        XCTAssertEqual(target.text, "see the ok")
-        XCTAssertNotEqual(engine.suggestions.first?.kind, .revert, "not before delete, as after a typed space")
+        XCTAssertEqual(target.text, "see the  ok")
+        XCTAssertNotEqual(engine.suggestions.first?.kind, .revert, "not before delete")
         tap(.delete)
-        XCTAssertEqual(target.text, "see the ok", "delete takes the held space")
+        XCTAssertEqual(target.text, "see the ok", "delete takes the space")
         XCTAssertEqual(engine.suggestions.first?.kind, .revert)
         engine.acceptSuggestion(engine.suggestions[0])
         XCTAssertEqual(target.text, "see teh ok", "the strip puts back what was typed")
         tap(.space)
-        XCTAssertEqual(target.text, "see teh ok", "space keeps it, with no second space")
+        XCTAssertEqual(target.text, "see teh  ok", "space keeps it")
     }
 
     /// X and TestFlight: "when you type the word of an emoji it suggests and replaces that word
@@ -230,7 +235,7 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(target.text, "the quick black fox")
         now += 0.15
         tap(.space)
-        XCTAssertEqual(target.text, "the quick black fox", "the space after the cursor is the one")
+        XCTAssertEqual(target.text, "the quick black  fox", "the space bar types the space the pick held, to be seen")
         type("cat")
         XCTAssertEqual(target.text, "the quick black cat fox")
 
@@ -295,10 +300,10 @@ extension FullKeyboardEngineTests {
         up(1, .character("a"))
     }
 
-    /// While actively typing (< 0.12 s), the bottom 6 pt rim under the Hex cell yields to row 1
+    /// While actively typing (< 0.26 s), the bottom 6 pt rim under the Hex cell yields to row 1
     /// (so a high mid-word tap on P or Q types the letter instead of opening the mic), while the
     /// capsule's 25 pt centerline keeps triggering Hex and the full 44 pt Hex height returns after
-    /// >= 0.12 s idle.
+    /// >= 0.26 s idle.
     func testTheStripsLowerHalfRuleFollowsTheHexKeyToTheLeft() {
         engine.hexPlacement = .stripLeading
         type("on t")
@@ -313,12 +318,12 @@ extension FullKeyboardEngineTests {
         now += 0.08
         XCTAssertTrue(engine.takesStripTouch(at: overP))
         XCTAssertEqual(engine.key(at: overP)?.kind, .character("p"))
-        XCTAssertTrue(engine.takesStripTouch(at: overQ), "0.12 s rim guard protects high Q taps mid-word")
+        XCTAssertTrue(engine.takesStripTouch(at: overQ), "the rim guard protects high Q taps mid-word")
         XCTAssertEqual(engine.key(at: overQ)?.kind, .character("q"))
         XCTAssertFalse(engine.takesStripTouch(at: hexCenter), "the Hex capsule's centre stays Hex's even mid-word")
         now += 0.3
         XCTAssertFalse(engine.takesStripTouch(at: overP), "after a pause a pick is a pick")
-        XCTAssertFalse(engine.takesStripTouch(at: overQ), "after >= 0.12 s idle Hex regains its full 44 pt height")
+        XCTAssertFalse(engine.takesStripTouch(at: overQ), "after >= 0.26 s idle Hex regains its full 44 pt height")
         XCTAssertTrue(hex.hitFrame.contains(overQ))
     }
 
@@ -469,7 +474,7 @@ extension FullKeyboardEngineTests {
 
         clock += 1
         XCTAssertFalse(view.hitTest(aimedHigh, with: nil) === view.plane, "the strip's again after a pause")
-        XCTAssertTrue(view.hitTest(overP, with: nil) === view.hexKey, "after >= 0.12 s idle Hex regains its full 44 pt height")
+        XCTAssertTrue(view.hitTest(overP, with: nil) === view.hexKey, "after >= 0.26 s idle Hex regains its full 44 pt height")
     }
 
     /// Holding the space bar still starts the trackpad, as Apple's does, so letting go types

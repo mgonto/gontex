@@ -63,6 +63,37 @@ final class WordUseTests: XCTestCase {
         XCTAssertEqual(try file.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true, "it stays on this iPhone")
     }
 
+    /// A swipe put right, counted beside the uses: fading the same way, added to by two
+    /// keyboards, and read from a list written before corrections were counted.
+    func testCorrectionsAreCountedBesideTheUses() throws {
+        let clock = Clock()
+        let first = store(clock), second = store(clock)
+        for _ in 0..<2 { first.noteCorrection(to: "si", from: ["su"]) }
+        second.noteCorrection(to: "si", from: ["su", "así"])
+        second.note("si")
+        first.save()
+        second.save()
+        let read = store(clock)
+        XCTAssertEqual(read.uses["si"]?.fixed, 3)
+        XCTAssertEqual(read.uses["si"]?.times, 1)
+        XCTAssertNil(read.uses["si"]?.rejected)
+        XCTAssertEqual(read.uses["su"]?.rejected, 3)
+        XCTAssertEqual(read.uses["su"]?.times, 0, "taken back is not used")
+        XCTAssertEqual(read.uses["así"]?.rejected, 1)
+        XCTAssertEqual(WordUseStore.mostUsed(5, in: directory, on: 20_000).map(\.word), ["si"], "a word never used is no most-used word")
+        clock.day += 30
+        XCTAssertEqual(read.uses["si"]?.fixed(on: read.today) ?? 0, 1.5, accuracy: 1e-9)
+        read.note("su")
+        XCTAssertEqual(read.uses["su"]?.rejected ?? 0, 1.5, accuracy: 1e-9, "faded to the day it was last counted on")
+
+        let old = directory.appendingPathComponent("old")
+        try FileManager.default.createDirectory(at: old, withIntermediateDirectories: true)
+        try Data(#"{"casa":{"score":3,"day":20000,"times":3}}"#.utf8).write(to: old.appendingPathComponent(WordUseStore.fileName))
+        let before = WordUseStore(directory: old, settings: TypingJournalSettings(defaults: defaults), now: { 20_000 * 86_400 })
+        XCTAssertEqual(before.uses["casa"], WordUseStore.Use(score: 3, day: 20_000, times: 3))
+        XCTAssertEqual(before.uses["casa"]?.fixed(on: 20_000), 0)
+    }
+
     func testTheListKeepsTheMostUsedWords() {
         let store = store()
         for n in 0..<WordUseStore.maxWords { store.note("w\(n)") }
@@ -224,6 +255,34 @@ final class WordUseTests: XCTestCase {
         let far = [reading("venue", geo: 1, lm: 5), reading("avenue", geo: 1.5, lm: 9)]
         XCTAssertEqual(leans.leaned(far).map(\.text), ["venue", "avenue"], "four nats are no near tie")
         XCTAssertEqual(self.leans([:], models: [model]).leaned(near), near)
+    }
+
+    /// Nine days of Record typing logs: a swipe typed "su" eight times, it was put right to
+    /// "si" seven and kept in none. The word you put swipes right to gains and the word you
+    /// keep taking back loses, where the finger fits both about as well.
+    func testASwipeYouKeepPuttingRightReadsAsTheWordYouMeant() throws {
+        let models = [try english(), try XCTUnwrap(TypingDecoderModel.bundled("es-vos"))]
+        func leans(_ uses: [String: WordUseStore.Use]) -> WordLeans { WordLeans(uses: uses, day: 10, models: models) }
+        let corrected = leans([
+            "si": .init(score: 5, day: 10, times: 5, fixed: 3),
+            "su": .init(score: 0, day: 10, times: 0, rejected: 3),
+        ])
+        XCTAssertEqual(corrected.correctionNats(for: "Si"), log(4), accuracy: 1e-9)
+        XCTAssertEqual(corrected.correctionNats(for: "su"), -log(4), accuracy: 1e-9)
+        XCTAssertEqual(corrected.correctionNats(for: "casa"), 0)
+        let swipe = [reading("su", geo: 2, lm: 7.67), reading("si", geo: 4.4, lm: 7.17), reading("así", geo: 9, lm: 7.8)]
+        XCTAssertEqual(swipe.map(\.text), ["su", "si", "así"])
+        XCTAssertEqual(corrected.leaned(swipe).map(\.text), ["si", "su", "así"])
+        let clear = [reading("su", geo: 2, lm: 7.67), reading("si", geo: 2 + WordLeans.correctionWindow + 0.1, lm: 3)]
+        XCTAssertEqual(corrected.leaned(clear).map(\.text), ["si", "su"], "su still loses: the finger fits it, and you never keep it")
+        XCTAssertEqual(leans(["si": .init(score: 5, day: 10, times: 5, fixed: 3)]).leaned(clear), clear, "past the window si gains nothing")
+
+        // Once is a little; a word taken back as often as it was kept loses nothing.
+        XCTAssertEqual(leans(["si": .init(score: 0, day: 10, times: 0, fixed: 1)]).correctionNats(for: "si"), log(2), accuracy: 1e-9)
+        XCTAssertEqual(leans(["su": .init(score: 3, day: 10, times: 3, rejected: 3)]).correctionNats(for: "su"), 0)
+        XCTAssertEqual(leans(["su": .init(score: 1, day: 10, times: 1, rejected: 3)]).correctionNats(for: "su"), -log(3), accuracy: 1e-9)
+        // A month and more later one correction has faded past counting.
+        XCTAssertEqual(WordLeans(uses: ["si": .init(score: 0, day: 10, times: 0, fixed: 1)], day: 45, models: models).correctionNats(for: "si"), 0)
     }
 
     /// The lean settles which word a slip meant; it never makes one of a word typed right.

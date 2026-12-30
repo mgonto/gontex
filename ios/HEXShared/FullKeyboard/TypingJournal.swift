@@ -405,6 +405,18 @@ final class TypingJournal {
         )
     }
 
+    /// The names you corrected a dictation to, on disk, for the app's dictation; empty while off.
+    static func storedDictationNames(
+        settings: TypingJournalSettings = TypingJournalSettings(),
+        directory: URL? = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: KeyboardBridge.appGroup
+        )
+    ) -> [String] {
+        guard settings.isEnabled else { return [] }
+        return load(from: directory?.appendingPathComponent(fileName))
+            .dictationNames(disabled: settings.disabledDictationFixes)
+    }
+
     /// Fields a journal may learn from: plain text or web search that allows autocorrect,
     /// never addresses, codes, or anything credential-shaped.
     static func allows(field: KeyboardFieldKind, target: KeyboardTextTarget) -> Bool {
@@ -448,7 +460,10 @@ final class TypingJournal {
         let disabled = settings.disabledDictationFixes
         if let learning, learning.revision == revision, learning.disabled == disabled { return learning.value }
         var value = TypingLearning.derive(from: snapshot.corrections)
-        value.dictationWords = TypingLearning.singleWords(from: snapshot.dictationCorrections(disabled: disabled))
+        value.dictationWords = TypingLearning.unique(
+            TypingLearning.singleWords(from: snapshot.dictationCorrections(disabled: disabled))
+                + snapshot.dictationNameWords(disabled: disabled)
+        )
         learning = (revision, disabled, value)
         return value
     }
@@ -465,8 +480,10 @@ final class TypingJournal {
             return cached.value
         }
         var value = TypingLearning.derive(from: snapshot.corrections, language: code)
-        value.dictationWords = TypingLearning.singleWords(
-            from: snapshot.dictationCorrections(disabled: disabled, language: LanguageLearning.dictationCode(code))
+        value.dictationWords = TypingLearning.unique(
+            TypingLearning.singleWords(
+                from: snapshot.dictationCorrections(disabled: disabled, language: LanguageLearning.dictationCode(code))
+            ) + snapshot.dictationNameWords(disabled: disabled)
         )
         languageLearning[code] = (revision, disabled, value)
         return value
@@ -479,6 +496,12 @@ final class TypingJournal {
             disabled: settings.disabledDictationFixes,
             language: settings.learnsPerLanguage ? LanguageLearning.dictationCode(language) : nil
         )
+    }
+
+    /// The names you corrected a dictation to, for it to listen for and spell. Read right
+    /// after `dictationCorrections`, which brought the journal up to date.
+    func dictationNames() -> [String] {
+        snapshot.dictationNames(disabled: settings.disabledDictationFixes)
     }
 
     /// `place`: where the tap is learned (`FullKeyboardEngine.learningPlace`); nil is the

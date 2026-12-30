@@ -28,9 +28,11 @@ Group (`KeyboardCaptureAvailability`, stamped with the iOS version, since an upd
 add the restriction), so the keyboard hands the dictation to Hex — where dictation uses
 AVAudioEngine and still works — and says why first. With a warm session the bar's Hex mark
 dictates as Dictate does; VoiceOver names it for what it does.
-In-keyboard dictation listens from touch-down, so a tap's or hold's first
-words are kept; moving
-more than 10 pt first opens the style menu, dropping that capture; releasing over a row picks it, and releasing elsewhere leaves
+In-keyboard dictation opens the microphone when the tap or hold commits, not at
+touch-down (the page it records through is made ready then), so a slide to the style
+menu never opens it; about 0.6 s pass from the tap to the first audio, and words said in
+that time are not recorded (see [`dictation.md`](dictation.md)). Moving
+more than 10 pt first opens the style menu; releasing over a row picks it, and releasing elsewhere leaves
 the menu open for taps (`HexKeyGesture`). VoiceOver activation dictates,
 and the **Dictation styles** action opens the menu. Its last row, **Open Hex**, set apart by a
 line below the translation rows, opens Hex at Home (`KeyboardLaunchRequest.home`, which closes
@@ -127,7 +129,8 @@ word-level pairs with counts and at
 most one word of context on each side. With the switch on, Swipe typing also learns its
 own map of where your swipes pass each key, in a file of its own (the swipe map, under
 Touch learning by screen), and the keyboard keeps a list of the everyday words you
-use with how often (`word-uses.json`; single words, never what stood around them; see
+use with how often, and how often a swipe was put right to or away from each
+(`word-uses.json`; single words, never what stood around them; see
 [Lean towards the words you use most](#lean-towards-the-words-you-use-most)). Only plain
 text fields that allow autocorrect count (`TypingJournal.allows`). Nothing leaves the iPhone.
 
@@ -234,6 +237,15 @@ text fields that allow autocorrect count (`TypingJournal.allows`). Nothing leave
   Typing insights lists these dictation fixes with a switch each and the share of
   dictations kept and edited; Delete what Hex learned erases everything,
   including what a running keyboard still holds.
+- **Names:** a name you corrected a dictation to is learned from the first
+  correction, whatever was heard in its place (`DictationLearningRule.names`; what
+  counts as a name is in
+  [`dictation.md`](dictation.md#names-you-corrected-with-learn-how-i-type)).
+  Dictation listens for it and spells it, and its words reach the keys as the applied
+  fixes' single words do: never autocorrected away, spelled your way, completed and
+  swiped. Typing insights lists the names with a switch each. With the words the keys
+  learned going to dictation (Keyboard words in dictation), the two share one set of
+  your words.
 - **Per language (Settings › Labs › Learn each language separately):**
   Off by default (`experiments.learnPerLanguage`, App Group). Every correction and
   dictation fix is tagged with the language it was typed or dictated in either way,
@@ -309,7 +321,15 @@ A run that is no word and no dictionary's at all is also read as a word plus one
 in the next ("specialchsracter" -> "special character") or as three to six words typed
 together ("seeyoutomorrow" -> "see you tomorrow"), when the words without their missed
 spaces are no less likely than the run; those can replace a run the whole-word margin
-would keep. Deutsch keeps the ordinary readings: its lowercase model cannot give a
+would keep. The other way round, two words typed with a space near the letter row's edge
+are read as one when the space fits a letter ("deli ate" -> "delicate",
+`AutocorrectEngine+Merge`). With a second language beside the first the two words are
+that language's words too: one its dictionary knows counts as a word wherever it is
+typed and stays apart once the words before are in that language, and unless those are
+in the keyboard's own, the join has to beat what the two words cost the other language
+as well (`TypingDecoder.splitCost`). Before, an English keyboard beside Spanish made
+"connie" of "con que" and "unbox" of "un pxo" (typed for "un poco"), as English knew
+neither "que" nor "pxo" and Spanish was never asked. Deutsch keeps the ordinary readings: its lowercase model cannot give a
 split's nouns their capitals.
 A misspelling typed as it was meant ("independant", "irrelivant") has no reading on the
 keys, since the letter meant is nowhere near the one typed, and with the decoder deciding
@@ -687,11 +707,17 @@ their place at once). Once one is in use those offsets stop moving the decoder's
 - **What teaches it (`AdaptiveTouchLabels.swift`):** only taps with evidence of the
   letter meant, and only once the next word, tapped or swiped, shows the word stood: a word
   the word lists of the language, or of the one beside it (bilingual autocorrect), know, left
-  as typed (letters the key under the finger typed, not ones the
-  next-letter odds claimed), a picked suggestion of the same length (at most two letters
-  changed), a word kept over an autocorrection by tapping it in the strip, and a letter
+  as typed (every letter of it, the ones the next-letter odds or your own centres read off
+  a neighbouring key for you too: those taps say most about where you aim, and leaving
+  them out kept the keys from learning the misses they were already making up for), a
+  picked suggestion of the same length (at most two letters
+  changed), an autocorrection you kept that only swapped letters one for one (the same
+  length, at most two changed; a letter that only gained its accent is no change): the tap
+  that came down on "x" where "con" was meant is a tap for "c"; a word kept over an
+  autocorrection by tapping it in the strip, and a letter
   erased and retyped as a neighbour (the erased tap is labelled with the letter that
-  replaced it). Never a lone one-letter word, an autocorrection left in place or taken back
+  replaced it). Never a lone one-letter word, an autocorrection that did more than swap
+  letters or that was taken back
   (or a word before it revised, or two joined), a word no list knows, a swipe, a
   slide, a strip touch, an accent pick, or a password, code, email, URL, secure or
   no-autocorrect field. A tap counts in full within 0.55 key pitch of its keycap's centre,
@@ -703,7 +729,9 @@ their place at once). Once one is in use those offsets stop moving the decoder's
   profiles), a weighted average and count for each thumb's half of the keys and for each
   physical key (with its spread), and the offsets in use, in key pitches (key width plus
   gap, row height plus gap) so a key plane of the same shape keeps them. A key's offset is
-  its own average shrunk toward its thumb's and the keyboard's, moved at most 0.04 pitch
+  its own average shrunk toward its thumb's and the keyboard's (its own counts as much as
+  its thumb's after 15 taps; it was 40, which kept a letter you seldom type where it was
+  drawn however plainly you missed it), moved at most 0.04 pitch
   every 25 labelled taps. No letters, words, times or sequences: 1,728 bytes, in a
   file in the App Group with Full Access (`adaptive-touch-v2.bin`, protected, excluded
   from backup, written in batches off the main thread), in
@@ -741,9 +769,20 @@ their place at once). Once one is in use those offsets stop moving the decoder's
 - **When the decoder uses it:** a profile forms once a thumb's half of the keys, or the
   keys' own offsets together (their tap-weighted RMS, so a thumb that lands low on its
   top row and high on its bottom row counts though its half averages out), is at least
-  0.08 pitch off-centre; someone who lands on the centres never gets one. It is used only
+  0.08 pitch off-centre, or once any one key is plainly missed
+  (`AdaptiveTouchModel.isEstablished`: eight taps or more on it, their average off the
+  keycap's centre by three standard errors, and its centre moved 0.06 pitch or more);
+  someone who lands on the centres never gets one. It is used only
   after 150 labelled taps over two sessions, while it fits your recent taps better than
-  the centres read without it (log-likelihood per tap, each axis, over 32 labels). Once
+  the centres read without it (log-likelihood per tap, each axis, over 32 labels), or,
+  with such a key, as long as the recent taps don't fit it worse. That second way in is
+  what the first lacked: the fit over 32 taps is kept in memory only and starts empty each
+  time iOS starts the keyboard, and averaged over every tap it stays near zero for someone
+  who lands on most centres and beside a few. Three days of Record typing logs had 244
+  keyboard sessions and the profile in use in none of them, with 5.9% of the letter taps
+  on the wrong key; read again by the keyboard's own code, the inner screen's 2,453
+  labelled taps now put a profile in use from tap 150 on, for 2,222 of the 2,430 after
+  it. Once
   it fits worse (a new grip, another hand), the keyboard goes back to them at once and
   labels teach the second profile; a grip that comes back gets its profile back. Before
   the first 150 taps nothing is in use, and a new grip just mixes into what is learned.
@@ -752,17 +791,31 @@ their place at once). Once one is in use those offsets stop moving the decoder's
   touch near a border with your personal centres
   (`FullKeyboardEngine.personalKey`), so a thumb that lands low stops typing the row
   below, also where nothing reads the taps again (a word the typing model lacks, a
-  language without one). Anchored: three quarters of each learned offset is used; only a
-  touch within a fifth of a pitch of the neighbouring key's hit frame can be read as that
-  neighbour, and only when its centre fits the touch better by half a nat beyond any
+  language without one). Anchored: only a
+  touch within a quarter of a pitch of the neighbouring key's hit frame can be read as that
+  neighbour, and only when that key fits the touch better by a quarter of a nat beyond any
   pre-existing unshifted stock advantage on staggered rows (so zero or irrelevant offsets
   never move a border), and the middle of every key always types that key; and nothing moves
   until Adaptive touch has a
-  profile in use. The next-letter odds still have the last
-  word, such a touch teaches Adaptive touch nothing (as one the odds claimed), and it
+  profile in use. A border moves only where a centre came toward it
+  (`FullKeyboardEngine.personalBorder`, `hitApproach`): a key your taps land left of gains
+  ground from its left neighbour and gives none to its right one, since where the taps for
+  the right neighbour land is that key's own centre to say. The midpoint between two
+  learned centres counts both moves, and gave the right edge of "n" to "m" because taps
+  meant for "n" often came down on "b". Where a border does move, how often you type each
+  of the two letters counts too, by at most 1.5 nats (`AdaptiveTouch.usage`): of taps on
+  the edge of "x" beside "c", nearly all are for "c" when "c" is typed twenty times as
+  often. This is one rule for every pair of keys, with nothing set for any letter. On the
+  logged taps it read 2,364 of 2,430 right as they came down, against 2,342 by the drawn
+  keys: 25 put right (13 on "x" meant for "c", 8 on "b" meant for "n", 4 on "w" meant for
+  "q", "s" or "a") and 3 made wrong (two "b" read as "n", one "g" as "h"). The next-letter
+  odds still have the last
+  word, counted from where your taps put the border (`letterDistance`), and such a touch
+  teaches Adaptive touch as any other does, once its word stood. It
   keeps its key through the usual few points of drift from where it came down. Until then
   every touch types the key drawn under it (`FullKeyboardEngine.adaptiveHitTest`, which the
-  keyboard sets and replays may leave off).
+  keyboard sets and replays may leave off). Each keyboard height is still its own context:
+  what is learned on the cover screen says nothing on the inner one.
 
 ## Touch learning by screen, and the swipe map
 
@@ -1050,6 +1103,25 @@ off, nothing is counted and the keys read as without it.
 - **Swipes:** the readings of a swipe whose path fits within 2.5 nats of the leading one's
   gain that much before the best is picked, after the languages were merged. A path that says
   clearly which word it is stays that word.
+- **Swipes you put right (`WordUseStore.noteCorrection`, `WordLeans.correctionNats`):** a
+  swipe that typed one word and stood as another, because you picked another reading in the
+  strip, took it back and swiped again, or tapped the word in there, counts for the word
+  it meant and against the word it typed, once the word that replaced it stood
+  (`SwipeLessons`, the same lesson the swipe map learns from). Both counts are kept beside
+  the uses and halve every 30 days as they do. The word you put swipes right to gains
+  ln(1 + corrections), the larger of that and its gain as a word you use (a correction is a
+  use too); a word swipes typed and you took back oftener than you ever kept it loses
+  ln(1 + the excess). Both reach readings whose path fits within 5 nats of the leading
+  one's, twice as far as a use, since a correction says more. Uses alone could not tell
+  these apart: in nine days of Record typing logs (1,006 swipes) a swipe typed "su" where
+  "si" was meant eight times and "su" was kept in none, and "si" is too common a word for
+  its uses to count for much. Those swipes read again by the keyboard's own decoders
+  (`SwipeDecoder`, the languages merged, the swipe map as it stood), with only what had
+  been corrected before each: the uses alone put 2 right and 1 wrong; with corrections 8
+  more go right ("avisa" three times, "dale" twice, "si", "puedo", "steak") and 1 goes
+  wrong ("peso" read as "puedo", which it had been taken back for once before). The replay
+  has a quarter of each swipe's points and no neural model, so it reads 850 right where
+  the iPhone read 882.
 - **Taps:** it only chooses among the fixes of a word that is no word, those that fit the
   taps about as well and that autocorrect would make by itself. It never changes a word typed
   right, and never makes a fix autocorrect wouldn't.
@@ -2019,13 +2091,19 @@ takes the 8 pt gap under the strip (on the Duo, the strip's bottom 4 pt below it
 pills, `KeyboardLayout.stripTouchBand`), so a tap just above a keycap types it
 rather than picking a suggestion (Apple's keys reach about 8 pt above theirs,
 measured in the simulator). While you type (a
-key is down, or one went down or came up in the last 0.12 s) the strip's bottom
-8 pt rim under the suggestions — and bottom 6 pt rim under the Hex cell — goes to
+key is down, or one went down or came up in the last 0.26 s) the strip's bottom
+14 pt rim under the suggestions (two fifths of a shorter strip) — and bottom 6 pt rim
+under the Hex cell — goes to
 the row-1 key below the finger
-(`FullKeyboardEngine.takesStripTouch`): Record typing logs showed every strip
+(`FullKeyboardEngine.takesStripTouch`, `stripTouchGuard`, `stripTouchRim`): Record typing
+logs showed every strip
 pick that soon after a key was an e aimed high landing on the left slot, which
 kept "th" and typed a space where "the" was meant; nobody reads a new suggestion
-and taps it that fast. For the same reason a slot remembers the word it showed: when typing
+and taps it that fast. It was 0.12 s and 8 pt: three more days of logs had seven picks
+that were a key aimed high ("hac" kept where "hace" was meant), 0.14 to 0.25 s after the
+key before lifted, and no pick that was meant sooner than 0.30 s. The rim's depth is by
+the spread of row-1 taps (11 pt either side of the keycap's middle), as the logs kept no
+strip positions; they do now (`strip_pick`). For the same reason a slot remembers the word it showed: when typing
 that word's last letter gives the slot a longer one ("another" becomes "another's" at the
 r), a tap in the next 0.6 s still picks the word it showed
 (`SuggestionStripState.meant`; the logged taps came 0.18 to 0.54 s after). Taps are not
@@ -2037,7 +2115,10 @@ it is on) let the likelier next letter claim up to 5 pt of a
 neighbouring letter's target, 1.25 pt for each e-fold it is likelier
 (`FullKeyboardEngine.letterOdds`): after "th" a tap just inside d types e, as
 Apple's does (there e reaches about 10 pt into d). A finger that rolls within
-that reach keeps the letter. With a second language beside the first (bilingual
+that reach keeps the letter. With a profile of your own centres in use (Adaptive touch)
+those 5 pt count from where your taps put the border between the two keys
+(`FullKeyboardEngine.letterDistance`): a letter you often land beside reaches as far past
+the border you tap by as any letter does past its drawn one. With a second language beside the first (bilingual
 autocorrect) a letter is as likely as the two languages make it together, each counted by
 how much of it starts with the letters typed so far, so a start only one has is that one's to
 say (`FullKeyboardEngine.nextLetterShares`); before, English alone made "mako" of "malo".
@@ -2068,12 +2149,21 @@ the simulator never delayed them).
 A suggestion (a word, what you typed, or an emoji)
 types its own space, so a space pressed right after it is swallowed, as on Apple's
 keyboard; it still counts towards double-space for a period. In the middle of a text, where
-a space already follows the cursor, neither a suggestion nor the space bar types a second
+a space already follows the cursor, a suggestion types no second
 one: it is held, goes in with the next word's first letter, and delete takes it back
-(`FullKeyboardEngine+SmartSpace`). Before a closing mark ("fox|.") only a suggestion holds
-its space ("jumped."). The space bar types it there, as nothing else on screen shows one, and
-delete takes a letter: held, it read as a dead key and was pressed again and again (Record
-typing logs: six spaces and three deletes in one message). Holding the space bar
+(`FullKeyboardEngine+SmartSpace`). The space bar always types its space, at once, and
+types the one a pick held: it held its own too, and a key that shows nothing reads as a
+dead key. Three days of Record typing logs had 17 presses that showed nothing, each while
+words were typed in before others, and every one was followed by the next word; before a
+closing mark ("fox|.") the same was pressed again and again and delete then spent a press
+on it (six spaces and three deletes in one message). So a space pressed right before a
+space leaves two until the next word is typed, as on Apple's keyboard. With text selected
+in the field (a double tap on a word), space types a space in its place and delete takes
+the selection out in edits the keyboard can follow
+(`FullKeyboardEngine+HostSelection`): a host deletes a selected word "smartly", the space
+before it too, and never tells a keyboard, which then read one character more than the
+field held, so the next word showed with a letter of the one before it ("dpor" for "por")
+and its correction took the space before it. Holding the space bar
 still for 0.35 s starts the trackpad, as Apple's does, and letting go then types no
 space (`FullKeyboardEngine.trackpadHoldDelay`). A tap that slides before then is still a
 space, however far it goes, as on Apple's (black box, iOS 27.2: taps of 60 to 150 ms

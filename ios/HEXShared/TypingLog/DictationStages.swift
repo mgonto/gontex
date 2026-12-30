@@ -14,6 +14,12 @@ nonisolated struct DictationStages: Codable, Equatable, Sendable {
     var recordedMS: Int?
     /// From the end of recording to the finished text.
     var transcribeMS: Int?
+    /// The words it was told to listen for, in their order
+    /// (`DictationCorrections.recognitionHints`: Custom vocabulary, the learned fixes, the
+    /// names you corrected, then the keys' words). A remote service gets them without the
+    /// ordinary ones (`AssemblyAISync.uncommon`). So a log says whether a word that was
+    /// misheard had been hinted.
+    var hints: [String]?
     /// As the speech model heard it.
     var raw: String?
     /// After Learn how I type's dictation fixes.

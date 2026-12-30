@@ -57,12 +57,12 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(learned(touch).strong, 0, "dead-center cognitive typo on r (1.0 pitch) causes zero contamination")
     }
 
-    func testAdaptiveTouchNeverLearnsFromAutocorrectedRevertedOrOOVWords() {
+    func testAdaptiveTouchNeverLearnsFromRevertedOrOOVWordsNorFromLettersACorrectionMovedFar() {
         let touch = adaptive()
         type("teh ")
         XCTAssertEqual(target.text, "the ")
         type("cat ")
-        XCTAssertEqual(learned(touch).weak, 0, "an autocorrection left in place never confirms itself")
+        XCTAssertEqual(learned(touch).weak, 1, "of a correction left in place only the t: the e and h taps are nowhere near the h and e it wrote")
 
         // Reverting an autocorrected typo via Backspace + .revert never contaminates the bias store.
         type("teh ")
@@ -76,7 +76,40 @@ extension FullKeyboardEngineTests {
         // An OOV key-mash that autocorrect could not replace also teaches nothing.
         type("qxjkl ")
         type("it ")
-        XCTAssertEqual(learned(touch).weak, 3 + 3, "only \"cat\" and \"dog\" taught; reverted \"teh\" and OOV \"qxjkl\" taught 0")
+        XCTAssertEqual(learned(touch).weak, 1 + 3 + 3, "only \"cat\" and \"dog\" taught more; reverted \"teh\" and OOV \"qxjkl\" taught 0")
+    }
+
+    /// Three days of Record typing logs: a third of the taps that came down on the wrong key
+    /// were put right by autocorrect and left that way, and those taught nothing. A kept
+    /// correction that only swaps letters now says which key each tap was meant for.
+    func testAdaptiveTouchLearnsTheLettersAKeptCorrectionSwapped() throws {
+        let touch = adaptive()
+        let geometry = try XCTUnwrap(touch.geometry)
+        let e = try XCTUnwrap(engine.layout.key(.character("e")))
+        type("th")
+        // Meant for e, down on w beside it.
+        tapAt(CGPoint(x: e.frame.midX - 0.62 * geometry.pitch.width, y: e.frame.midY))
+        XCTAssertEqual(target.text, "thw")
+        type(" ")
+        XCTAssertEqual(target.text, "the ")
+        XCTAssertEqual(learned(touch).weak, 0, "a word waits for the next one")
+        type("cat ")
+        XCTAssertEqual(learned(touch).weak, 3, "t, h and the w tap, for e")
+        let slot = try XCTUnwrap(geometry.slot(for: "e", near: CGPoint(x: e.frame.midX, y: e.frame.midY)))
+        let context = try XCTUnwrap(touch.model.contexts.firstIndex { $0.geometry == geometry.key })
+        XCTAssertLessThan(touch.model.slotStats(context: context, slot: slot).meanX, -0.3, "e's taps land left of it")
+    }
+
+    func testAKeptCorrectionTeachesOnlyWhenItSwapsLettersOrAddsAnAccent() {
+        func swapped(_ typed: String, _ word: String) -> String? {
+            AdaptiveTouchSpans.swappedLetters(of: Array(typed.unicodeScalars), in: word).map { String(String.UnicodeScalarView($0)) }
+        }
+        XCTAssertEqual(swapped("thw", "the"), "the")
+        XCTAssertEqual(swapped("mas", "Más"), "más", "an accent is no changed letter, and the tap was on its base letter's key")
+        XCTAssertEqual(swapped("pxo", "pco"), "pco")
+        XCTAssertNil(swapped("helo", "hello"), "a letter added: which tap was which is a guess")
+        XCTAssertNil(swapped("dont", "don't"))
+        XCTAssertNil(swapped("abc", "xyz"), "three letters changed: a different word")
     }
 
     func testAdaptiveTouchAdmitsBorderSlipEraseRetypeWithinGateAndRejectsFarMisses() throws {
@@ -118,7 +151,11 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(learned(touch).weak, 2, "prefix completion teaches nothing; \"is\" as typed")
     }
 
-    func testAdaptiveTouchKeepsClaimedAndStripTouchesOutOfItsLabels() throws {
+    /// A tap the next-letter odds read as the key beside the one it came down on was left out
+    /// of the labels, so the taps that showed best where you land for a key taught nothing
+    /// (Record typing logs: a fifth of the taps on the wrong key). Once the word stands, it
+    /// teaches the letter it typed.
+    func testAdaptiveTouchLearnsALetterTheOddsClaimedButNotOneTypedFromTheStrip() throws {
         engine.letterOdds = try XCTUnwrap(TypingDecoderModel.bundled("en"))
         let touch = adaptive()
         let e = engine.layout.key(.character("e"))!
@@ -131,7 +168,7 @@ extension FullKeyboardEngineTests {
         tapAt(CGPoint(x: i.midX, y: engine.layout.touchAreaFrame.minY - 4))
         type("n it ")
         XCTAssertEqual(target.text, "the win it ")
-        XCTAssertEqual(learned(touch).weak, 2 + 2, "neither the claimed e nor the i from the strip")
+        XCTAssertEqual(learned(touch).weak, 3 + 2, "the claimed e too; never the i from the strip")
     }
 
     func testAdaptiveTouchNeverLearnsFromSwipesOrSensitiveFields() throws {
@@ -606,13 +643,13 @@ extension FullKeyboardEngineTests {
         for key in engine.layout.keys where key.character?.first?.isLetter == true {
             XCTAssertEqual(engine.key(at: CGPoint(x: key.frame.midX, y: key.frame.midY))?.kind, key.kind)
         }
-        // Typed through the keys it is a claimed touch: it types d and teaches nothing.
+        // Typed through the keys it types d, and once "do" stands it teaches d.
         let before = learned(touch).weak
         tapAt(nearBorder)
         XCTAssertEqual(target.text, "d")
         type("o is it ok ")
         XCTAssertEqual(target.text, "do is it ok ")
-        XCTAssertEqual(learned(touch).weak - before, 1 + 2 + 2, "the o of \"do\", \"is\" and \"it\"; never the claimed d")
+        XCTAssertEqual(learned(touch).weak - before, 2 + 2 + 2, "\"do\" with the d read off f, \"is\" and \"it\"")
         engine.adaptiveHitTest = false
         XCTAssertTrue(engine.hitOffsets.isEmpty)
         XCTAssertEqual(engine.key(at: nearBorder)?.character, "f", "off: as drawn")
@@ -622,6 +659,114 @@ extension FullKeyboardEngineTests {
         engine.adaptiveTouch = nil
         XCTAssertTrue(engine.hitOffsets.isEmpty)
         XCTAssertEqual(engine.key(at: nearBorder)?.character, "f", "Adaptive touch off: as drawn")
+    }
+
+    /// Taps on every key's middle but the keys of `off`, which land that many key pitches
+    /// right of theirs.
+    private func teach(_ touch: AdaptiveTouch, only off: [Character: CGFloat], taps: Int = 520, sessions: Int = 4) throws {
+        let geometry = try XCTUnwrap(touch.geometry)
+        for n in 0..<taps {
+            if n % max(1, taps / sessions) == 0 { touch.beginSession() }
+            let s = n % geometry.letters.count
+            let f = geometry.frames[s]
+            let dx = off[Character(geometry.letters[s])] ?? 0
+            touch.admit(slot: s, point: CGPoint(x: f.midX + dx * geometry.pitch.width, y: f.midY), quality: AdaptiveTouch.weakQuality)
+        }
+    }
+
+    /// Three days of Record typing logs, 244 sessions, and the profile was never in use: taps
+    /// were on the mark for most keys and well off for a few (q, c, n), so a hand's average
+    /// stayed under the size that counts and each promotion threw the profile away. A key
+    /// whose own taps plainly miss it now makes a profile, and puts it in use.
+    func testAdaptiveTouchLearnsAFewKeysYouMissOnAKeyboardYouOtherwiseHit() throws {
+        let touch = adaptive()
+        let geometry = try XCTUnwrap(touch.geometry)
+        engine.adaptiveHitTest = true
+        try teach(touch, only: ["q": 0.4, "c": -0.25, "n": -0.2])
+        XCTAssertTrue(touch.isActive)
+        let pitch = geometry.pitch.width
+        XCTAssertGreaterThan(try XCTUnwrap(engine.hitOffsets["q"]).dx, 0.15 * pitch)
+        XCTAssertLessThan(try XCTUnwrap(engine.hitOffsets["c"]).dx, -0.1 * pitch)
+        XCTAssertLessThan(try XCTUnwrap(engine.hitOffsets["n"]).dx, -0.08 * pitch)
+        XCTAssertEqual(try XCTUnwrap(engine.hitOffsets["e"]).dx, 0, accuracy: 0.03 * pitch, "a key you hit stays where it is")
+        XCTAssertGreaterThan(try XCTUnwrap(engine.hitUsage["c"]), 8)
+
+        let hit = adaptive()
+        try teach(hit, only: [:])
+        XCTAssertFalse(hit.isActive, "every key hit: nothing to learn")
+        let once = adaptive()
+        try teach(once, only: ["q": 0.4, "c": -0.25, "n": -0.2], sessions: 1)
+        XCTAssertFalse(once.isActive, "one session is one grip")
+    }
+
+    /// Record typing logs: 22 taps meant for "n" came down on "b", so the border between
+    /// them moves. The one between "n" and "m" must not: taps for "m" land on "m", and the
+    /// midpoint of the two keys' centres, which also went left, read the right edge of "n"
+    /// as "m".
+    func testAKeyYouLandLeftOfGainsGroundOnItsLeftAndGivesNoneOnItsRight() throws {
+        engine.width = 402
+        engine.configureForField()
+        engine.adaptiveHitTest = true
+        let b = try XCTUnwrap(engine.layout.key(.character("b")))
+        let n = try XCTUnwrap(engine.layout.key(.character("n")))
+        let pitch = n.frame.midX - b.frame.midX
+        engine.hitOffsets = ["n": CGVector(dx: -0.18 * pitch, dy: 0)]
+        XCTAssertEqual(engine.personalKey(at: CGPoint(x: b.hitFrame.maxX - 1, y: b.frame.midY), stock: b)?.character, "n")
+        XCTAssertNil(engine.personalKey(at: CGPoint(x: n.hitFrame.maxX - 1, y: n.frame.midY), stock: n), "n going left hands m nothing")
+        XCTAssertNil(engine.personalKey(at: CGPoint(x: b.frame.midX, y: b.frame.midY), stock: b), "the middle of a key is that key")
+        XCTAssertNil(engine.personalKey(at: CGPoint(x: b.hitFrame.minX + 1, y: b.frame.midY), stock: b), "and so is its far side")
+        // A lean too small to be one moves nothing.
+        engine.hitOffsets = ["n": CGVector(dx: -0.04 * pitch, dy: 0)]
+        XCTAssertEqual(engine.borderShift(of: n, into: b), 0)
+    }
+
+    /// Record typing logs: 24 taps meant for "c" came down on "x", and "x" itself was meant 4
+    /// times. Where a border moved, how often you type each key says whose a tap beside it is.
+    func testAMovedBorderGoesFurtherIntoAKeyYouRarelyType() throws {
+        engine.width = 402
+        engine.configureForField()
+        engine.adaptiveHitTest = true
+        let x = try XCTUnwrap(engine.layout.key(.character("x")))
+        let c = try XCTUnwrap(engine.layout.key(.character("c")))
+        let pitch = c.frame.midX - x.frame.midX
+        engine.hitOffsets = ["c": CGVector(dx: -0.18 * pitch, dy: 0)]
+        let even = engine.borderShift(of: c, into: x)
+        XCTAssertEqual(even, 0.09 * pitch, accuracy: 0.5, "half of what c's centre moved")
+        engine.hitUsage = ["c": 200, "x": 5]
+        let often = engine.borderShift(of: c, into: x)
+        XCTAssertGreaterThan(often, even + 3)
+        XCTAssertLessThanOrEqual(often, FullKeyboardEngine.hitReach * pitch + 0.01, "never past the band along the border")
+        let inside = CGPoint(x: x.hitFrame.maxX - (even + often) / 2, y: x.frame.midY)
+        XCTAssertEqual(engine.personalKey(at: inside, stock: x)?.character, "c")
+        XCTAssertNil(engine.personalKey(at: CGPoint(x: x.frame.midX, y: x.frame.midY), stock: x))
+        engine.hitUsage = ["c": 5, "x": 200]
+        XCTAssertEqual(engine.borderShift(of: c, into: x), 0, "x typed far oftener: the border stays where it is drawn")
+        // How often you type a key moves no border by itself.
+        engine.hitOffsets = ["e": CGVector(dx: 8, dy: 0)]
+        engine.hitUsage = ["c": 200, "x": 5]
+        XCTAssertEqual(engine.borderShift(of: c, into: x), 0)
+        XCTAssertNil(engine.personalKey(at: CGPoint(x: x.hitFrame.maxX - 1, y: x.frame.midY), stock: x))
+    }
+
+    /// The likelier next letter reaches 5 pt past a border. With a profile in use that is
+    /// the border your taps put there: a tap 6 pt inside x, past the drawn reach, is within
+    /// it once c's side came 3.5 pt over.
+    func testTheNextLetterOddsReachFromTheBorderYourTapsMoved() throws {
+        engine.width = 402
+        engine.configureForField()
+        engine.letterOdds = try XCTUnwrap(TypingDecoderModel.bundled("en"))
+        engine.adaptiveHitTest = true
+        let x = try XCTUnwrap(engine.layout.key(.character("x")))
+        let c = try XCTUnwrap(engine.layout.key(.character("c")))
+        let pitch = c.frame.midX - x.frame.midX
+        type("pi")
+        let inside = CGPoint(x: x.hitFrame.maxX - 6, y: x.frame.midY)
+        XCTAssertEqual(engine.letterDistance(from: inside, to: c, under: x, read: x), 6, accuracy: 0.01)
+        XCTAssertEqual(engine.key(at: inside)?.character, "x", "no profile: 6 pt is out of reach")
+        engine.hitOffsets = ["c": CGVector(dx: -0.18 * pitch, dy: 0)]
+        XCTAssertNil(engine.personalKey(at: inside, stock: x), "not c's by the centres alone")
+        XCTAssertLessThan(engine.letterDistance(from: inside, to: c, under: x, read: x), 3)
+        XCTAssertEqual(engine.key(at: inside)?.character, "c", "\"pic\" over \"pix\"")
     }
 
     func testPersonalKeyDoesNotStealStaggeredCornersWithoutRelevantOffsets() throws {

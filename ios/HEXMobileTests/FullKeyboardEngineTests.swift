@@ -899,9 +899,26 @@ final class FullKeyboardEngineTests: XCTestCase {
         let labelCenter = CGPoint(x: e.frame.midX, y: strip.maxY - 19)
         let bottomRim = CGPoint(x: e.frame.midX, y: strip.maxY - 6)
         XCTAssertFalse(engine.takesStripTouch(at: labelCenter), "25 pt suggestion text centerline stays tappable")
-        XCTAssertTrue(engine.takesStripTouch(at: bottomRim), "bottom 8 pt rim still protects high row-1 taps")
-        now += 0.13
-        XCTAssertFalse(engine.takesStripTouch(at: bottomRim), "0.12 s guard expires promptly")
+        XCTAssertTrue(engine.takesStripTouch(at: bottomRim), "the bottom rim still protects high row-1 taps")
+        now += 0.22
+        XCTAssertFalse(engine.takesStripTouch(at: bottomRim), "the 0.26 s guard expires promptly")
+    }
+
+    /// Record typing logs: seven picks in three days were a key aimed high, 0.14 to 0.25 s
+    /// after the key before it lifted ("hac" was kept and spaced where "hace" was meant), and
+    /// no pick that was meant came sooner than 0.30 s. The rim is the keys' for that long,
+    /// and 14 pt deep, under the line the words are written on.
+    func testAKeyAimedHighAQuarterSecondAfterTheLastOneIsStillAKey() {
+        type("hac")
+        let strip = engine.layout.stripFrame
+        let e = engine.layout.key(.character("e"))!
+        let aimedHigh = CGPoint(x: e.frame.midX, y: strip.maxY - 12)
+        now += 0.2 - 0.5
+        XCTAssertTrue(engine.takesStripTouch(at: aimedHigh), "0.2 s after the c lifted")
+        XCTAssertEqual(engine.key(at: aimedHigh)?.kind, .character("e"))
+        XCTAssertFalse(engine.takesStripTouch(at: CGPoint(x: e.frame.midX, y: strip.maxY - 16)), "the words' own line stays the strip's")
+        now += 0.1
+        XCTAssertFalse(engine.takesStripTouch(at: aimedHigh), "0.3 s after: a pick is a pick")
     }
 
     func testCapsLockSurvivesABCLayerSwitchAndTwoThumb123ChordReturnsToLetters() {

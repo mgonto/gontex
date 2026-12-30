@@ -77,6 +77,7 @@ extension FullKeyboardEngine {
     /// Teaches the map each of `lesson`'s swipes that was read as its word among others:
     /// the swipe that typed it always was, and one taken back before it only if so.
     private func teach(_ lesson: SwipeLessons.Lesson) {
+        countSwipeCorrection(lesson)
         guard let swipeMap else { return }
         let word = lesson.word.lowercased()
         var taught = SwipeLessons.Taught(lesson: lesson, swipes: [])

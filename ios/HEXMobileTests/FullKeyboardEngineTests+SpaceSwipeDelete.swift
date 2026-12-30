@@ -204,8 +204,9 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(field.text, "one two x")
     }
 
-    /// A selection goes alone, as with delete, not with the word before it; the next swipe, right
-    /// after, takes that word whole.
+    /// A selection goes alone, as with delete (and the space before a whole word with it, as the
+    /// host's own delete takes it: `deleteHostSelection`), not with the word before it; the next
+    /// swipe, right after, takes that word whole.
     func testASwipeLeftDeletesASelectionAlone() {
         let field = SwipeDeleteField(text: "one two ")
         field.selectedText = "three"
@@ -214,7 +215,7 @@ extension FullKeyboardEngineTests {
         keys.onSelectionStep = { ticks += 1 }
         slideSpace(keys, by: -60)
         XCTAssertNil(field.selectedText)
-        XCTAssertEqual(field.text, "one two ")
+        XCTAssertEqual(field.text, "one two")
         XCTAssertEqual(ticks, 1)
         slideSpace(keys, by: -60)
         XCTAssertEqual(field.text, "one ")
@@ -257,18 +258,9 @@ extension FullKeyboardEngineTests {
     }
 }
 
-/// A field with a selection that delete takes, or one that shows something other than its text
-/// before the cursor (`shown`).
+/// A field that shows something other than its text before the cursor (`shown`).
 private final class SwipeDeleteField: FixtureTextTarget {
     var shown: String?
 
     override var documentContextBeforeInput: String? { shown ?? super.documentContextBeforeInput }
-
-    override func deleteBackward() {
-        if selectedText != nil {
-            selectedText = nil
-        } else {
-            super.deleteBackward()
-        }
-    }
 }

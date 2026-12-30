@@ -34,7 +34,13 @@ Hex key prepares only the page on touch-down. Capture starts when the tap or
 hold commits; sliding to the style menu never opens the microphone. Until the first
 real PCM audio buffer arrives, the keyboard shows a calm starting state
 (dim resting dots, with ✕ and ✓ already there and working, and no spinner) and
-the dots come alive only once audio is flowing. iOS ends a keyboard that passes
+the dots come alive only once audio is flowing. That wait is where a dictation loses its
+first words: the Hex key's haptic comes with the tap, and the microphone opens cold after
+it. Three days of Record typing logs, 170 in-keyboard dictations: 572 ms from the tap to
+the first audio at the median, 394 at the tenth and 671 at the ninetieth, 861 at most,
+so a word or two said right at the tap is not recorded. The typing log now has each
+step of a start (`dictation_audio`, [`typing-logs.md`](typing-logs.md)), to say where
+that time goes before any of it is cut. iOS ends a keyboard that passes
 its memory limit (about 60–90 MB depending on the model), so while less is left
 than starting needs (`os_proc_available_memory`: 32 MB for the first
 dictation, 24 MB once the capture web view is loaded) Dictate and the Hex key
@@ -713,6 +719,65 @@ in-keyboard dictation (through build 130 the keyboard sent only Learn how I
 type's words: #2103 added the list's rewrite there but not its hint);
 Parakeet's batch path gets no hint.
 
+## Names you corrected (with Learn how I type)
+
+A name a speech model doesn't know is heard a different way each time, so the fix Hex
+learns from a correction made twice (the same heard words put right the same way) never
+comes for it: nine days of Record typing logs had 40 corrections of a dictated word, and
+not one of them twice. So a name you correct a dictation **to** is learned from the first
+correction, whatever was heard in its place (`DictationLearningRule.names`). From then on
+it is a word of your dictionary, for dictation and for the keys:
+
+- **Listened for.** It joins the recognition hints, after Custom vocabulary's terms and
+  the learned fixes' meant words and before the words the keys learned
+  (`DictationCorrections.recognitionHints`), for the iPhone's models and a remote service
+  alike, in the app and in in-keyboard dictation. The words of a longer name that are
+  names by themselves are hinted too. A hint leans a speech model towards a
+  word and doesn't bind it, so a hinted name can still come out as another word; Record
+  typing logs writes the hints each dictation had (`hints`), so a log says whether a
+  misheard word had been one.
+- **Spelled your way.** A name with a capital is spelled in what was heard as a Custom
+  vocabulary term is: where its letters match (`VocabularySpelling`) and, in English,
+  where the speech model wrote a name its commonest way (`SoundAlikeSpelling`), whether
+  or not Custom vocabulary is on. A name kept in lower case (you wrote it so, or
+  corrected it where a sentence starts) is no spelling, and changes nothing in a
+  transcript.
+- **Known to the keys.** Its words reach the keys with the learned fixes' own
+  (`TypingLearning.dictationWords`): never autocorrected away, spelled your way on
+  space, completed in the strip and read by Swipe typing. The other way round is
+  [Keyboard words in dictation](#keyboard-words-in-dictation): the two sides share one
+  set of your words.
+
+What makes a word a name (`DictationLearningRule.isName`), by the word lists of the
+languages you dictate and type in:
+
+- None of them has it: a name, a handle, a brand. In lower case only when every one of
+  those languages has a word list to say so, and only something people say: a word, or
+  letters with a number. Never an abbreviation, a laugh or a number.
+- Or one of them writes it with a capital anyway (nine times in ten or more, by
+  `en.names` and the `.capitals` tables) and none has it as an ordinary word, whether or
+  not you wrote the capital.
+- Or you gave it a capital of its own (one that only starts a sentence doesn't count)
+  that is no choice of style: it sits inside the word, or the word is a rare one (rarer
+  than about two in a million words, `AssemblyAISync.commonWordCost`).
+
+An everyday word is no name, with a capital or without. "tiene" put right to "tienes" is
+a slip of the ear, and a word learned from one title would be written with that capital
+in every dictation after it. Those are left to the fix made twice.
+
+- A correction of at most three words, without a possessive's "'s"; the 40 newest, each
+  once. One corrected in lower case and again with a capital keeps the capital. Never a
+  correction you took back.
+- Typing insights lists them under Names Hex learned from dictation, each with a
+  switch. Off, a name is no longer listened for, spelled or given to the keys.
+- Those 40 corrections through the rule, 37 different words corrected to: 20 are names,
+  every word no list has among them. The other 17 are words the lists have as ordinary
+  ones: slips between everyday words, and three product names the English model's word
+  list holds as ordinary words, which typed in lower case nothing tells apart from the
+  slips. Custom vocabulary is where to list one of those.
+- With Learn how I type off nothing is read; Delete what Hex learned erases the
+  corrections, and the names with them.
+
 ## Keyboard words in dictation
 
 Always on, with no switch (`KeyboardWordsInDictation`): it had one in Labs, off by default
@@ -722,14 +787,14 @@ that you typed and left to stand in three sessions; see Learn how I type in
 [`keyboard.md`](keyboard.md)), and dictation never heard of them: a name the keys had
 learned still came out as the nearest word the speech model knew. Those words join
 the recognition hints Apple Speech gets on iOS 26, in the app and in in-keyboard
-dictation, after Custom vocabulary's terms and the learned fixes' meant words
-(`DictationCorrections.recognitionHints`).
+dictation, after Custom vocabulary's terms, the learned fixes' meant words and the names
+you corrected a dictation to (`DictationCorrections.recognitionHints`).
 
 The hints stop at 100, Custom vocabulary's limit, and the keys may hold 10,000 words, so
 the words are ranked by how well a hint would serve each, afresh every time a dictation
 starts (`KeyboardWordsInDictation.words`):
 
-- Your list first, then the learned fixes, then the keys' words: a word you listed by hand
+- Your list first, then the learned fixes, the names you corrected, then the keys' words: a word you listed by hand
   is never crowded out, and one listed there already is not repeated.
 - Among the keys' words, the ones no bundled typing model has go before every one some
   model has (every `.hextm` the keyboard ships is asked): a speech model already knows a
@@ -861,7 +926,8 @@ before, so picking Local in the Model menu, or losing the connection, costs noth
   was said in.
 - The recognition hints as `keyterms`: the same list the iPhone's model gets
   (`DictationCorrections.recognitionHints`: Custom vocabulary, the learned fixes' meant
-  words, and the words the keys learned, [above](#keyboard-words-in-dictation)), at most
+  words, the names you corrected a dictation to, and the words the keys learned,
+  [above](#keyboard-words-in-dictation)), at most
   100. `ElevenLabsScribe.keyterms` leaves out what the service refuses: a term over 50
   characters or five words, or with any of `< > { } [ ] \`.
 - `no_verbatim=true`, which has the service leave out filler words and false starts, only
@@ -909,7 +975,7 @@ Nothing else here either. Three things differ from ElevenLabs:
 **Hints, for AssemblyAI.** Its documentation says to start with no keyterms at all, to
 keep to the names and terms the model might mishear, and that many terms or common ones
 "could lead to overcorrections and hallucinations". Hex's hints are Custom vocabulary,
-the meant words of learned fixes and, from Keyboard words in dictation, up to a
+the meant words of learned fixes, the names you corrected a dictation to and, from Keyboard words in dictation, up to a
 hundred words the keys learned, most of them everyday words. So for both of AssemblyAI's
 models the ordinary ones are left out first (`AssemblyAISync.uncommon`): a hint all in
 lower case whose every word is usual in one of the languages dictated in (about two in a
@@ -917,7 +983,9 @@ million words of that language's text or more, by the keyboard's own typing mode
 `BundledLanguageWords`), so "meeting", "deploy", "pull request" and "a ver" stay on the
 iPhone. A name, anything with a capital or a digit, and a word the keyboard's lists don't
 know or hold as rare ("quinoa", "laburo") all go up as before, and a learned fix still
-corrects the transcript when it comes back. ElevenLabs and the iPhone's models get every
+corrects the transcript when it comes back. A usual word that its language writes with a
+capital anyway is a name in lower case too (`DictationLearningRule.isName`), so a name
+you corrected a dictation to without its capital still goes up. ElevenLabs and the iPhone's models get every
 hint as they did.
 
 **What is sent, to AssemblyAI (STT-3.7).** AssemblyAI-STT-3.7 is the company's newest

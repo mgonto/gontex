@@ -47,6 +47,22 @@ final class TypingLogTests: XCTestCase {
 
     // MARK: - Encoder
 
+    /// A dictation's line says which words it was told to listen for, so a log shows whether
+    /// a word that was misheard had been hinted; nothing is written for a dictation without them.
+    func testADictationLineListsItsHints() {
+        let stages = DictationStages(engine: "Speech", transcribeMS: 120, hints: ["Zorvex", "quibly"], raw: "zorbex")
+        XCTAssertEqual(
+            stages.fields,
+            [
+                TypingLogField("engine", .string("Speech")),
+                TypingLogField("transcribeMS", .int(120)),
+                TypingLogField("hints", .strings(["Zorvex", "quibly"])),
+                TypingLogField("raw", .string("zorbex")),
+            ]
+        )
+        XCTAssertFalse(DictationStages(raw: "zorbex").fields.contains { $0.key == "hints" })
+    }
+
     func testLineStartsWithTheCommonFieldsAndParses() throws {
         let line = TypingLogEncoder.line(event("touch", at: Self.noon, seq: 7, fields: [
             TypingLogField("x", .pt(12.346)),
