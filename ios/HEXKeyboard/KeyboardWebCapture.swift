@@ -42,6 +42,15 @@ struct CaptureTimeline {
         ]
     }
 
+    /// Each step in ms after the Hex key's touch-down, then when the first audio was heard
+    /// (the first buffer less the samples it holds): for the typing log, which had only the
+    /// key and the recording's length, so a late start said nothing of where the time went.
+    func steps(firstBufferAt time: TimeInterval) -> [(String, Int)] {
+        (stages + [("first audio", time - bufferSeconds)]).compactMap { name, at in
+            at.map { (name.replacingOccurrences(of: " ", with: "_"), Int((($0 - pressedAt) * 1000).rounded())) }
+        }
+    }
+
     /// The line for the first buffer, which holds the 4,096 samples before it.
     func firstBuffer(at time: TimeInterval) -> String {
         func ms(_ t: TimeInterval?) -> String {

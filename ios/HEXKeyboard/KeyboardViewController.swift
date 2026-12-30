@@ -707,6 +707,10 @@ final class KeyboardViewController: UIInputViewController {
             let language = LanguageLearning.dictationCode(LanguageSettings().effectiveDictationLanguage)
             return TypingJournal.sharedIfEnabled()?.dictationCorrections(language: language) ?? []
         }
+        localDictation.names = { TypingJournal.sharedIfEnabled()?.dictationNames() ?? [] }
+        localDictation.onFirstAudio = { [weak self] steps in
+            self?.typingLog?.ui("dictation_audio", steps.map { TypingLogField($0.0, .int($0.1)) })
+        }
         localDictation.currentDocument = { [weak self] in self?.currentDocument }
         localDictation.liveText = viewModel.liveText
         localDictation.onPhaseChange = { [weak self] in

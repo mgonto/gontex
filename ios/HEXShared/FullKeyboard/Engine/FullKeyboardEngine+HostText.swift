@@ -17,6 +17,7 @@ protocol KeyboardTextTarget: AnyObject {
     var isSecureTextEntry: Bool? { get }
     var smartQuotesType: UITextSmartQuotesType? { get }
     var smartDashesType: UITextSmartDashesType? { get }
+    var smartInsertDeleteType: UITextSmartInsertDeleteType? { get }
     var selectedText: String? { get }
     /// `UITextDocumentProxy.documentIdentifier`: the field, where UIKit names it.
     var documentIdentifier: UUID? { get }
@@ -30,6 +31,7 @@ extension KeyboardTextTarget {
     var enablesReturnKeyAutomatically: Bool? { false }
     var textContentType: UITextContentType? { nil }
     var isSecureTextEntry: Bool? { nil }
+    var smartInsertDeleteType: UITextSmartInsertDeleteType? { nil }
     var selectedText: String? { nil }
     var documentIdentifier: UUID? { nil }
     func adjustTextPosition(byCharacterOffset offset: Int) {}
@@ -53,6 +55,7 @@ final class DocumentProxyTextTarget: KeyboardTextTarget {
     var keyboardAppearance: UIKeyboardAppearance? { proxy()?.keyboardAppearance }
     var textContentType: UITextContentType? { proxy()?.textContentType ?? nil }
     var isSecureTextEntry: Bool? { proxy()?.isSecureTextEntry }
+    var smartInsertDeleteType: UITextSmartInsertDeleteType? { proxy()?.smartInsertDeleteType }
     var selectedText: String? { proxy()?.selectedText }
     var documentIdentifier: UUID? {
         guard let proxy = proxy() else { return nil }
@@ -214,7 +217,9 @@ extension FullKeyboardEngine {
     }
 
     /// Records what Hex's own `deleteBackward()` of `count` characters from `before` leaves.
-    func rememberShadowDelete(before: String?, count: Int) {
+    /// `earlier`: what the field reads on the way there, where the edit types before it
+    /// deletes (`deleteHostSelection`).
+    func rememberShadowDelete(before: String?, count: Int, earlier: [String] = []) {
         let current = before ?? ""
         let remaining = String(current.dropLast(min(current.count, max(0, count))))
         hostShadow = HostShadowText(
@@ -224,7 +229,8 @@ extension FullKeyboardEngine {
             after: target.documentContextAfterInput,
             document: target.documentIdentifier,
             until: clock() + Self.typingContextLifetime,
-            sawHasText: false
+            sawHasText: false,
+            earlier: earlier
         )
     }
 

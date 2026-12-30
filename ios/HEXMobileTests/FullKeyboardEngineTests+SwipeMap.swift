@@ -374,6 +374,65 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(map.model.planes.first?.keys["y"]?.n, 2, "only that one")
     }
 
+    /// A swipe put right counts for the word it meant and against the word it typed
+    /// (`WordUseStore.noteCorrection`), however it was put right: another reading picked in
+    /// the strip, the swipe taken back and made again, or the word tapped in there instead.
+    func testASwipePutRightCountsForTheWordMeantAndAgainstTheOneTyped() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("WordUse-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        let english = try XCTUnwrap(TypingDecoderModel.bundled("en"))
+        func keyboard() throws -> (FixtureTextTarget, KeyboardKeyPlaneView, WordUseStore) {
+            let (field, plane, _) = try learningSwipeKeyboard("so")
+            let store = WordUseStore(directory: folder, settings: TypingJournalSettings(defaults: defaults))
+            plane.engine.setWordUse(store, models: [english])
+            return (field, plane, store)
+        }
+        func counts(_ store: WordUseStore) -> [String: [Double]] {
+            store.uses.filter { $0.value.fixed != nil || $0.value.rejected != nil }.mapValues { [$0.fixed ?? 0, $0.rejected ?? 0] }
+        }
+
+        // Picked in the strip.
+        var (field, plane, store) = try keyboard()
+        swipe(["two", "yep", "tip"], through: "yep", on: plane)
+        plane.engine.acceptSuggestion(try XCTUnwrap(plane.engine.suggestions.first { $0.replacement == "yep" }))
+        XCTAssertEqual(counts(store), [:], "until the word stands")
+        swipe(["world"], through: "world", on: plane)
+        XCTAssertEqual(field.text, "so yep world")
+        XCTAssertEqual(counts(store), ["yep": [1, 0], "two": [0, 1]])
+        XCTAssertNotNil(plane.engine.autocorrect.wordLeans?.uses["two"]?.rejected, "the next swipe reads with it")
+
+        // Taken back and swiped again.
+        (field, plane, store) = try keyboard()
+        swipe(["two", "yep", "tip"], through: "yep", on: plane)
+        tap(.delete, on: plane)
+        swipe(["two", "yep", "tip"], through: "yep", on: plane)
+        XCTAssertEqual(field.text, "so yep")
+        swipe(["world"], through: "world", on: plane)
+        XCTAssertEqual(counts(store), ["yep": [1, 0], "two": [0, 1]])
+
+        // Tapped in there instead.
+        (field, plane, store) = try keyboard()
+        swipe(["the", "they", "then"], through: "they", on: plane)
+        tap(.delete, on: plane)
+        tap(.space, on: plane)
+        for letter in "they" { tap(.character(String(letter)), on: plane) }
+        tap(.space, on: plane)
+        XCTAssertEqual(field.text, "so they ")
+        XCTAssertEqual(counts(store), ["they": [1, 0], "the": [0, 1]])
+
+        // A swipe that stood as it was read counts neither way, and nothing does without the list.
+        (field, plane, store) = try keyboard()
+        swipe(["two", "yep"], through: "two", on: plane)
+        swipe(["world"], through: "world", on: plane)
+        XCTAssertEqual(counts(store), [:])
+        plane.engine.setWordUse(nil, models: [])
+        swipe(["two", "yep", "tip"], through: "yep", on: plane)
+        plane.engine.acceptSuggestion(try XCTUnwrap(plane.engine.suggestions.first { $0.replacement == "yep" }))
+        swipe(["world"], through: "world", on: plane)
+        XCTAssertEqual(counts(store), [:])
+    }
+
     /// A word that stood because the next one was swiped, then deleted with it: its swipe did
     /// not mean it, so the map takes back what it learned from it, once delete reaches the
     /// word and not before.

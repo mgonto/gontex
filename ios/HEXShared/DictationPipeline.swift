@@ -159,6 +159,9 @@ nonisolated struct DictationPipeline: Sendable {
     var vocabulary: [String] = []
     /// Learn how I type's dictation fixes; empty while it is off.
     var corrections: [DictationCorrection] = []
+    /// Learn how I type's names (`DictationLearningRule.names`), spelled as vocabulary's
+    /// terms are whether or not Custom vocabulary is on; empty while it is off.
+    var names: [String] = []
     /// Word replacements, before the learned fixes; empty while Custom vocabulary is off.
     var replacements: [DictationCorrection] = []
     var lowercase = false
@@ -193,6 +196,9 @@ nonisolated struct DictationPipeline: Sendable {
         var vocabulary: [String] = []
         var corrections: [DictationCorrection] = []
         var replacements: [DictationCorrection] = []
+        /// The names you corrected a dictation to, newest first (`DictationLearningRule.names`):
+        /// words of your dictionary that Hex added, hinted and spelled as vocabulary's are.
+        var names: [String] = []
         /// Keyboard words in dictation: the words the keys learned, best first
         /// (`KeyboardWordsInDictation.words`). Hints only, never a spelling.
         var keyboardWords: [String] = []
@@ -206,11 +212,11 @@ nonisolated struct DictationPipeline: Sendable {
         var endsWithPeriod = true
         var noOpeningMarks = false
 
-        /// Custom vocabulary, the learned fixes' meant words, then the keys' learned words, for
-        /// speech recognition hints.
+        /// Custom vocabulary, the learned fixes' meant words, the names you corrected a
+        /// dictation to, then the keys' learned words, for speech recognition hints.
         var recognitionHints: [String] {
             DictationCorrections.recognitionHints(
-                vocabulary: vocabulary, corrections: corrections, keyboardWords: keyboardWords
+                vocabulary: vocabulary, corrections: corrections, names: names, keyboardWords: keyboardWords
             )
         }
 
@@ -218,6 +224,7 @@ nonisolated struct DictationPipeline: Sendable {
             style: DictationStyle,
             vocabulary: CustomVocabularySettings = CustomVocabularySettings(),
             corrections: [DictationCorrection] = [],
+            names: [String] = [],
             replacements: WordReplacementsSettings = WordReplacementsSettings(),
             keyboardWords: KeyboardWordsInDictation = KeyboardWordsInDictation(),
             lowercase: DictationLowercaseSettings = DictationLowercaseSettings(),
@@ -235,6 +242,7 @@ nonisolated struct DictationPipeline: Sendable {
                 vocabulary: vocabulary.activeTerms,
                 corrections: corrections,
                 replacements: replacements.activeCorrections,
+                names: names,
                 keyboardWords: keyboardWords.words,
                 lowercase: lowercase.isEnabled,
                 formatLists: lists.isEnabled,
@@ -254,6 +262,7 @@ nonisolated struct DictationPipeline: Sendable {
         language: String,
         vocabulary: [String] = [],
         corrections: [DictationCorrection] = [],
+        names: [String] = [],
         replacements: [DictationCorrection] = [],
         lowercase: Bool = false,
         formatLists: Bool = false,
@@ -271,6 +280,7 @@ nonisolated struct DictationPipeline: Sendable {
         self.language = language
         self.vocabulary = vocabulary
         self.corrections = corrections
+        self.names = names
         self.replacements = replacements
         self.lowercase = lowercase
         self.formatLists = formatLists
@@ -296,6 +306,7 @@ nonisolated struct DictationPipeline: Sendable {
             language: language,
             vocabulary: preferences.vocabulary,
             corrections: preferences.corrections,
+            names: preferences.names,
             replacements: preferences.replacements,
             lowercase: preferences.lowercase,
             formatLists: preferences.formatLists,
@@ -370,8 +381,12 @@ nonisolated struct DictationPipeline: Sendable {
             corrections.filter { !replacedKeys.contains(DictationText.phraseKey($0.heard)) },
             to: replaced
         )
-        let spelled = SoundAlikeSpelling.apply(vocabulary, to: VocabularySpelling.apply(vocabulary, to: fixed), language: language)
-        let protectedTerms = DictationCorrections.recognitionHints(vocabulary: vocabulary, corrections: corrections)
+        let spelled = SoundAlikeSpelling.apply(
+            vocabulary + names,
+            to: VocabularySpelling.apply(vocabulary + DictationCorrections.spellings(names), to: fixed),
+            language: language
+        )
+        let protectedTerms = DictationCorrections.recognitionHints(vocabulary: vocabulary, corrections: corrections, names: names)
             + vocabulary.filter { $0.contains("£") }
             + corrections.map(\.meant).filter { $0.contains("£") }
             + replacements.map(\.meant)
@@ -451,7 +466,9 @@ nonisolated struct DictationPipeline: Sendable {
             punctuation: spokenPunctuation,
             endsWithPeriod: endsWithPeriod
         )
-        let spelled = VocabularySpelling.apply(vocabulary + DictationCorrections.spellings(corrections), to: styled)
+        let spelled = VocabularySpelling.apply(
+            vocabulary + DictationCorrections.spellings(corrections) + DictationCorrections.spellings(names), to: styled
+        )
         let cased = lowercase ? spelled.lowercased(with: nil) : spelled
         let spaced = style == .verbatim ? cased : FrenchSpacing.apply(cased, language: language)
         return noOpeningMarks ? Self.withoutOpeningMarks(spaced) : spaced

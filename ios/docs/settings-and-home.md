@@ -158,7 +158,7 @@ nothing until something in it is tapped.
 | Dictation settings | Settings › Dictation, dictation's Labs switches, the picked model or service |
 | Dictation dictionary | Custom vocabulary and Word replacements |
 | Words Hex learned | `LearnedWordsStore`: every language's list, the words on their way to it, how much each is used |
-| Words you use most | `word-uses.json` (`WordUseStore`) |
+| Words you use most | `word-uses.json` (`WordUseStore`): each word's uses, and the swipes put right to it or away from it |
 | Typing corrections | The typing journal's corrections |
 | Dictation corrections | The journal's dictation fixes and outcomes, and the fixes switched off in Typing insights |
 | Tap map | The journal's tap averages, Adaptive touch's file for each screen |

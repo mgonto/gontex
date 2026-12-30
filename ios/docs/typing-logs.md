@@ -193,7 +193,7 @@ cursor, for every `edit` (and `dictation`) line remove `deleted` (a string;
 | `op` | fields |
 | --- | --- |
 | `insert` | `inserted`, `src`: `key` (a character or space), `accent` (long-press pick), `slide` (hold 123, slide, let go), `flick` (a docked iPad key pulled down: the character over its letter), `bar` (the dictation bar's space). With Labs › Words fix themselves as you type, a letter also has `live_us` (reading the word again, in microseconds), and one that changed the letters before it has `deleted` (what it took back), `inserted` (what went in for that and the letter) and `typed` (what the keys typed of the word so far) |
-| `delete` | `deleted` (the character), `src`: `key` (on press), `repeat` (held, 75 ms), `repeat_fast` (after 0.85 s, two at a time), `bar`, `selection` (Two-thumb selection's Delete), `selection_cut`, `selection_dictate` (its Dictate, when the dictation's words arrive and replace the range; `deletedCount` when the range is longer than 80 characters), `space_swipe` (a swipe left on the space bar that deleted a selection, `deletedCount` 0 as the text before the cursor stays, or that the host showed no text for) |
+| `delete` | `deleted` (the character), `src`: `key` (on press), `repeat` (held, 75 ms), `repeat_fast` (after 0.85 s, two at a time), `bar`, `selection` (Two-thumb selection's Delete), `selection_cut`, `selection_dictate` (its Dictate, when the dictation's words arrive and replace the range; `deletedCount` when the range is longer than 80 characters), `space_swipe` (a swipe left on the space bar that deleted a selection, `deletedCount` 0 as the text before the cursor stays, or that the host showed no text for). With text selected in the host (a double tap on a word), delete has `selection: true` and the whole selection in `deleted` (`deletedCount` when it is longer than 80 characters), and `space: true` when the space before it went with it, as a host's own delete of a selected word takes it |
 | `delete_word` | `deleted`, `src`: `repeat_word` (held past 1.4 s), `space_swipe` (Labs › Swipe space to delete a word) |
 | `autocorrect` | `from`, `to`, `deleted` (= `from`), `inserted` (`to` + space). Applied on space (or `src: "context_model"` for retroactive neural repair). Forward edits also carry `lm_state` (`off`/`unloaded`/`word0`/`stale`/`not_ready`/`multi_token`/`hit`), `lm_ms` (prefetch ms, 2 decimals, when available), `lm_delta` (`ln P(to) - ln P(from)` in nats, 2 decimals, on `hit` when both have single-token odds), `lm_changed_pick` (bool), and `bigram_pick` (only when `lm_changed_pick` is true; `.hextm`'s own pick or `"<none>"`). Retroactive `context_model` edits also carry `lm_ms` (clause rescore ms) and `lm_delta` (raw clause `Δ log P` in nats). |
 | `autocorrect_undo` | `deleted` (the correction, without its space or mark), `inserted` (what was typed), `src`: `strip`. The strip's revert, offered once delete took the correction's space or mark (or the cursor came back to its end), put back what was typed. |
@@ -219,7 +219,8 @@ dictation, a status, or the clipboard chips.
 
 The host's text around the cursor, as `documentContextBeforeInput` /
 `AfterInput` give it. `why`: `session_start`, `space`, `return`,
-`suggestion`, `delete_word`, `autocorrect_undo`, `revert`, `paste`, `trackpad`,
+`suggestion`, `delete_word`, `delete_selection` (delete took out text selected in the host),
+`autocorrect_undo`, `revert`, `paste`, `trackpad`,
 `selection`, `undo`, `undo_dictation`, `dictation`, `session_end`, or `text_did_change` (the host
 changed the text or moved the cursor: written once things settle for 0.3 s, at
 once when the field emptied). `before` (the last 200 characters), `after` (the
@@ -269,7 +270,13 @@ Taps that aren't text: `action`:
   `dictation_language` (`language`: BCP 47 or `automatic`, from the Hex menu),
   `open_hex` (`from: hex_menu`, the menu's Open Hex row),
   `dictation_stop` (`from: hex_key_release` when lifting a push-to-talk hold
-  ends it), `dictation_cancel`;
+  ends it), `dictation_cancel`, and `dictation_audio` when an in-keyboard recording's
+  first audio arrives: each step of its start in ms after the Hex key's touch-down
+  (`start` the tap or hold that began it, `web_view`, `page`, `script`, `devices`,
+  `getUserMedia`, `microphone`, `audio`, `started`, `first_audio`; a step that did not
+  happen is left out), so a dictation that misses its first words says where the time went;
+- `strip_pick` (`x`, `y`: where on the strip a suggestion was tapped, in the keys'
+  coordinates, so y is negative above row 1), written beside the `suggestion` edit;
 - `tools_open`, `tools_close` (the bar's arrow), `tool` (`tool`: `clipboard`, `style`,
   `translate`, `undo`, `hideKeyboard` or `settings`);
 - `next_keyboard` (strip chip), `globe`, `undo_dictation` (`applied: false` when
@@ -285,9 +292,12 @@ Hex inserted a dictation (from the full keyboard or the dictation bar).
 - `source`: `keyboard` (in-keyboard dictation) or `app` (a warm session or a
   handoff to Hex). `resultID`, `style`.
 - Each step, when it ran (a step that didn't run is missing): `engine`, `locale`
-  (in-keyboard) or `language` (the app), `recordedMS`, `transcribeMS`, `raw`
+  (in-keyboard) or `language` (the app), `recordedMS`, `transcribeMS`, `hints`
+  (the words it was told to listen for, in their order: Custom vocabulary, the
+  learned fixes, the names you corrected, then the keys' words; a remote service
+  gets them without the ordinary ones), `raw`
   (as heard), `fixed` (after Learn how I type's fixes), `spelled` (after custom
-  vocabulary, app), `tagged` (after Clean up what I say), `cleaned` (after
+  vocabulary and the names you corrected), `tagged` (after Clean up what I say), `cleaned` (after
   Apple Intelligence, app), `translated`, `formatted` (after the style, app).
 - `text`: the transcript Hex delivered; `inserted`: what went into the field
   (with the spacing `TranscriptFormatter.insertionText` added).

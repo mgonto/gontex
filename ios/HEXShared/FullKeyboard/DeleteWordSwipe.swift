@@ -198,17 +198,8 @@ extension FullKeyboardEngine {
     /// field is left alone.
     private func deleteSwipedAwayWord() {
         let source = "space_swipe"
-        if !(target.selectedText ?? "").isEmpty {
-            // The text before the cursor stays, so no shadow of it a character shorter.
-            commitHangulComposition()
-            typingLog?.edit("delete", [TypingLogField("deletedCount", .int(0)), TypingLogField("src", .string(source))])
-            forgetTextAroundKeys()
-            adaptiveTouch?.forget()
-            tokenTaps.removeAll()
-            lastSpaceAt = nil
-            withOwnEdit { target.deleteBackward() }
-            didEdit()
-            typingLog?.context("delete_word")
+        if deleteHostSelection(source: source) {
+            // The selection alone: `deleteHostSelection`.
         } else if let length = DeleteWordSwipe.wordLength(before: typingContext ?? "") {
             deleteWordBackward(length: length, source: source)
         } else {

@@ -15,6 +15,7 @@ extension FullKeyboardEngine {
     /// 123 page still reads the word's taps ("ofthe." -> "of the.").
     func syncDecoderKeys() {
         hitOffsets = [:]
+        hitUsage = [:]
         guard let keys = TypingDecoder.Keys(layout: layout, offsets: tapOffsets) else { return }
         autocorrect.decoderGeometricKeys = tapOffsets.isEmpty ? keys : TypingDecoder.Keys(layout: layout)
         guard let adaptive = adaptiveTouch?.offsets(for: layout), !adaptive.isEmpty,
@@ -25,59 +26,144 @@ extension FullKeyboardEngine {
         }
         autocorrect.decoderKeys = personal
         autocorrect.decoderBaselineKeys = personal == keys ? nil : keys
-        if adaptiveHitTest { hitOffsets = adaptive }
+        if adaptiveHitTest {
+            hitOffsets = adaptive
+            hitUsage = adaptiveTouch?.usage(for: layout) ?? [:]
+        }
     }
 
-    /// How much of a personal centre's offset the hit test uses, how far past a key's hit
-    /// frame (in key pitches) a touch may be read as that key, and by how many nats the
-    /// neighbour's centre must fit the touch better than the centre of the key under it.
-    static let hitShrink: CGFloat = 0.75
-    static let hitReach: CGFloat = 0.2
-    static let hitMargin = 0.5
+    /// How far past a key's hit frame (in key pitches) a touch may be read as that key, and by
+    /// how many nats that key must fit the touch better than the key under it.
+    static let hitReach: CGFloat = 0.25
+    static let hitMargin = 0.25
+    /// How much nearer a neighbour's centre must have come than the key's own went to meet
+    /// it, in the decoder's standard deviations (about 0.06 of a key, what makes a key one
+    /// your taps plainly miss, `AdaptiveTouchModel.establishedShift`), before their border
+    /// moves at all; and the most how much oftener you type one of the two may count, in nats.
+    static let hitApproach: CGFloat = 0.2
+    static let hitUsageCap = 1.5
+    static let hitUsageFloor = 10.0
 
     private static func letter(of key: KeyboardKey) -> Character? {
         guard !key.isNumberRow, let c = key.character, c.count == 1, let letter = c.first, letter.isLetter else { return nil }
         return letter
     }
 
-    /// The letter key a touch at `point` is read as (`adaptiveHitTest`) when your own centres
-    /// (Adaptive touch, three quarters of each offset) put it nearer a neighbouring letter than
-    /// the key under it, `stock`. Anchored: only a touch within `hitReach` of the neighbour's
-    /// hit frame can move, so the middle of every key always types that key, whatever was
-    /// learned, and with no profile in use nothing moves at all. The letter odds still have
-    /// the last word (`key(at:)`), and a touch read this way teaches nothing, as one the
-    /// letter odds claimed (`ActiveTouch.claimed`).
-    func personalKey(at point: CGPoint, stock: KeyboardKey) -> KeyboardKey? {
-        guard adaptiveHitTest, !hitOffsets.isEmpty, layerState.layer == .letters, Self.letter(of: stock) != nil,
+    /// The border between `stock` and the letter key `other` beside it, as your own taps
+    /// (Adaptive touch) put it, along the line between the two keycaps' centres and in the
+    /// decoder's standard deviations. Nil when it is where the keys draw it.
+    private struct PersonalBorder {
+        /// From `stock`'s keycap centre to `other`'s.
+        var apart: CGFloat
+        /// How far each centre moved toward the other key, never negative.
+        var stock: CGFloat
+        var other: CGFloat
+        /// How much oftener you type `other` than `stock`, in nats, inside `hitUsageCap`.
+        var usage: Double
+        /// A point's offset from `stock`'s keycap centre times this is how far along the line it is.
+        var along: CGVector
+        /// One deviation along the line, in points.
+        var deviation: CGFloat
+
+        /// By how many nats a touch `t` along the line is likelier meant for `other`: the two
+        /// centres' fit, and how often you type each.
+        func gain(at t: CGFloat) -> Double {
+            let mine = t - stock, theirs = t - (apart - other)
+            return Double(0.5 * (mine * mine - theirs * theirs)) + usage
+        }
+
+        /// The same with both centres where the keycaps are and nothing known of your use:
+        /// what the hit frames already decide.
+        func drawnGain(at t: CGFloat) -> Double {
+            Double(0.5 * (t * t - (t - apart) * (t - apart)))
+        }
+
+        /// How many deviations `other`'s side reaches past the midpoint of the keycaps.
+        var shift: CGFloat {
+            let between = apart - other - stock
+            guard between > 0 else { return 0 }
+            return max(0, (other - stock) / 2 + CGFloat(usage) / between)
+        }
+    }
+
+    /// Only a centre that came toward the other key moves their border (`hitApproach`). A
+    /// key your taps land left of gains ground from its left neighbour and gives none to its
+    /// right one: where the taps for the right neighbour land is that key's own centre to
+    /// say. Counting both moves, as the midpoint between two centres does, gave the right
+    /// edge of "n" to "m" because taps meant for "n" often came down on "b". And once a
+    /// border moves, how often you type each of the two counts as it does for any two
+    /// things told apart by where they land: of taps on the edge of "x" beside "c", nearly
+    /// all are for "c" when "c" is typed twenty times as often (three days of Record typing
+    /// logs: 24 taps meant for "c" came down on "x", and 4 were meant for "x" at all).
+    private func personalBorder(of other: KeyboardKey, with stock: KeyboardKey) -> PersonalBorder? {
+        guard let mine = Self.letter(of: stock), let theirs = Self.letter(of: other),
               let pitch = autocorrect.decoderKeys?.pitch, pitch.width > 0, pitch.height > 0 else { return nil }
         let spread = TypingDecoder.Parameters()
         let sx = pitch.width * CGFloat(spread.sigmaX), sy = pitch.height * CGFloat(spread.sigmaY)
-        func cost(_ key: KeyboardKey, shifted: Bool) -> Double {
-            let offset = shifted ? (Self.letter(of: key).flatMap { hitOffsets[$0] } ?? .zero) : .zero
-            let dx = (point.x - key.frame.midX - Self.hitShrink * offset.dx) / sx
-            let dy = (point.y - key.frame.midY - Self.hitShrink * offset.dy) / sy
-            return Double(0.5 * (dx * dx + dy * dy))
+        let dx = (other.frame.midX - stock.frame.midX) / sx, dy = (other.frame.midY - stock.frame.midY) / sy
+        let apart = (dx * dx + dy * dy).squareRoot()
+        guard apart > 0 else { return nil }
+        let ux = dx / apart, uy = dy / apart
+        func toward(_ letter: Character, _ sign: CGFloat) -> CGFloat {
+            guard let offset = hitOffsets[letter] else { return 0 }
+            return max(0, sign * (offset.dx / sx * ux + offset.dy / sy * uy))
         }
-        let personalStock = cost(stock, shifted: true)
-        let stockStock = cost(stock, shifted: false)
-        var best = stock
-        var bestCost = personalStock - Self.hitMargin
-        for other in layout.keys where other.kind != stock.kind && Self.letter(of: other) != nil {
+        let stockMoved = toward(mine, 1), otherMoved = toward(theirs, -1)
+        guard otherMoved - stockMoved > Self.hitApproach else { return nil }
+        let often = log(((hitUsage[theirs] ?? 0) + Self.hitUsageFloor) / ((hitUsage[mine] ?? 0) + Self.hitUsageFloor))
+        return PersonalBorder(
+            apart: apart, stock: stockMoved, other: otherMoved,
+            usage: min(Self.hitUsageCap, max(-Self.hitUsageCap, often)),
+            along: CGVector(dx: ux / sx, dy: uy / sy),
+            deviation: ((ux * sx) * (ux * sx) + (uy * sy) * (uy * sy)).squareRoot()
+        )
+    }
+
+    /// How many points `other`'s side of its border with `stock` moved into `stock`, by your
+    /// own taps (`personalBorder`), never past `hitReach`. Zero with no profile in use.
+    func borderShift(of other: KeyboardKey, into stock: KeyboardKey) -> CGFloat {
+        guard adaptiveHitTest, !hitOffsets.isEmpty, let border = personalBorder(of: other, with: stock) else { return 0 }
+        return min(border.shift * border.deviation, Self.hitReach * layout.swipePitch)
+    }
+
+    /// The letter key a touch at `point` is read as (`adaptiveHitTest`) when your own taps
+    /// (Adaptive touch) put it on a neighbouring letter's side of their border, not on the
+    /// side of the key under it, `stock` (`personalBorder`). Anchored: only a touch within
+    /// `hitReach` of the neighbour's hit frame can move, so the middle of every key always
+    /// types that key, whatever was learned; a border moves only where a centre came toward
+    /// it (where the hit frames already favour the neighbour's centre, a staggered row's
+    /// corner, that alone moves nothing), and with no profile in use nothing moves at all.
+    /// The letter odds still have the last word (`key(at:)`).
+    func personalKey(at point: CGPoint, stock: KeyboardKey) -> KeyboardKey? {
+        guard adaptiveHitTest, !hitOffsets.isEmpty, layerState.layer == .letters, Self.letter(of: stock) != nil,
+              let pitch = autocorrect.decoderKeys?.pitch, pitch.width > 0, pitch.height > 0 else { return nil }
+        var best: KeyboardKey?
+        var bestGain = Self.hitMargin
+        for other in layout.keys where other.kind != stock.kind {
             let dx = max(other.hitFrame.minX - point.x, 0, point.x - other.hitFrame.maxX)
             let dy = max(other.hitFrame.minY - point.y, 0, point.y - other.hitFrame.maxY)
-            guard dx <= Self.hitReach * pitch.width, dy <= Self.hitReach * pitch.height else { continue }
-            let fit = cost(other, shifted: true)
-            // On staggered rows a corner of `stock`'s flat hitFrame can already sit closer to
-            // `other`'s unshifted centre (e.g. `i`'s lower-left corner vs `j`). Compare against
-            // any pre-existing stock advantage so zero/irrelevant offsets never move a border.
-            let stockAdvantage = max(0, stockStock - cost(other, shifted: false))
-            guard personalStock - fit > stockAdvantage + Self.hitMargin else { continue }
-            if fit < bestCost {
+            guard dx <= Self.hitReach * pitch.width, dy <= Self.hitReach * pitch.height,
+                  let border = personalBorder(of: other, with: stock) else { continue }
+            let t = (point.x - stock.frame.midX) * border.along.dx + (point.y - stock.frame.midY) * border.along.dy
+            let gain = border.gain(at: t) - max(0, border.drawnGain(at: t))
+            if gain > bestGain {
                 best = other
-                bestCost = fit
+                bestGain = gain
             }
         }
-        return best.kind == stock.kind ? nil : best
+        return best
+    }
+
+    /// How far a touch at `point`, down on `stock` and read as `read`, is from `other`'s side
+    /// of the keys, in points: from its hit frame, less what your own centres moved its
+    /// border toward the touch (`borderShift`). For `stock` itself, read as its neighbour, it
+    /// is how far past that moved border the touch came down. With no profile in use it is
+    /// the distance to the hit frame, as it always was.
+    func letterDistance(from point: CGPoint, to other: KeyboardKey, under stock: KeyboardKey, read: KeyboardKey) -> CGFloat {
+        if other.kind == stock.kind {
+            return max(0, borderShift(of: read, into: stock) - Self.distance(from: point, to: read.hitFrame))
+        }
+        return max(0, Self.distance(from: point, to: other.hitFrame) - borderShift(of: other, into: stock))
     }
 
     /// Hands the layout and shift to typing logs, which writes a line when either changed.
@@ -85,14 +171,15 @@ extension FullKeyboardEngine {
         typingLog?.keyboardState(layout: layout, shift: shift, cause: cause)
     }
 
-    /// Whether a finger going down at `point`, in the strip's bottom rim just above row 1 (8 pt
-    /// under suggestions, 6 pt under the Hex cell), belongs to the keys while you type (a key is
-    /// down, or one went down or came up within `stripTouchGuard`). Keeps the 25 pt centerline free.
+    /// Whether a finger going down at `point`, in the strip's bottom rim just above row 1
+    /// (`stripTouchRim` under suggestions, 6 pt under the Hex cell), belongs to the keys while
+    /// you type (a key is down, or one went down or came up within `stripTouchGuard`). Keeps
+    /// the line the suggestions are written on free.
     func takesStripTouch(at point: CGPoint) -> Bool {
         let strip = layout.stripFrame
         let bar = layout.stripBarFrame
         let inSuggestions = point.x >= strip.minX && point.x < strip.maxX
-        let rimTop = inSuggestions ? strip.maxY - 8 : bar.maxY - 6
+        let rimTop = inSuggestions ? strip.maxY - min(Self.stripTouchRim, strip.height * 0.4) : bar.maxY - 6
         guard point.y < layout.touchAreaFrame.minY, point.y >= rimTop,
               point.x >= bar.minX, point.x < bar.maxX else { return false }
         if !touches.isEmpty { return true }
@@ -146,6 +233,9 @@ extension FullKeyboardEngine {
 
     /// The key a touch going down at `point` presses: the one under it, or a neighbouring
     /// letter within `letterReach` points that is enough likelier to come next in the word.
+    /// With a profile of your own centres in use those points count from where it put each
+    /// border (`letterDistance`): a letter you often land beside reaches as far past the
+    /// border you tap by as any letter does past its drawn one.
     /// The number row's digits are never letters: a digit's tap stays a digit, and no digit
     /// claims a row-1 letter's.
     func key(at point: CGPoint) -> KeyboardKey? {
@@ -158,7 +248,8 @@ extension FullKeyboardEngine {
               shift.state != .locked, model.language == language.rawValue else { return key }
         let reach = letterReach
         let near = layout.keys.filter {
-            $0.character != nil && !$0.isNumberRow && $0.kind != key.kind && Self.distance(from: point, to: $0.hitFrame) < reach
+            $0.character != nil && !$0.isNumberRow && $0.kind != key.kind
+                && letterDistance(from: point, to: $0, under: stock, read: key) < reach
         }
         guard !near.isEmpty else { return key }
         // With a bilingual partner, each language's shares count half: the keys' own alone
@@ -176,7 +267,7 @@ extension FullKeyboardEngine {
         var bestScore = own
         for other in near {
             guard let theirs = odds(other) else { continue }
-            let score = theirs - letterOddsPerPoint * Double(Self.distance(from: point, to: other.hitFrame))
+            let score = theirs - letterOddsPerPoint * Double(letterDistance(from: point, to: other, under: stock, read: key))
             if score > bestScore {
                 best = other
                 bestScore = score

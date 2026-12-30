@@ -74,12 +74,16 @@ nonisolated enum AssemblyAISync {
     /// word one of the dictation's languages uses often. The service asks for the names and
     /// terms it might mishear, and says that common words among its keyterms make it
     /// correct what was right and write words nobody said. For both of the company's models.
+    /// A word the languages write with a capital anyway is a name, however usual and
+    /// however you wrote it (`DictationLearningRule.isName`): it stays, so a name you
+    /// corrected a dictation to in lower case still reaches the service.
     static func uncommon(_ hints: [String], languages: [String], words: LanguageWords = .bundled) -> [String] {
         hints.filter { hint in
             let parts = hint.split(whereSeparator: \.isWhitespace)
             guard !parts.isEmpty, hint == hint.lowercased() else { return true }
             return !parts.allSatisfy { part in
                 languages.contains { (words.cost(String(part), $0) ?? .infinity) < commonWordCost }
+                    && !DictationLearningRule.isName(String(part), languages: languages, words: words)
             }
         }
     }

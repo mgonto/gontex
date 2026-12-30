@@ -441,6 +441,23 @@ final class AdaptiveTouch {
         return out
     }
 
+    /// How many taps the profile in use on `layout` has learned each letter from (weighted,
+    /// and never over `AdaptiveTouchModel.maxWeight`): how often you type one letter next to
+    /// another, which the keys weigh where a border of theirs moved
+    /// (`FullKeyboardEngine.personalKey`). `[:]` when inactive.
+    func usage(for layout: KeyboardLayout) -> [Character: Double] {
+        guard layout.layer == .letters else { return [:] }
+        sync(layout)
+        guard let geometry, let c = model.contexts.firstIndex(where: {
+            $0.geometry == geometry.key && $0.inUse && $0.hasSnapshot && !$0.bimodal
+        }) else { return [:] }
+        var out: [Character: Double] = [:]
+        for s in geometry.letters.indices where !geometry.duplicated[s] {
+            out[Character(geometry.letters[s])] = Double(model.slotStats(context: c, slot: s).weight)
+        }
+        return out
+    }
+
     private func sync(_ layout: KeyboardLayout) {
         let next = AdaptiveTouchGeometry(layout: layout)
         guard next != geometry else { return }
@@ -658,10 +675,19 @@ final class AdaptiveTouch {
         }
         if !model.contexts.indices.contains(where: { model.contexts[$0].geometry == geometry && model.contexts[$0].inUse }) {
             let ready = model.contexts.indices.filter {
-                guard model.contexts[$0].geometry == geometry, model.contexts[$0].isActiveEligible,
-                      gainCount[$0] >= Self.monitorMinimum else { return false }
+                guard model.contexts[$0].geometry == geometry, model.contexts[$0].isActiveEligible else { return false }
                 let g = meanGain($0)
-                return g.x + g.y >= Self.minEngageGain && min(g.x, g.y) > Self.engageAxis && recentGain($0) >= Self.minEngageGain
+                let measured = gainCount[$0] >= Self.monitorMinimum
+                if measured, g.x + g.y >= Self.minEngageGain, min(g.x, g.y) > Self.engageAxis,
+                   recentGain($0) >= Self.minEngageGain { return true }
+                // A key your taps plainly miss is reason enough, and what says so is in the
+                // file: the fit monitor is not, it starts empty each time iOS starts the
+                // keyboard, and averaged over every tap it stays near zero for someone who
+                // lands on most centres and beside a few (three days of Record typing logs:
+                // 244 sessions, never once in use). The monitor still has its say once it
+                // has taps to go by: a profile the recent ones fit worse than the keycaps'
+                // centres waits.
+                return model.hasEstablishedKey(context: $0) && (!measured || (g.x + g.y >= 0 && min(g.x, g.y) > Self.engageAxis))
             }
             if let best = ready.max(by: { meanGain($0).x + meanGain($0).y < meanGain($1).x + meanGain($1).y }) {
                 model.contexts[best].inUse = true

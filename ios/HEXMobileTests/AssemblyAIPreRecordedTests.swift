@@ -216,9 +216,13 @@ final class AssemblyAIPreRecordedTests: XCTestCase {
                 case ("zarzamora", "es"): 15
                 case ("a", "es"): 4
                 case ("ver", "es"): 6
+                case ("claude", "en"): 11
+                case ("lima", "en"): 12
+                case ("lima", "es"): 10
                 default: nil
                 }
-            }
+            },
+            capitalShare: { word, language in language == "en" && ["claude", "lima"].contains(word) ? 99 : nil }
         )
         XCTAssertEqual(
             AssemblyAISync.uncommon(
@@ -231,6 +235,9 @@ final class AssemblyAIPreRecordedTests: XCTestCase {
             ["zarzamora", "brindlewick", "Meeting", "a zarzamora", "gpt4", ""]
         )
         XCTAssertEqual(AssemblyAISync.uncommon(["meeting"], languages: ["es"], words: words), ["meeting"], "not a word of a language dictated in")
+        // A usual word that is written with a capital is a name, in lower case too, unless
+        // another of the languages has it as an ordinary word.
+        XCTAssertEqual(AssemblyAISync.uncommon(["claude", "lima", "a claude"], languages: ["es", "en"], words: words), ["claude", "a claude"])
 
         // Both models are sent what is left, from the keyboard's own lists.
         let service = Service()

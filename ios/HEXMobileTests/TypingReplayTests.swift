@@ -10,7 +10,7 @@ private let replayClockBase: TimeInterval = 100
 /// The gap between gestures a recording doesn't place itself, in seconds: longer than the two
 /// windows a lift can leave open that the replay's clock drives — the double-space period
 /// (0.35 s, `DoubleSpacePeriod.window`, compared with `clock()` in `typeSpace`) and the
-/// strip's touch guard (0.12 s, `stripTouchGuard`, compared with the same clock in
+/// strip's touch guard (0.26 s, `stripTouchGuard`, compared with the same clock in
 /// `takesStripTouch`) — so a gap the replay invents never places a gesture inside a rule the
 /// one before it started. The accent and trackpad holds (0.36 s and 0.35 s) are real-time
 /// `asyncAfter`s armed on touch-down and cancelled on lift, the swipe trail's 0.45 s runs on

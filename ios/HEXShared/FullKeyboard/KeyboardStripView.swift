@@ -60,6 +60,9 @@ final class KeyboardStripView: UIView {
         }
     }
     var onSelectSuggestion: ((KeyboardSuggestion) -> Void)?
+    /// Where the finger was when it lifted off the slot just picked, in this view; Record
+    /// typing logs writes it (`strip_pick`), as the keys' touches are written.
+    private(set) var lastSlotTouch: CGPoint?
     /// A slot was held (half a second): the word you typed offers Add to vocabulary.
     var onHoldSuggestion: ((KeyboardSuggestion) -> Void)?
     var onUndoDictation: (() -> Void)?
@@ -232,7 +235,7 @@ final class KeyboardStripView: UIView {
 
         for (index, button) in slotButtons.enumerated() {
             button.tag = index
-            button.addTarget(self, action: #selector(handleSlotTap(_:)), for: .touchUpInside)
+            button.addTarget(self, action: #selector(handleSlotTap(_:event:)), for: .touchUpInside)
             button.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(handleSlotHold(_:))))
             words.addSubview(button)
         }
@@ -715,8 +718,9 @@ final class KeyboardStripView: UIView {
         onUndoDictation?()
     }
 
-    @objc private func handleSlotTap(_ sender: SlotButton) {
+    @objc private func handleSlotTap(_ sender: SlotButton, event: UIEvent?) {
         guard let item = Self.slots(for: currentSuggestions).firstIndex(of: sender.tag) else { return }
+        lastSlotTouch = event?.touches(for: sender)?.first?.location(in: self)
         onSelectSuggestion?(currentSuggestions[item])
     }
 

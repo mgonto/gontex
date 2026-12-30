@@ -3,21 +3,21 @@ import Foundation
 /// The space after a word mid-sentence, where the text after the cursor already starts with a
 /// space (TestFlight: "Tapping on a word to select it, and then quickly typing in a correction
 /// doesn't account for the trailing space and you end up with 2 spaces inserted"). A picked
-/// suggestion, or a space after a typed or swiped word (corrected or not), types no second
-/// space there: the space is held, and goes in only if the next key starts another word, as a
-/// swiped word's does (`spaceAfterSwipedWord`). "brown" in "brown fox" selected, "black" and
-/// space typed, reads "black fox"; "cat" next reads "black cat fox". A mark goes against the
-/// word ("black, fox"), delete takes the held space back (so an autocorrection's revert follows
-/// as after a typed space, `offeringRevert`), and moving the cursor drops it.
+/// suggestion types no second space there: its space is held, and goes in only if the next key
+/// starts another word, as a swiped word's does (`spaceAfterSwipedWord`). "brown" in "brown
+/// fox" selected, "blac" typed and "black" picked, reads "black fox"; "cat" next reads "black
+/// cat fox". A mark goes against the word ("black, fox"), delete takes the held space back (so
+/// a revert follows as after a typed space, `offeringRevert`), and moving the cursor drops it.
 ///
-/// Before a closing mark ("fox|.") only a pick holds its space. The space bar types it: with no
-/// space there to see, a held one read as a dead key, pressed again and again, and delete then
-/// spent a press on it (Record typing logs: 6 spaces and 3 deletes in one message).
-///
-/// Apple's keyboard (black box, iOS 27.2, a UITextField) types the second space after a typed
-/// word, corrected or not ("black  fox"); a picked suggestion steps over the space after the
-/// cursor, and a word typed next then joins the one after it ("black catfox"). Hex holds the
-/// space instead, which reads right both ways.
+/// The space bar always types its space, and types a pick's held one. It held it too, until
+/// Record typing logs of 2026-12-28 to 12-30: 17 presses in three days showed nothing, each
+/// while words were being typed in before others ("y| de punta": "para", "entrevistas", "y",
+/// "live"), and every one was followed by the next word. A key that shows nothing reads as a
+/// dead key; before a closing mark ("fox|.") the same was pressed again and again, and delete
+/// then spent a press on it (6 spaces and 3 deletes in one message). So a space pressed
+/// before a space leaves two until the next word is typed, as on Apple's keyboard (black box,
+/// iOS 27.2, a UITextField: "black  fox"), where a picked suggestion steps over the space
+/// after the cursor and a word typed next joins the one after it ("black catfox").
 @MainActor
 extension FullKeyboardEngine {
     /// Marks a space never goes before: closing punctuation, quotes and apostrophes.
@@ -40,13 +40,6 @@ extension FullKeyboardEngine {
         target.documentContextAfterInput.map(SmartPunctuation.plain)?.first.map(Self.closingMarks.contains) ?? false
     }
 
-    /// Whether the space bar holds its space rather than typing it: right after a word or a
-    /// mark, before a space.
-    var holdsTypedSpace: Bool {
-        guard let last = typingContext?.last, !last.isWhitespace else { return false }
-        return textAfterSeparates && !markFollows
-    }
-
     /// Whether a held space waits for the next key: nothing has changed since it was held.
     var spacePending: Bool {
         guard let held = suggestionSpaceBefore, held.last?.isWhitespace == false else { return false }
@@ -59,14 +52,9 @@ extension FullKeyboardEngine {
         spacePending ? typingContext.map { $0 + " " } : typingContext
     }
 
-    /// Holds the space after the word just finished, until the next key. The space bar's
-    /// counts as a space for the keys' page too: 123 goes back to ABC.
-    func holdSpaceAfterWord(spaceBar: Bool = false) {
+    /// Holds the space after the word just picked, until the next key.
+    func holdSpaceAfterWord() {
         suggestionSpaceBefore = typingContext
-        if spaceBar {
-            layerState.didInsert(" ", field: field)
-            rebuildLayoutIfNeeded()
-        }
         refreshSuggestions()
     }
 
@@ -90,10 +78,10 @@ extension FullKeyboardEngine {
         withOwnEdit { target.insertText(" ") }
     }
 
-    /// The space bar after a pick before a closing mark types the space the pick held, where
-    /// it can be seen; before a space it is there to see already, and the press is swallowed.
+    /// The space bar after a pick types the space the pick held, where it can be seen. True
+    /// when it did.
     func typesHeldSpace(at now: TimeInterval) -> Bool {
-        guard spacePending, markFollows else { return false }
+        guard spacePending else { return false }
         retroactiveRepair.clearTransient()
         insertHeldSpace()
         lastSpaceAt = now

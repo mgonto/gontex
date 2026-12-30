@@ -6,6 +6,18 @@ import UIKit
 /// then never autocorrect away, complete and swipe.
 @MainActor
 extension FullKeyboardView {
+    /// Record typing logs: where on the strip the finger lifted for the pick about to be
+    /// made, in the keys' coordinates (`strip_pick`). Tells a pick that was a key aimed high
+    /// from one that was meant, which the time since the last key only hints at.
+    func logStripPick() {
+        guard let typingLog, let touch = stripView.lastSlotTouch else { return }
+        let point = stripView.convert(touch, to: plane)
+        typingLog.ui("strip_pick", [
+            TypingLogField("x", .number(Double(point.x), places: 1)),
+            TypingLogField("y", .number(Double(point.y), places: 1)),
+        ])
+    }
+
     func offerVocabulary(_ suggestion: KeyboardSuggestion) {
         var word = suggestion.replacement
         // A capital only the sentence's start gave it ("Kubectl" opening a message) isn't its own.

@@ -224,6 +224,7 @@ final class FullKeyboardView: UIView {
         stripView.onSelectSuggestion = { [weak self] suggestion in
             guard let self else { return }
             self.keyFeedback()
+            self.logStripPick()
             if suggestion.kind == .emoji {
                 if self.acceptEmojiShortcode(suggestion) { return }
                 self.recordEmojiUse(suggestion.replacement)

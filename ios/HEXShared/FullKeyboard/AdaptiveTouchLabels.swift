@@ -22,12 +22,18 @@ nonisolated struct AdaptiveTouchTap: Equatable {
 /// 1-word staging buffer for Adaptive touch: holds the word being typed and up to
 /// `pendingLimit` finished words in memory until the following word finishes cleanly.
 ///
-/// Strict hygiene rules:
-/// - Autocorrected words (`.corrected`) teach nothing.
-/// - Reverted autocorrections (`undone`) teach nothing and are forgotten immediately.
-/// - Unmodified `.typed` words must be attested known words in the language's lexicon (or the
-///   bilingual partner's) and
-///   only admit taps that landed inside their unshifted hit rectangle within 0.85 pitch.
+/// A tap teaches the key of the letter you meant, which is the letter the word ended with
+/// once it stood (the next word was finished after it, and it is still in the text):
+/// - a word left as typed, when it is a known word of the language's lexicon (or the
+///   bilingual partner's), teaches each of its letters, the ones the keys read off a
+///   neighbouring key for you too (the next-letter odds, your own centres);
+/// - an autocorrection you kept that only swapped letters (same length, at most
+///   `changedLetterLimit` of them changed) teaches the corrected letters, as a suggestion you
+///   picked does: the tap that came down on "x" where "con" was meant is a tap for "c", and
+///   those are the taps that say most about where you aim;
+/// - any other autocorrection teaches nothing, and one you reverted (`undone`) is forgotten
+///   at once.
+/// Every tap is still held to 0.85 pitch from its key (`AdaptiveTouch.maxAdmitPitches`).
 nonisolated struct AdaptiveTouchSpans {
     enum Outcome: Equatable {
         /// Left as typed.
@@ -36,13 +42,15 @@ nonisolated struct AdaptiveTouchSpans {
         case kept
         /// A suggestion of the same length went in its place.
         case picked
-        /// Autocorrect replaced it: never learned from.
+        /// Autocorrect replaced it: learned from only when it swapped letters one for one
+        /// (`labels` not empty) and the word stood.
         case corrected
     }
 
     struct Span: Equatable {
         var taps: ContiguousArray<AdaptiveTouchTap>
-        /// The letters the word ended as, one per tap (empty when corrected).
+        /// The letters the word ended as, one per tap; empty for an autocorrection that
+        /// did more than swap letters.
         var labels: [Unicode.Scalar]
         var outcome: Outcome
         var geometry: UInt64
@@ -183,9 +191,9 @@ nonisolated struct AdaptiveTouchSpans {
         let typed = word.map(\.letter)
         var outcome: Outcome = wordKept ? .kept : .typed
         var labels = typed
-        if corrected != nil {
+        if let corrected {
             outcome = .corrected
-            labels = []
+            labels = Self.swappedLetters(of: typed, in: corrected) ?? []
         } else if let picked {
             let scalars = Array(picked.lowercased().unicodeScalars)
             if scalars == typed {
@@ -201,6 +209,22 @@ nonisolated struct AdaptiveTouchSpans {
         let changes = word.filter { $0.erasedLetter != nil && $0.erasedLetter != $0.letter }.count
         let retyped = eraseBase != nil && eraseBase == word.count && changes <= Self.changedLetterLimit
         return Span(taps: word, labels: labels, outcome: outcome, geometry: wordGeometry, at: now, retyped: retyped)
+    }
+
+    /// `word`'s letters when it is `typed` with at most `changedLetterLimit` letters swapped
+    /// for others, one for one; nil for a word of another length or with anything but
+    /// letters in it. A letter that only gained its accent ("tambien" to "también") is not
+    /// a change.
+    static func swappedLetters(of typed: [Unicode.Scalar], in word: String) -> [Unicode.Scalar]? {
+        let scalars = Array(word.lowercased().precomposedStringWithCanonicalMapping.unicodeScalars)
+        guard scalars.count == typed.count, scalars.allSatisfy({ Character($0).isLetter }) else { return nil }
+        let changed = zip(scalars, typed).filter { $0 != $1 && Self.unaccented($0) != $1 }.count
+        return changed <= changedLetterLimit ? scalars : nil
+    }
+
+    /// The letter an accented one is typed from on keys without it ("é" from "e").
+    static func unaccented(_ scalar: Unicode.Scalar) -> Unicode.Scalar {
+        String(Character(scalar)).decomposedStringWithCanonicalMapping.unicodeScalars.first ?? scalar
     }
 
     static func matches(_ taps: ContiguousArray<AdaptiveTouchTap>, _ text: String) -> Bool {
@@ -294,7 +318,7 @@ extension AdaptiveTouch {
 
     private func admit(_ stood: [AdaptiveTouchSpans.Span]) {
         guard let geometry else { return }
-        for span in stood where span.geometry == geometry.key && span.outcome != .corrected && span.labels.count >= 2 {
+        for span in stood where span.geometry == geometry.key && span.labels.count >= 2 {
             if span.outcome == .typed || span.outcome == .kept {
                 guard isKnownWord(span.labels, language: geometry.language) else { continue }
             }
@@ -312,10 +336,14 @@ extension AdaptiveTouch {
                         admittedInSpan = true
                     }
                 }
-                guard tap.usable, let slot = geometry.slot(for: label, near: tap.point) else { continue }
+                // A letter with no key of its own was typed from its base letter's ("é" from "e").
+                guard tap.usable, let slot = geometry.slot(for: label, near: tap.point)
+                        ?? geometry.slot(for: AdaptiveTouchSpans.unaccented(label), near: tap.point) else { continue }
                 switch span.outcome {
-                case .typed:
-                    guard geometry.slot(at: tap.point) == slot, weak < 12 else { continue }
+                case .typed, .corrected:
+                    // Off its key too: a letter the keys read for you from the key beside it,
+                    // or one autocorrect swapped, in a word you then left alone.
+                    guard weak < 12 else { continue }
                     weak += 1
                     admit(slot: slot, point: tap.point, quality: Self.weakQuality)
                     admittedInSpan = true
@@ -326,8 +354,6 @@ extension AdaptiveTouch {
                 case .picked:
                     admit(slot: slot, point: tap.point, quality: Self.pickedQuality)
                     admittedInSpan = true
-                case .corrected:
-                    break
                 }
             }
             if admittedInSpan {

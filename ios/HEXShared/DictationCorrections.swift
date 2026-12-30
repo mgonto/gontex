@@ -66,18 +66,20 @@ nonisolated enum DictationCorrections {
         return output
     }
 
-    /// The custom vocabulary terms, then the meant words of learned fixes, then the words the
-    /// keys learned (`KeyboardWordsInDictation`, best first), without duplicates and
-    /// within Apple's contextual-string limit: what you listed yourself is never crowded out
-    /// by what Hex picked up.
+    /// The custom vocabulary terms, then the meant words of learned fixes, then the names
+    /// you corrected a dictation to (`DictationLearningRule.names`), then the words the keys
+    /// learned (`KeyboardWordsInDictation`, best first), without duplicates and within
+    /// Apple's contextual-string limit: what you listed yourself is never crowded out by
+    /// what Hex picked up.
     static func recognitionHints(
         vocabulary: [String],
         corrections: [DictationCorrection],
+        names: [String] = [],
         keyboardWords: [String] = []
     ) -> [String] {
         var seen = Set<String>()
         var hints: [String] = []
-        for term in vocabulary + corrections.map(\.meant) + keyboardWords {
+        for term in vocabulary + corrections.map(\.meant) + names + keyboardWords {
             let key = VocabularySpelling.normalizedKey(term)
             guard key.count >= 2, seen.insert(key).inserted else { continue }
             hints.append(term)
@@ -88,7 +90,14 @@ nonisolated enum DictationCorrections {
 
     /// Learned spellings with capitals ("Claude", "OpenCode"), which formatting must not undo.
     static func spellings(_ corrections: [DictationCorrection]) -> [String] {
-        corrections.map(\.meant).filter { $0.contains(where: \.isUppercase) }
+        spellings(corrections.map(\.meant))
+    }
+
+    /// The `terms` with a capital: a spelling to keep. One in lower case is no spelling (a
+    /// name you corrected at a sentence's start is kept without its capital), so it must not
+    /// take the capital off a word the speech model wrote with one.
+    static func spellings(_ terms: [String]) -> [String] {
+        terms.filter { $0.contains(where: \.isUppercase) }
     }
 
     static func matchCase(_ meant: String, like original: String) -> String {
@@ -139,6 +148,16 @@ nonisolated struct DictationLearnedFix: Equatable, Sendable, Identifiable {
     var correction: DictationCorrection { DictationCorrection(heard: heard, meant: meant) }
 }
 
+/// A name Hex learned from a dictation you corrected, as Typing insights lists it.
+nonisolated struct DictationLearnedName: Equatable, Sendable, Identifiable {
+    var id: String
+    /// As you wrote it, capitals and all.
+    var name: String
+    /// Its words that are names themselves ("Zorvex" of "Zorvex bot"), which the keys take
+    /// as words of yours.
+    var words: [String]
+}
+
 /// When a (heard → meant) substitution becomes a fix Hex applies.
 nonisolated enum DictationLearningRule {
     static let minimumCount = 2
@@ -161,6 +180,93 @@ nonisolated enum DictationLearningRule {
             groups[id] = group
         }
         return order.compactMap { groups[$0] }
+    }
+
+    /// The most names kept, and the most words in one.
+    static let maxNames = 40
+    static let maxNameWords = 3
+    /// From this share of a language's text up (percent), a word's capital is how it is
+    /// written, not a choice of yours: the keys' measure of a proper noun.
+    static let usualCapitalShare = 90
+
+    /// The names you corrected a dictation to, newest first: learned from the first
+    /// correction, whatever was heard in their place. A name a speech model doesn't know is
+    /// heard a different way each time, so nine days of Record typing logs had 40 corrections
+    /// and not one pair of heard and meant words twice, and `learned` never learned a name.
+    ///
+    /// A correction of at most `maxNameWords` words is a name when one of its words is
+    /// (`isName`); `words` holds those, without a possessive's ending. Never one you took
+    /// back (a contradiction). Everyday words put right ("tiene" to "tienes") are slips of the
+    /// ear, and are left to `learned`. A name corrected once in lower case and once with a
+    /// capital keeps the capital.
+    static func names(
+        from records: [TypingJournalDictationFix], languages: [String], words: LanguageWords = .bundled
+    ) -> [DictationLearnedName] {
+        var places: [String: Int] = [:]
+        var names: [DictationLearnedName] = []
+        for record in records.sorted(by: { $0.lastAt > $1.lastAt }) where record.isSubstitution && record.contradictions == 0 {
+            let meant = withoutPossessive(record.meant.trimmingCharacters(in: .whitespacesAndNewlines))
+            let parts = DictationText.words(in: meant).map(\.text)
+            guard !parts.isEmpty, parts.count <= maxNameWords, meant.count <= CustomVocabularySettings.maxTermLength else { continue }
+            let own = parts.filter { isName($0, languages: languages, words: words) }
+            let key = VocabularySpelling.normalizedKey(meant)
+            guard !own.isEmpty, key.count >= 2 else { continue }
+            if let place = places[key] {
+                if !names[place].name.contains(where: \.isUppercase), meant.contains(where: \.isUppercase) {
+                    names[place].name = meant
+                    names[place].words = own
+                }
+            } else if names.count < maxNames {
+                places[key] = names.count
+                names.append(DictationLearnedName(id: nameID(key), name: meant, words: own))
+            }
+        }
+        return names
+    }
+
+    /// What switches a name off (`TypingJournalSettings.disabledDictationFixes`). A fix's
+    /// id has an arrow in it, so the two never meet.
+    static func nameID(_ key: String) -> String { "name: " + key }
+
+    /// `text` without the "'s" its last word ends with: the name is what owns.
+    private static func withoutPossessive(_ text: String) -> String {
+        guard text.count > 3, let last = text.last, last == "s" || last == "S",
+              DictationText.isApostrophe(text[text.index(text.endIndex, offsetBy: -2)]) else { return text }
+        return String(text.dropLast(2))
+    }
+
+    /// Whether `word`, as you wrote it in a correction, is a name, by the word lists of the
+    /// `languages` (ISO 639) you type and dictate in:
+    /// - none of them has it: a name, a handle or a brand ("zorvex"). In lower case only
+    ///   when every one of the languages has a list to say so, and it is something people
+    ///   say: a word (`KeyboardWordsInDictation.looksSpoken`) or letters with a number ("b7");
+    /// - or one writes it with a capital anyway (`usualCapitalShare`: "claude", "Monday",
+    ///   German's "Haus") and none has it as an ordinary word;
+    /// - or you gave it a capital of its own (the classifier took a sentence's away) that
+    ///   is no choice of style: it sits inside the word ("GitHub"), or the word is a rare
+    ///   one (`AssemblyAISync.commonWordCost`).
+    /// An everyday word is none, with a capital or without ("Plan" in a title, "NO" in
+    /// anger, German's "Sie"): learned, every "plan" after it would be written "Plan".
+    static func isName(_ word: String, languages: [String], words: LanguageWords = .bundled) -> Bool {
+        guard let first = word.first, first.isLetter else { return false }
+        let lower = DictationText.key(word)
+        let hasCapital = word.contains(where: \.isUppercase)
+        var cost: Double?
+        var isProper = false, isOrdinary = false
+        for language in languages {
+            guard let own = words.cost(lower, language) else { continue }
+            cost = min(cost ?? own, own)
+            if (words.capitalShare(lower, language) ?? 0) >= usualCapitalShare { isProper = true } else { isOrdinary = true }
+        }
+        guard let cost else {
+            if hasCapital { return true }
+            return languages.allSatisfy(words.has)
+                && (word.contains(where: \.isNumber) || KeyboardWordsInDictation.looksSpoken(word))
+        }
+        if isProper, !isOrdinary { return true }
+        guard hasCapital else { return false }
+        if word.dropFirst().contains(where: \.isUppercase), word.contains(where: \.isLowercase) { return true }
+        return cost >= AssemblyAISync.commonWordCost
     }
 
     /// Fixes seen at least twice, never contradicted, and whose heard words you only ever

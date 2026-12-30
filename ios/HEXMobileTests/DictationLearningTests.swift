@@ -246,6 +246,115 @@ final class DictationEditInferenceTests: XCTestCase {
         XCTAssertTrue(DictationLearningRule.learned(from: [record("like", "", count: 4, kind: .fillerRemoved)]).isEmpty)
     }
 
+    /// Two languages' words for the name rule: everyday ones, a rare one, and how often the
+    /// English ones are written with a capital.
+    private var nameWords: LanguageWords {
+        LanguageWords(
+            has: { ["en", "es"].contains($0) },
+            cost: { word, language in
+                let english = [
+                    "is": 5.0, "are": 5.0, "the": 3.0, "plan": 8.0, "no": 4.0, "bot": 10.0, "monday": 9.0,
+                    "claude": 12.0, "github": 12.5, "heron": 13.6,
+                ]
+                let spanish = ["tiene": 6.0, "tienes": 7.0, "plan": 8.5, "no": 4.0, "lima": 10.0]
+                return (language == "en" ? english.merging(["lima": 12.0]) { $1 } : language == "es" ? spanish : [:])[word]
+            },
+            capitalShare: { word, language in
+                language == "en" ? ["claude": 100, "monday": 100, "lima": 97, "plan": 2][word] : nil
+            }
+        )
+    }
+
+    private func names(
+        _ records: [TypingJournalDictationFix], languages: [String] = ["en", "es"]
+    ) -> [String] {
+        DictationLearningRule.names(from: records, languages: languages, words: nameWords).map(\.name)
+    }
+
+    private func at(_ time: TimeInterval, _ record: TypingJournalDictationFix) -> TypingJournalDictationFix {
+        var record = record
+        record.lastAt = time
+        return record
+    }
+
+    /// A name corrected once is learned, however it was heard: a speech model that doesn't
+    /// know it hears it another way each time, so its fix is never made twice.
+    func testANameYouCorrectedOnceIsLearned() {
+        let records = [
+            at(1, record("shankle", "zorvex")),
+            at(2, record("jenkel", "Zorvex")),
+            at(3, record("rock bot", "Quibly bot")),
+            at(4, record("cloud", "Claude")),
+            at(5, record("git hub", "GitHub")),
+            at(6, record("herring", "Heron")),
+            at(7, record("of", "a zorvex of the plan")),
+            at(8, record("um", "", kind: .fillerRemoved)),
+            at(9, record("plumbus", "Plombus", contradictions: 1)),
+        ]
+        XCTAssertEqual(names(records), ["Heron", "GitHub", "Claude", "Quibly bot", "Zorvex"], "newest first, each once")
+        XCTAssertTrue(DictationLearningRule.learned(from: records).isEmpty, "none of them is a fix that rewrites what was heard")
+        let learned = DictationLearningRule.names(from: records, languages: ["en", "es"], words: nameWords)
+        XCTAssertEqual(learned.first { $0.name == "Quibly bot" }?.words, ["Quibly"], "the keys take the word that is a name")
+        XCTAssertEqual(learned.last?.id, "name: zorvex")
+
+        // The capital you gave it once is its spelling, whichever correction came last.
+        XCTAssertEqual(names([at(2, record("shankle", "zorvex")), at(1, record("jenkel", "Zorvex"))]), ["Zorvex"])
+
+        let many = (0..<60).map { at(TimeInterval($0), record("heard\($0)", "zorvex\($0)")) }
+        XCTAssertEqual(names(many).count, DictationLearningRule.maxNames)
+        XCTAssertEqual(names(many).first, "zorvex59")
+    }
+
+    /// Everyday words put right are slips of the ear, with or without a capital: learned from
+    /// one correction, every "plan" after it would be written "Plan".
+    func testAnEverydayWordIsNoName() {
+        XCTAssertTrue(names([record("is", "are"), record("tiene", "tienes"), record("herring", "heron")]).isEmpty)
+        XCTAssertTrue(names([record("plane", "Plan"), record("now", "NO"), record("the plane", "The Plan")]).isEmpty)
+        XCTAssertEqual(names([record("mundy", "Monday")]), ["Monday"], "written with a capital anyway")
+        XCTAssertEqual(names([record("cloud", "claude")]), ["claude"], "and a name you write without one")
+        XCTAssertEqual(names([record("clouds", "Claude's")]), ["Claude"])
+        XCTAssertTrue(names([record("lina", "lima"), record("lina", "Lima")]).isEmpty, "an ordinary word in one of your languages")
+        XCTAssertEqual(names([record("lina", "lima")], languages: ["en"]), ["lima"])
+        XCTAssertTrue(names([record("20 5", "25"), record("3 pm", "3pm")]).isEmpty, "a number is no name")
+        XCTAssertTrue(names([record("also", "tmb"), record("ha ha", "jajaja")]).isEmpty, "nor is a token nobody says")
+        XCTAssertEqual(names([record("be seven", "b7")]), ["b7"], "letters with a number are said")
+
+        // A language with no word list can't say a lower-case word is unknown; a capital can.
+        XCTAssertTrue(names([record("shankle", "zorvex")], languages: ["en", "ko"]).isEmpty)
+        XCTAssertEqual(names([record("shankle", "Zorvex")], languages: ["en", "ko"]), ["Zorvex"])
+        // A word of a language you don't use is unknown to yours.
+        XCTAssertEqual(names([record("tiene", "tienes")], languages: ["en"]), ["tienes"])
+    }
+
+    /// A learned name is a word of your dictionary: listened for, and spelled your way in
+    /// what was heard, as a vocabulary term is, with Custom vocabulary off.
+    func testALearnedNameIsHintedAndSpelled() async {
+        // After what you listed and the fixes Hex applies, before the words the keys learned.
+        XCTAssertEqual(
+            DictationCorrections.recognitionHints(
+                vocabulary: ["OpenCode"], corrections: [DictationCorrection(heard: "hacks", meant: "Hex")],
+                names: ["Zorvex", "opencode"], keyboardWords: ["quinoa", "zorvex"]
+            ),
+            ["OpenCode", "Hex", "Zorvex", "quinoa"]
+        )
+        var preferences = DictationPipeline.Preferences(style: .casual)
+        preferences.names = ["Zorvex"]
+        XCTAssertEqual(preferences.recognitionHints, ["Zorvex"])
+
+        let pipeline = DictationPipeline(preferences: preferences, language: "en-US")
+        let stages = await pipeline.run("ask zorvex about it")
+        XCTAssertTrue(stages.formatted.contains("Zorvex"), stages.formatted)
+
+        // A name the speech model spelled its commonest way takes yours, as vocabulary's do.
+        let alike = await DictationPipeline(style: .verbatim, language: "en-US", names: ["Stacey"])
+            .run("I had lunch with stacy and Stacy.")
+        XCTAssertEqual(alike.formatted, "I had lunch with stacy and Stacey.")
+
+        // One kept in lower case is no spelling: it takes no capital off a word.
+        let lower = await DictationPipeline(style: .verbatim, language: "en-US", names: ["zorvex"]).run("Zorvex said so")
+        XCTAssertEqual(lower.formatted, "Zorvex said so")
+    }
+
     func testACapitalYouUsedIsKeptAsTheSpelling() {
         let learned = DictationLearningRule.learned(from: [record("cloud", "claude"), record("cloud", "Claude")])
         XCTAssertEqual(learned.map(\.meant), ["Claude"])
@@ -400,6 +509,34 @@ final class TypingJournalLearningTests: XCTestCase {
         XCTAssertNil(TypingJournal.sharedIfEnabled(settings: untouched))
         XCTAssertTrue(TypingJournal.storedDictationCorrections(settings: untouched, directory: directory).isEmpty)
         XCTAssertFalse(TypingJournalSettings(defaults: nil).isEnabled, "nowhere to learn without the App Group")
+    }
+
+    /// One dictionary for dictation and the keys: a name a corrected dictation taught is
+    /// dictation's to listen for and spell, and the keys' to keep, complete and swipe.
+    func testANameCorrectedOnceReachesDictationAndTheKeys() {
+        let journal = TypingJournal(directory: directory, settings: settings)
+        journal.recordDictation(DictationEditResult(
+            outcome: .edited,
+            pairs: [
+                DictationEditPair(kind: .substituted, heard: "shankle", inserted: "shankle", meant: "Zorvex"),
+                DictationEditPair(kind: .substituted, heard: "is", inserted: "is", meant: "are"),
+            ],
+            wordCount: 8, changedWordCount: 2
+        ))
+        journal.flush()
+        XCTAssertTrue(journal.dictationCorrections().isEmpty, "once is no fix")
+        XCTAssertEqual(journal.dictationNames(), ["Zorvex"])
+        XCTAssertEqual(TypingJournal.storedDictationNames(settings: settings, directory: directory), ["Zorvex"])
+        XCTAssertEqual(journal.typingLearning.dictationWords, ["Zorvex"])
+
+        settings.disabledDictationFixes = ["name: zorvex"]
+        XCTAssertTrue(journal.dictationNames().isEmpty, "switched off in Typing insights")
+        XCTAssertTrue(journal.typingLearning.dictationWords.isEmpty)
+        settings.disabledDictationFixes = []
+
+        settings.isEnabled = false
+        XCTAssertTrue(TypingJournal.storedDictationNames(settings: settings, directory: directory).isEmpty)
+        settings.isEnabled = true
     }
 
     func testLearnedFixesReachTheAppAndCanBeSwitchedOffOrDeleted() {

@@ -85,7 +85,11 @@ nonisolated struct AdaptiveTouchModel: Equatable, Sendable {
     /// Empirical Bayes shrinkage pseudocounts (in weak-tap equivalents).
     static let globalPrior: Float = 25
     static let zonePrior: Float = 15
-    static let keyPrior: Float = 40
+    /// How many taps a key needs before its own average counts as much as its thumb zone's.
+    /// 40 kept the letters you seldom type where they were drawn however plainly you missed
+    /// them: three days of Record typing logs had 27 taps meant for "q", a third of a key
+    /// right of it on average, and "q" had moved a tenth of a key.
+    static let keyPrior: Float = 15
     /// Minimum per-slot weight persisted to disk (k-anonymity), minimum meaningful bias above
     /// zero-mean sampling noise (the larger of a thumb zone's shift and the keys' own
     /// tap-weighted RMS offset, so a thumb that lands low on one row and high on another
@@ -94,6 +98,12 @@ nonisolated struct AdaptiveTouchModel: Equatable, Sendable {
     static let minSerializedSlotWeight: Float = 8
     static let minEffectiveZoneShift: Float = 0.08
     static let maxUnimodalVariance: Float = 0.20
+    /// A key your taps plainly miss the middle of (`isEstablished`): this many weighted taps
+    /// on it, their average off the keycap's centre by this many standard errors, and its
+    /// centre moved at least this far (key pitches).
+    static let establishedWeight: Float = 8
+    static let establishedErrors: Float = 3
+    static let establishedShift: Float = 0.06
 
     struct Context: Equatable, Sendable {
         /// `AdaptiveTouchGeometry.key`; 0 for an unused context slot.
@@ -185,6 +195,27 @@ nonisolated struct AdaptiveTouchModel: Equatable, Sendable {
         contexts[c].sincePromotion &+= 1
     }
 
+    /// Whether a key's own taps say you aim off its centre: enough of them
+    /// (`establishedWeight`), averaging farther from the keycap's centre than their spread
+    /// explains (`establishedErrors` standard errors; `variance` is both axes' summed), and a
+    /// centre, `x` and `y` in key pitches, moved by `establishedShift` or more. One key is
+    /// enough for a profile: someone who lands on most centres and beside a few has those few
+    /// to gain, and an average over every tap (`minEffectiveZoneShift`) hides them.
+    static func isEstablished(_ stats: AdaptiveTouchSlotStats, x: Float, y: Float) -> Bool {
+        guard stats.weight >= establishedWeight else { return false }
+        let error = (max(stats.variance, 0.0001) / 2 / stats.weight).squareRoot()
+        let mean = (stats.meanX * stats.meanX + stats.meanY * stats.meanY).squareRoot()
+        return mean >= establishedErrors * error && (x * x + y * y).squareRoot() >= establishedShift
+    }
+
+    /// Whether the snapshot in use for `context` moved a key your taps plainly miss
+    /// (`isEstablished`).
+    func hasEstablishedKey(context c: Int) -> Bool {
+        guard contexts[c].hasSnapshot else { return false }
+        let base = Self.slotIndex(c, 0)
+        return (base..<(base + Self.slotLimit)).contains { Self.isEstablished(slots[$0], x: slots[$0].snapX, y: slots[$0].snapY) }
+    }
+
     /// Computes 3-stage Empirical Bayes posterior offsets (Global -> HandZone -> Key), checks
     /// unimodal spread, steps at most `step` pitch, clamps to `[-boundX, boundX] x [-boundY, boundY]`,
     /// rounds toward the keycap to 1/256 pitch and keeps neighbours apart (`separate`).
@@ -240,7 +271,8 @@ nonisolated struct AdaptiveTouchModel: Equatable, Sendable {
 
         let leftMag = (leftX * leftX + leftY * leftY).squareRoot()
         let rightMag = (rightX * rightX + rightY * rightY).squareRoot()
-        if max(leftMag, rightMag, keysMag) < Self.minEffectiveZoneShift {
+        let established = (0..<count).contains { Self.isEstablished(slots[base + $0], x: muX[$0], y: muY[$0]) }
+        if !established, max(leftMag, rightMag, keysMag) < Self.minEffectiveZoneShift {
             for s in 0..<count {
                 slots[base + s].snapX = 0
                 slots[base + s].snapY = 0

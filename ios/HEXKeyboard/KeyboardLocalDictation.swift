@@ -270,6 +270,10 @@ final class KeyboardLocalDictation {
     static let armedTimeout: TimeInterval = 3
     /// Learn how I type's dictation fixes, read when a dictation starts; empty while off.
     var corrections: () -> [DictationCorrection] = { [] }
+    /// The names you corrected a dictation to, read with them: listened for and spelled.
+    var names: () -> [String] = { [] }
+    /// A capture's first audio arrived: each step of its start, in ms after touch-down.
+    var onFirstAudio: (([(String, Int)]) -> Void)?
     /// The field the keyboard is in, read when a dictation starts.
     var currentDocument: () -> UUID? = { nil }
 
@@ -587,7 +591,8 @@ final class KeyboardLocalDictation {
         let requestedTime = requestedAt.timeIntervalSince1970
         let preferences = DictationPipeline.Preferences.current(
             style: KeyboardBridge().style,
-            corrections: corrections()
+            corrections: corrections(),
+            names: names()
         )
         let job = Job(id: jobID, document: currentDocument(), preferences: preferences)
         let timeline = CaptureTimeline(
@@ -776,6 +781,7 @@ final class KeyboardLocalDictation {
                 switch state.resources {
                 case .awaitingFirstAudio(var sink, let timeline):
                     log.write("\(timeline.firstBuffer(at: now)) \(KeyboardProbeLog.memory())")
+                    onFirstAudio?(timeline.steps(firstBufferAt: now))
                     sink.append(data)
                     state.resources = .streaming(sink: sink, audioStartedAt: now)
                     stopAfterFirstChunk = state.stopRequested
@@ -1023,7 +1029,9 @@ final class KeyboardLocalDictation {
             return
         }
         Self.transcribingJobs.insert(record.jobID)
-        let preferences = DictationPipeline.Preferences.current(style: KeyboardBridge().style, corrections: corrections())
+        let preferences = DictationPipeline.Preferences.current(
+            style: KeyboardBridge().style, corrections: corrections(), names: names()
+        )
         KeyboardProbeLog.shared.write("transcribing a recording an earlier keyboard left: \(String(format: "%.1f", record.seconds)) s")
         Task {
             defer {
@@ -1208,9 +1216,10 @@ final class KeyboardLocalDictation {
                         style: preferences.style.rawValue,
                         recordedMS: Int((seconds * 1000).rounded()),
                         transcribeMS: Int((Date().timeIntervalSince(started) * 1000).rounded()),
+                        hints: hints,
                         raw: heard,
                         fixed: steps.fixed,
-                        spelled: preferences.vocabulary.isEmpty ? nil : steps.spelled,
+                        spelled: preferences.vocabulary.isEmpty && preferences.names.isEmpty ? nil : steps.spelled,
                         tagged: preferences.cleanupTagger && preferences.style != .verbatim ? steps.tagged : nil,
                         translated: translated,
                         formatted: steps.formatted

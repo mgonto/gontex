@@ -234,6 +234,22 @@ final class AutocorrectEngineTests: XCTestCase {
         XCTAssertEqual(fix(engine, "github"), "GitHub")
     }
 
+    /// One dictionary for dictation and the keys: a name a corrected dictation taught
+    /// (`DictationLearningRule.names`) reaches the keys as the learned fixes' words do, so it
+    /// is never autocorrected away, is spelled your way and is read by Swipe typing.
+    func testANameLearnedFromDictationIsAWordOfTheKeys() {
+        let engine = stubbed {
+            $0.valid = ["marrow", "the"]
+            $0.guessTable = ["marlow": ["marrow"]]
+        }
+        engine.setLanguage(.english, available: ["en_US"])
+        XCTAssertEqual(fix(engine, "marlow"), "marrow", "not yet learned")
+        engine.applyLearning(TypingLearning(typos: [:], rejected: [], dictationWords: ["Marlow"]))
+        XCTAssertEqual(fix(engine, "marlow"), "Marlow")
+        XCTAssertNil(fix(engine, "Marlow"))
+        XCTAssertTrue(engine.ownWords.contains("Marlow"), "Swipe typing reads it")
+    }
+
     func testAmbiguousContractionsSuggestWithoutAutoReplacing() {
         let slots = engine.autocorrect.suggestions(
             beforeInput: "well",

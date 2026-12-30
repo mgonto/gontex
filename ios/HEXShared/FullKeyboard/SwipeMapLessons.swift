@@ -200,6 +200,9 @@ final class SwipeLessons {
         var word: String
         /// How the first trace's word came to be: the others are always `retried`.
         var quality: Quality
+        /// The words swipes typed at this place before `word`, each taken back or replaced
+        /// in the strip: what the corrections count (`WordUseStore.noteCorrection`).
+        var rejected: [String] = []
         /// The end of the text right after the word, and whether that is all of the text.
         var tail = ""
         var whole = false
@@ -222,8 +225,9 @@ final class SwipeLessons {
 
     /// The swiped word at the cursor, until the next word shows whether it stood.
     private(set) var staged: Lesson?
-    /// Swipes whose word delete took back, and the text they went in after.
-    private var takenBack: (traces: [SwipeMapTrace], place: String)?
+    /// Swipes whose word delete took back, the words they had typed, and the text they went
+    /// in after.
+    private var takenBack: (traces: [SwipeMapTrace], words: [String], place: String)?
     /// The lesson learned last, to take back if its word is deleted right after (`erasing`)
     /// or the keyboard rewrites it after all (`FullKeyboardEngine.swipeLessonRewritten`).
     var lastTaught: Taught?
@@ -232,18 +236,23 @@ final class SwipeLessons {
     /// `before` is the text up to the word's end. `trace` is nil where nothing is learned.
     func typed(_ trace: SwipeMapTrace?, word: String, before: String, place: String) {
         let carried = takenBack?.place == place ? takenBack?.traces ?? [] : []
+        let rejected = takenBack?.place == place ? takenBack?.words ?? [] : []
         takenBack = nil
         guard let trace else {
             staged = nil
             return
         }
-        staged = Self.lesson(Array(([trace] + carried).prefix(Self.traceLimit)), word: word, quality: .stood, before: before)
+        staged = Self.lesson(
+            Array(([trace] + carried).prefix(Self.traceLimit)), word: word, quality: .stood, before: before, rejected: rejected
+        )
     }
 
     /// `word`'s lesson, `before` being the text up to its end.
-    private static func lesson(_ traces: [SwipeMapTrace], word: String, quality: Quality, before: String) -> Lesson {
+    private static func lesson(
+        _ traces: [SwipeMapTrace], word: String, quality: Quality, before: String, rejected: [String] = []
+    ) -> Lesson {
         Lesson(
-            traces: traces, word: word, quality: quality,
+            traces: traces, word: word, quality: quality, rejected: Array(rejected.prefix(traceLimit)),
             tail: String(before.suffix(tailLength)), whole: before.count <= tailLength
         )
     }
@@ -251,14 +260,14 @@ final class SwipeLessons {
     /// Another reading was picked in the strip for the word just swiped: the swipe meant
     /// that one, if it stands. A reading of several words (a text replacement) says nothing.
     func picked(_ word: String, before: String) {
-        guard let traces = staged?.traces else { return }
+        guard let swiped = staged else { return }
         staged = word.contains(where: \.isWhitespace)
-            ? nil : Self.lesson(traces, word: word, quality: .picked, before: before)
+            ? nil : Self.lesson(swiped.traces, word: word, quality: .picked, before: before, rejected: [swiped.word] + swiped.rejected)
     }
 
     /// Delete took the swiped word back, leaving `place` before the cursor.
     func tookBack(place: String) {
-        if let staged { takenBack = (staged.traces, place) }
+        if let staged { takenBack = (staged.traces, [staged.word] + staged.rejected, place) }
         staged = nil
     }
 
@@ -271,7 +280,10 @@ final class SwipeLessons {
               before.distance(from: end, to: before.endIndex) < count else { return nil }
         staged = nil
         lastTaught = nil
-        takenBack = (taught.lesson.traces, String(Self.trimmed(before[..<end].dropLast(taught.lesson.word.count))))
+        takenBack = (
+            taught.lesson.traces, [taught.lesson.word] + taught.lesson.rejected,
+            String(Self.trimmed(before[..<end].dropLast(taught.lesson.word.count)))
+        )
         return taught
     }
 
@@ -308,7 +320,7 @@ final class SwipeLessons {
         if Self.trimmed(Substring(before)) == taken.place { return out }
         let fits = taken.traces.filter { $0.candidates.contains(token.lowercased()) }
         if Self.trimmed(before.dropLast(token.count)) == taken.place, !fits.isEmpty {
-            out.append(Self.lesson(fits, word: token, quality: .retried, before: before))
+            out.append(Self.lesson(fits, word: token, quality: .retried, before: before, rejected: taken.words))
         }
         takenBack = nil
         return out

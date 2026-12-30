@@ -21,7 +21,7 @@ struct TypingInsightsView: View {
             if !dictationFixes.isEmpty {
                 section("Dictation fixes Hex learned") {
                     ForEach(dictationFixes) { fix in
-                        Toggle(isOn: isApplied(fix)) {
+                        Toggle(isOn: isApplied(fix.id)) {
                             HStack {
                                 Text("\(fix.heard) → \(fix.meant)")
                                     .font(.subheadline)
@@ -31,6 +31,21 @@ struct TypingInsightsView: View {
                                     .font(.footnote)
                                     .foregroundStyle(HexTheme.textMuted)
                             }
+                        }
+                        .tint(HexTheme.success)
+                    }
+                }
+            }
+
+            // The names a corrected dictation taught (`DictationLearningRule.names`): words
+            // of your dictionary from then on, for dictation and for the keys.
+            if !dictationNames.isEmpty {
+                section("Names Hex learned from dictation") {
+                    ForEach(dictationNames) { name in
+                        Toggle(isOn: isApplied(name.id)) {
+                            Text(name.name)
+                                .font(.subheadline)
+                                .foregroundStyle(HexTheme.textBase)
                         }
                         .tint(HexTheme.success)
                     }
@@ -145,14 +160,20 @@ struct TypingInsightsView: View {
             .prefix(12))
     }
 
-    private func isApplied(_ fix: DictationLearnedFix) -> Binding<Bool> {
+    /// The names learned from the first correction, newest first; each can be switched off.
+    private var dictationNames: [DictationLearnedName] {
+        snapshot.learnedDictationNames()
+    }
+
+    /// Whether the learned fix or name with `id` is in use.
+    private func isApplied(_ id: String) -> Binding<Bool> {
         Binding(
-            get: { !disabledFixes.contains(fix.id) },
+            get: { !disabledFixes.contains(id) },
             set: { applied in
                 if applied {
-                    disabledFixes.remove(fix.id)
+                    disabledFixes.remove(id)
                 } else {
-                    disabledFixes.insert(fix.id)
+                    disabledFixes.insert(id)
                 }
                 TypingJournalSettings().disabledDictationFixes = disabledFixes
             }
