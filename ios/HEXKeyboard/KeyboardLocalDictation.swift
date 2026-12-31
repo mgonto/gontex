@@ -17,6 +17,7 @@ final class KeyboardLocalDictation {
         let id: String
         let document: UUID?
         var preferences: DictationPipeline.Preferences
+        var trace: TypingLogger.DictationTrace?
         var interrupted = false
         /// The finished recording's file name and length, once it stopped.
         var recording: (fileName: String, seconds: TimeInterval)?
@@ -272,8 +273,8 @@ final class KeyboardLocalDictation {
     var corrections: () -> [DictationCorrection] = { [] }
     /// The names you corrected a dictation to, read with them: listened for and spelled.
     var names: () -> [String] = { [] }
-    /// A capture's first audio arrived: each step of its start, in ms after touch-down.
-    var onFirstAudio: (([(String, Int)]) -> Void)?
+    /// A job keeps a trace only for the field where it started, while recording logs.
+    weak var typingLog: TypingLogger?
     /// The field the keyboard is in, read when a dictation starts.
     var currentDocument: () -> UUID? = { nil }
 
@@ -623,6 +624,7 @@ final class KeyboardLocalDictation {
             names: names()
         )
         let job = Job(id: jobID, document: currentDocument(), preferences: preferences)
+        job.trace = TypingLogger.DictationTrace(typingLog)
         let timeline = CaptureTimeline(
             pressedAt: min(pressedAt ?? requestedTime, requestedTime),
             requestedAt: requestedTime,
@@ -787,7 +789,7 @@ final class KeyboardLocalDictation {
                 switch state.resources {
                 case .awaitingFirstAudio(var sink, let timeline):
                     log.write("\(timeline.firstBuffer(at: now)) \(KeyboardProbeLog.memory())")
-                    onFirstAudio?(timeline.steps(firstBufferAt: now))
+                    state.job.trace?.firstAudio(timeline.steps(firstBufferAt: now))
                     sink.append(data)
                     state.resources = .streaming(sink: sink, audioStartedAt: now)
                     stopAfterFirstChunk = state.stopRequested
@@ -850,6 +852,7 @@ final class KeyboardLocalDictation {
     }
 
     func cancel() {
+        if isActive { session.job?.trace?.step(.cancelled) }
         switch session {
         case .armed(.capturing(var state)), .active(var state):
             state.resources.discard()
@@ -960,6 +963,7 @@ final class KeyboardLocalDictation {
     func keyboardWillHide() {
         endWarmDucking()
         keyboardHiding = true
+        if isActive { session.job?.trace?.step(.hidden) }
         switch session {
         case .armed:
             discard(reason: "keyboard hidden")
@@ -1016,6 +1020,7 @@ final class KeyboardLocalDictation {
             }
         case .transcribing(_, let startedAt, let task) where KeyboardJobWatchdog.isStalled(.transcribing, lastProgress: startedAt, now: now):
             KeyboardProbeLog.shared.write("transcription stuck for \(Int(now - startedAt)) s: giving up")
+            session.job?.trace?.step(.timedOut)
             task?.cancel()
             setSession(.idle)
         case .idle:
@@ -1151,13 +1156,15 @@ final class KeyboardLocalDictation {
         #if targetEnvironment(simulator)
         Self.keepForSimulator(file.url)
         #endif
+        let audioMS = file.outputSampleRate > 0 ? Int((1000 * Double(frames) / file.outputSampleRate).rounded()) : 0
         guard !EmptyCapture.isTooShort(frames: frames, sampleRate: file.outputSampleRate) else {
+            job.trace?.step(.tooShort, audioMS: audioMS)
             try? FileManager.default.removeItem(at: file.url)
             if state.stopRequested {
                 fail(
                     String(localized: "Hold a little longer to talk"),
                     detail: "push-to-talk capture too short",
-                    duration: 3
+                    duration: 3, step: nil
                 )
             } else {
                 endQuietly("too short to hold a word")
@@ -1169,6 +1176,7 @@ final class KeyboardLocalDictation {
             return
         }
         let transcribingStartedAt = Date().timeIntervalSince1970
+        job.trace?.step(.transcribing, audioMS: audioMS)
         setSession(.transcribing(job: job, startedAt: transcribingStartedAt, task: nil))
         let url = file.url
         job.recording = (url.lastPathComponent, seconds)
@@ -1184,7 +1192,8 @@ final class KeyboardLocalDictation {
             let started = Date()
             do {
                 let (heard, language, engine) = try await KeyboardTranscription.transcribe(
-                    url, hints: hints, audioSeconds: seconds, dropsFillers: preferences.remoteDropsFillers
+                    url, hints: hints, audioSeconds: seconds, dropsFillers: preferences.remoteDropsFillers,
+                    onFallback: { [trace = job.trace] failure in await trace?.fallback(failure) }
                 )
                 // A recording left for the next keyboard stays until its text is held.
                 if !job.interrupted { try? FileManager.default.removeItem(at: url) }
@@ -1232,6 +1241,7 @@ final class KeyboardLocalDictation {
                     )
                     : nil
                 await self.showAndHoldFinalWords(text, job: job)
+                job.trace?.step(text.isEmpty ? .emptyResult : .ready)
                 self.setSession(.finished(
                     job: job,
                     result: KeyboardResult(
@@ -1251,11 +1261,12 @@ final class KeyboardLocalDictation {
                 guard let self, !Task.isCancelled,
                       case .transcribing(let currentJob, _, _) = self.session, currentJob.id == jobID else { return }
                 if EmptyCapture.endsQuietly(error) {
+                    job.trace?.step(error is CancellationError ? .cancelled : .noSpeech)
                     self.endQuietly("no speech")
                 } else {
                     self.fail(
                         UserFacingError.message(for: error, context: .transcription),
-                        detail: "Transcription failed: \(Self.describe(error))"
+                        detail: "Transcription failed: \(Self.describe(error))", step: .transcriptionFailed
                     )
                 }
             }
@@ -1285,7 +1296,11 @@ final class KeyboardLocalDictation {
     }
 
     /// `message` is what the keyboard shows; `detail`, for the log only, may carry codes.
-    private func fail(_ message: String, detail: String? = nil, duration: TimeInterval = 6) {
+    private func fail(
+        _ message: String, detail: String? = nil, duration: TimeInterval = 6,
+        step: TypingLogger.DictationTrace.Step? = .captureFailed
+    ) {
+        if let step { session.job?.trace?.step(step) }
         stopAndListenWhileIdleIfOwned()
         if case .armed(let armed) = session {
             if case .capturing(var state) = armed {

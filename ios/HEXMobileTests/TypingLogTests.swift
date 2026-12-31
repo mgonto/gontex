@@ -223,6 +223,7 @@ final class TypingLogTests: XCTestCase {
         traits.textContentType = UITextContentType.password.rawValue
         logger.beginSession(Self.info(traits))
         XCTAssertFalse(logger.isRecording)
+        XCTAssertNil(TypingLogger.DictationTrace(logger))
         logger.edit("insert", [TypingLogField("inserted", .string("2"))])
         logger.context("space")
         logger.touch(.began, id: 1, sample: TypingLogTouchSample(point: .zero, timestamp: 1), key: nil)
@@ -234,6 +235,33 @@ final class TypingLogTests: XCTestCase {
         XCTAssertEqual(parsed[0]["type"] as? String, "skipped")
         XCTAssertEqual(parsed[0]["reason"] as? String, "textContentType:password")
         XCTAssertFalse(try String(contentsOf: TypingLogStore.days(in: directory)[0].url, encoding: .utf8).contains("hunter"))
+    }
+
+    func testDictationStepsReportFailuresOnlyInTheOriginalField() throws {
+        let store = TypingLogStore(directory: directory)
+        let logger = TypingLogger(store: store)
+        XCTAssertNil(TypingLogger.DictationTrace(logger))
+        logger.beginSession(Self.info())
+        let trace = try XCTUnwrap(TypingLogger.DictationTrace(logger))
+        trace.firstAudio([("first_audio", 420)])
+        trace.step(.transcribing, audioMS: 1240)
+        trace.fallback(.languageNotRead("private-value"))
+        trace.step(.noSpeech)
+        logger.beginSession(Self.info())
+        trace.firstAudio([("first_audio", 900)])
+        trace.step(.ready)
+        trace.fallback(.problem(.timedOut))
+        logger.endSession(reason: "disappear")
+        store.waitUntilWritten()
+
+        let url = try XCTUnwrap(TypingLogStore.days(in: directory).first).url
+        let events = try lines(url)
+        XCTAssertEqual(events.compactMap { $0["first_audio"] as? Int }, [420])
+        let steps = events.filter { $0["action"] as? String == "dictation_step" }
+        XCTAssertEqual(steps.compactMap { $0["step"] as? String }, ["transcribing", "fallback", "noSpeech"])
+        XCTAssertEqual(steps.first?["audioMS"] as? Int, 1240)
+        XCTAssertEqual(steps.compactMap { $0["reason"] as? String }, ["languageNotRead"])
+        XCTAssertFalse(try String(contentsOf: url, encoding: .utf8).contains("private-value"))
     }
 
     // MARK: - Which field

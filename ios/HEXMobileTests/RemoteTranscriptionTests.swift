@@ -497,6 +497,31 @@ final class RemoteTranscriptionTests: XCTestCase {
         )
     }
 
+    func testFallbackDistinguishesNoWordsFromFailureAndSkipsSuccess() async throws {
+        settings.isPicked = true
+        try settings.saveKey("key-1")
+        let service = Service()
+        @MainActor final class Observer {
+            var failures: [RemoteTranscription.Failure] = []
+            func record(_ failure: RemoteTranscription.Failure) { failures.append(failure) }
+        }
+        let observer = Observer()
+        func transcribe() async throws {
+            _ = try await RemoteTranscription.attempt(
+                recording, hints: [], audioSeconds: 1, languages: spanishFirst,
+                settings: settings, transport: service.transport,
+                onFallback: { failure in await observer.record(failure) }
+            )
+        }
+        try await transcribe()
+        XCTAssertTrue(observer.failures.isEmpty)
+        service.answer = .success((200, #"{"text":" "}"#))
+        try await transcribe()
+        service.answer = .failure(URLError(.notConnectedToInternet))
+        try await transcribe()
+        XCTAssertEqual(observer.failures, [.noWords, .problem(.unreachable)])
+    }
+
     func testEveryFailureLeavesTheDictationToTheIPhoneAndSaysWhy() async throws {
         settings.isPicked = true
         try settings.saveKey("key-1")

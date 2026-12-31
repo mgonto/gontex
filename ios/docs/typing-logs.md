@@ -195,7 +195,7 @@ cursor, for every `edit` (and `dictation`) line remove `deleted` (a string;
 | `insert` | `inserted`, `src`: `key` (a character or space), `accent` (long-press pick), `slide` (hold 123, slide, let go), `flick` (a docked iPad key pulled down: the character over its letter), `bar` (the dictation bar's space). With Labs › Words fix themselves as you type, a letter also has `live_us` (reading the word again, in microseconds), and one that changed the letters before it has `deleted` (what it took back), `inserted` (what went in for that and the letter) and `typed` (what the keys typed of the word so far) |
 | `delete` | `deleted` (the character), `src`: `key` (on press), `repeat` (held, 75 ms), `repeat_fast` (after 0.85 s, two at a time), `bar`, `selection` (Two-thumb selection's Delete), `selection_cut`, `selection_dictate` (its Dictate, when the dictation's words arrive and replace the range; `deletedCount` when the range is longer than 80 characters), `space_swipe` (a swipe left on the space bar that deleted a selection, `deletedCount` 0 as the text before the cursor stays, or that the host showed no text for). With text selected in the host (a double tap on a word), delete has `selection: true` and the whole selection in `deleted` (`deletedCount` when it is longer than 80 characters), and `space: true` when the space before it went with it, as a host's own delete of a selected word takes it |
 | `delete_word` | `deleted`, `src`: `repeat_word` (held past 1.4 s), `space_swipe` (Labs › Swipe space to delete a word) |
-| `autocorrect` | `from`, `to`, `deleted` (= `from`), `inserted` (`to` + space). Applied on space (or `src: "context_model"` for retroactive neural repair). Forward edits also carry `lm_state` (`off`/`unloaded`/`word0`/`stale`/`not_ready`/`multi_token`/`hit`), `lm_ms` (prefetch ms, 2 decimals, when available), `lm_delta` (`ln P(to) - ln P(from)` in nats, 2 decimals, on `hit` when both have single-token odds), `lm_changed_pick` (bool), and `bigram_pick` (only when `lm_changed_pick` is true; `.hextm`'s own pick or `"<none>"`). Retroactive `context_model` edits also carry `lm_ms` (clause rescore ms) and `lm_delta` (raw clause `Δ log P` in nats). |
+| `autocorrect` | `from`, `to`, `deleted` (= `from`), `inserted` (`to` + space). Applied on space (or `src: "context_model"` for retroactive repair). Forward edits also carry `lm_state` (`off`/`unloaded`/`word0`/`stale`/`not_ready`/`multi_token`/`hit`), `lm_ms` (prefetch ms, 2 decimals, when available), `lm_delta` (`ln P(to) - ln P(from)` in nats, 2 decimals, on `hit` when both have single-token odds), `lm_changed_pick` (bool), and `bigram_pick` (only when `lm_changed_pick` is true, with `.hextm`'s own pick or `"<none>"`). Retroactive `context_model` edits carry `via: "swipe_pair"` for a bundled word-pair decision, or `lm_ms` (clause rescore ms) and `lm_delta` (raw clause `Δ log P` in nats) for a neural decision. |
 | `autocorrect_undo` | `deleted` (the correction, without its space or mark), `inserted` (what was typed), `src`: `strip`. The strip's revert, offered once delete took the correction's space or mark (or the cursor came back to its end), put back what was typed. |
 | `suggestion` | `slot` (0 left, 1 centre, 2 right), `text` (as shown), `deleted` (the word being typed), `inserted` (the replacement + space), `candidates` (as in `candidates`) |
 | `double_space_period` | `deleted`: `" "`, `inserted`: `". "` |
@@ -276,6 +276,15 @@ Taps that aren't text: `action`:
   words read, `web_view`, `page`, `script`, `devices`, `getUserMedia`, `microphone`, `audio`,
   `started`, `first_audio`; a step that did not happen is left out), so a dictation that
   misses its first words says where the time went;
+- `dictation_step` follows an in-keyboard dictation in its original session.
+  `step` can be `captureFailed`, `tooShort`, `transcribing`, `fallback`, `noSpeech`,
+  `cancelled`, `timedOut`, `transcriptionFailed`, `emptyResult`, `ready` or `hidden`.
+  The `tooShort` and `transcribing` steps include `audioMS` measured from saved
+  frames. A remote `fallback` includes a fixed `reason` (`noWords`, `languageNotRead`
+  or a `RemoteTranscriptionProblem` code). A `ready` result still needs a
+  `dictation` line to confirm insertion. A keyboard that goes away mid-job
+  reports `hidden` and may hand the result to another keyboard. These steps
+  include no audio, transcript, service response or error text.
 - `strip_pick` (`x`, `y`: where on the strip a suggestion was tapped, in the keys'
   coordinates, so y is negative above row 1), written beside the `suggestion` edit;
 - `tools_open`, `tools_close` (the bar's arrow), `tool` (`tool`: `clipboard`, `style`,

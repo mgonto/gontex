@@ -598,7 +598,8 @@ enum KeyboardTranscription {
         _ url: URL,
         hints: [String],
         audioSeconds: Double,
-        dropsFillers: Bool = false
+        dropsFillers: Bool = false,
+        onFallback: (@Sendable (RemoteTranscription.Failure) async -> Void)? = nil
     ) async throws -> (String, SpeechLanguage, String) {
         // Remote transcription: the picked service first, while it has a key.
         // Whatever it can't do (no connection, a refused key, too slow), the keyboard's own
@@ -610,6 +611,7 @@ enum KeyboardTranscription {
             dropsFillers: dropsFillers,
             audioSeconds: audioSeconds,
             languages: .current(),
+            onFallback: onFallback,
             log: { KeyboardProbeLog.shared.write($0) }
         ) {
             let language = SpeechLanguage(locale: Locale(identifier: heard.language), module: .speech)
