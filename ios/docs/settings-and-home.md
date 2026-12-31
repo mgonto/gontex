@@ -76,7 +76,9 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   learned below the switch), and under **Advanced**, Record typing logs (off
   by default) with its Typing logs viewer while it's on; last, under **Feedback**, what
   Send feedback sends and when (only in a build with a report key).
-- **Labs**, in six groups: **Dictation**: While dictating, Show what goes in,
+- **Labs** starts with **Meetings** (off by default). Turning it on adds a row to Home
+  for recording and reviewing [meetings](meetings.md). Six groups follow.
+  **Dictation**: While dictating, Show what goes in,
   Live words from the speech model, Voice isolation, Clean up with Apple Intelligence and
   14-language speech model;
   **Output**: Signature (below the switch while it's on, its one line, at most 200 characters,
@@ -121,6 +123,7 @@ dictation, English picked and no keyboard limit, so nothing downloads),
 `model-card-multilingual-<downloading|downloaded|ready>` (Home with the multilingual model,
 the one picked unless English was: its download at 42%, then "Multilingual speech model"
 once it is on the iPhone, before and after the keyboard has it ready),
+`meetings-<name>` ([meetings.md](meetings.md#simulator-scenes)),
 `settings-dictation-model-<english|multilingual>-<waiting|downloading|ready>` (Settings ›
 Dictation › Model with that model picked and its download in that state; waiting wants
 `--simulate-cellular`, which makes Hex read the connection as off Wi-Fi),

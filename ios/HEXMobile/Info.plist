@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>BellhopReportKey</key>
+	<string>$(BELLHOP_REPORT_KEY)</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
@@ -67,7 +69,7 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Hex turns what you say into text. Audio stays on this iPhone unless you pick a Remote model in Settings › Dictation, and is deleted once it's transcribed.</string>
+	<string>Hex records dictation and in-person meetings. Dictation audio is deleted after transcription and stays on this iPhone unless you pick a Remote model. Meetings are transcribed on this iPhone and saved until you delete them.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Hex uses Apple's on-device speech recognition to turn what you say into text. It sends nothing you say to a server.</string>
 	<key>NSSupportsLiveActivities</key>
