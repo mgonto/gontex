@@ -164,6 +164,12 @@ nonisolated struct DictationPipeline: Sendable {
     var names: [String] = []
     /// Word replacements, before the learned fixes; empty while Custom vocabulary is off.
     var replacements: [DictationCorrection] = []
+    /// The words the keys learned (`Preferences.keyboardWords`): never a spelling, only
+    /// words a heard name is not mistaken for (`HeardNameSpelling`).
+    var keyboardWords: [String] = []
+    /// The languages (ISO 639) whose word lists say what is no word, for `HeardNameSpelling`:
+    /// nil reads the ones you type and dictate in when a dictation runs.
+    var nameLanguages: [String]?
     var lowercase = false
     /// Settings › Dictation › Format lists (`SpokenLists`), inside the style.
     var formatLists = false
@@ -320,6 +326,7 @@ nonisolated struct DictationPipeline: Sendable {
             translationEngine: translationEngine,
             locale: locale
         )
+        keyboardWords = preferences.keyboardWords
     }
 
     /// Each step's text, for Record typing logs.
@@ -381,10 +388,15 @@ nonisolated struct DictationPipeline: Sendable {
             corrections.filter { !replacedKeys.contains(DictationText.phraseKey($0.heard)) },
             to: replaced
         )
-        let spelled = SoundAlikeSpelling.apply(
-            vocabulary + names,
-            to: VocabularySpelling.apply(vocabulary + DictationCorrections.spellings(names), to: fixed),
-            language: language
+        let spelled = HeardNameSpelling.apply(
+            names,
+            known: vocabulary + keyboardWords,
+            to: SoundAlikeSpelling.apply(
+                vocabulary + names,
+                to: VocabularySpelling.apply(vocabulary + DictationCorrections.spellings(names), to: fixed),
+                language: language
+            ),
+            languages: nameLanguages ?? RemoteTranscriptionLanguages.current(dictation: language).codes
         )
         let protectedTerms = DictationCorrections.recognitionHints(vocabulary: vocabulary, corrections: corrections, names: names)
             + vocabulary.filter { $0.contains("£") }

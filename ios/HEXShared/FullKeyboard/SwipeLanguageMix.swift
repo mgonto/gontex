@@ -31,13 +31,24 @@ nonisolated enum SwipeLanguageMix {
     /// Nats the keyboard's own language starts ahead by.
     static let ownBias = 0.5
     /// The most a reading pays for being in a less likely language, in nats before
-    /// `lmWeight`: past a word or two clearly in one language it stops growing, so the path
-    /// still decides for a word only another language has. Swiping 1,000 words sampled
+    /// `lmWeight`, until the language has settled (`settledPenalty`): past a word or two
+    /// clearly in one language it stops growing, so the path still decides for a word only
+    /// another language has. Swiping 1,000 words sampled
     /// from each of two models on QWERTY, 2.2 keeps a sentence in one language within half a
     /// point of that language's own keyboard and reads the first word after a change of
     /// language 87% of the time (about 83% at 3.2, where the sentence in one language loses
     /// nothing).
     static let maxPenalty = 2.2
+    /// The same once the language has settled: the six words before the cursor and the
+    /// swipes before them all lean one way, as far as leans go (`settledLean` of
+    /// `leanClamp`). A change of language is least likely there, and a short everyday word
+    /// of the other language on the neighbouring key is what the cap let through. Nine days
+    /// of Record typing logs, 1,213 swipes in two languages read again: 171 came that deep
+    /// in one language; this cap put two of them right and none wrong, the two words only
+    /// the other language has among them still read. Raising `maxPenalty` everywhere
+    /// instead put the same one or two right and one to seven wrong (2.6 to 4.0).
+    static let settledPenalty = 5.0
+    static let settledLean = 5.5
     /// How much of the language of what was swiped before carries into a place with no
     /// words to go on (an empty field, a new message in the same conversation).
     static let carryShare = 0.8
@@ -97,13 +108,15 @@ nonisolated enum SwipeLanguageMix {
 
     /// Nats (before `lmWeight`) a reading pays in each language at `leans`, the keyboard's
     /// own first: -ln of each language's share of a softmax over the leans, the keyboard's
-    /// own counted at its head start, capped. With one other language that is the logistic
+    /// own counted at its head start, capped: at `maxPenalty`, or at `settledPenalty` once
+    /// a lean is as strong as `settledLean`. With one other language that is the logistic
     /// in its lean less the head start.
     static func penalties(leans: [Double]) -> [Double] {
         let scores = [ownBias] + leans
         let top = scores.max() ?? 0
         let total = top + log(scores.reduce(0) { $0 + exp($1 - top) })
-        return scores.map { min(maxPenalty, total - $0) }
+        let cap = leans.contains { abs($0) >= settledLean } ? settledPenalty : maxPenalty
+        return scores.map { min(cap, total - $0) }
     }
 
     /// Every language's readings as one list, best first: `own` the keyboard's own

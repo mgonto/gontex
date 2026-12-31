@@ -352,6 +352,7 @@ final class FullKeyboardEngine {
         korean.reset()
         lastSpaceAt = nil
         suggestionSpaceBefore = nil
+        swipeTextWentAway()
         forgetTypingContext()
         tokenTaps.removeAll()
         swipedWord = nil
@@ -386,6 +387,7 @@ final class FullKeyboardEngine {
             if layout.language.isFrench, layout.key(.character(FrenchTyping.key)) != nil { onChange?() }
             return
         }
+        swipeTextWentAway()
         forgetTypingContext()
         lastSpaceAt = nil
         suggestionSpaceBefore = nil

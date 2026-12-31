@@ -123,7 +123,35 @@ extension FullKeyboardEngineTests {
         XCTAssertLessThan(even[0], even[1], "the keyboard's own language starts ahead")
         XCTAssertLessThan(SwipeLanguageMix.penalties(leans: inSpanish)[1], SwipeLanguageMix.penalties(leans: inSpanish)[0])
         XCTAssertLessThan(SwipeLanguageMix.penalties(leans: inEnglish)[0], SwipeLanguageMix.penalties(leans: inEnglish)[1])
-        XCTAssertLessThanOrEqual(SwipeLanguageMix.penalties(leans: [100])[0], SwipeLanguageMix.maxPenalty, "capped, so the path still decides")
+        XCTAssertLessThanOrEqual(SwipeLanguageMix.penalties(leans: [4])[0], SwipeLanguageMix.maxPenalty, "capped, so the path still decides")
+
+        // Deep in one language the other pays more, and still no more than a cap.
+        let settled = SwipeLanguageMix.settledLean
+        XCTAssertEqual(SwipeLanguageMix.penalties(leans: [settled - 0.1])[0], SwipeLanguageMix.maxPenalty)
+        XCTAssertEqual(SwipeLanguageMix.penalties(leans: [SwipeLanguageMix.leanClamp])[0], SwipeLanguageMix.settledPenalty)
+        XCTAssertEqual(SwipeLanguageMix.penalties(leans: [-SwipeLanguageMix.leanClamp])[1], SwipeLanguageMix.settledPenalty)
+        XCTAssertEqual(SwipeLanguageMix.penalties(leans: [100])[0], SwipeLanguageMix.settledPenalty)
+        XCTAssertLessThan(SwipeLanguageMix.penalties(leans: [SwipeLanguageMix.leanClamp])[1], 0.01, "the language it settled in pays nothing")
+        // Six words of one language alone do not settle it: the swipes before them must agree.
+        XCTAssertLessThan(abs(inSpanish[0]), settled)
+        XCTAssertLessThan(
+            abs(try XCTUnwrap(SwipeLanguageMix.leans(before: "creo que tenemos que hablar mañana porque ", own: english, others: [spanish]))[0]),
+            settled
+        )
+
+        // A near tie between a word of each language goes to the settled one.
+        func candidate(_ text: String, _ cost: Double) -> SwipeDecoder.Candidate {
+            SwipeDecoder.Candidate(text: text, cost: cost, geo: cost - 5, lm: 5, lmWeight: 1, isOwnWord: false)
+        }
+        let own = [candidate("it", 10)], other = [candidate("ir", 13)]
+        XCTAssertEqual(SwipeLanguageMix.merge(own: own, others: [other], leans: [5], limit: 2).first?.candidate.text, "it")
+        XCTAssertEqual(SwipeLanguageMix.merge(own: own, others: [other], leans: [6], limit: 2).first?.candidate.text, "ir")
+        // A path that fits only the other language's word still types it.
+        XCTAssertEqual(
+            SwipeLanguageMix.merge(own: [candidate("deploy", 10)], others: [[candidate("desplomó", 16)]], leans: [6], limit: 2)
+                .first?.candidate.text,
+            "deploy"
+        )
     }
 
     /// With one other language a reading pays the logistic in its lean less the keyboard's

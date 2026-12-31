@@ -272,9 +272,10 @@ Taps that aren't text: `action`:
   `dictation_stop` (`from: hex_key_release` when lifting a push-to-talk hold
   ends it), `dictation_cancel`, and `dictation_audio` when an in-keyboard recording's
   first audio arrives: each step of its start in ms after the Hex key's touch-down
-  (`start` the tap or hold that began it, `web_view`, `page`, `script`, `devices`,
-  `getUserMedia`, `microphone`, `audio`, `started`, `first_audio`; a step that did not
-  happen is left out), so a dictation that misses its first words says where the time went;
+  (`start` the tap or hold that began it, `settings` its styles, fixes, names and the keys'
+  words read, `web_view`, `page`, `script`, `devices`, `getUserMedia`, `microphone`, `audio`,
+  `started`, `first_audio`; a step that did not happen is left out), so a dictation that
+  misses its first words says where the time went;
 - `strip_pick` (`x`, `y`: where on the strip a suggestion was tapped, in the keys'
   coordinates, so y is negative above row 1), written beside the `suggestion` edit;
 - `tools_open`, `tools_close` (the bar's arrow), `tool` (`tool`: `clipboard`, `style`,
@@ -373,8 +374,9 @@ the reading that led before your most used words changed it (null when they didn
 (`stood`, `retried` or `picked`: how the keyboard came to know the word the swipe
 meant), `touches` (how many of its points taught a key: its ends and turns), `gain`
 (how much better the map as it stood explained those touches than the keys without
-it, in nats a touch; negative is worse) and `active` (whether swipes on these keys read
-the map now). No word, key or coordinate is in it.
+it, in nats a touch; negative is worse), `active` (whether swipes on these keys read
+the map now) and `sent: true` when the message being sent, not a word after it, showed
+that the swipe's word stood. No word, key or coordinate is in it.
 
 `ui(action: "swipe_unlearn")` is written when the map takes the lesson learned last back:
 `reason` (`deleted`: a delete reached its word; `rewritten`: Smart context autocorrect

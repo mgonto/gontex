@@ -887,13 +887,23 @@ I type and Adaptive touch as before, and the swipes' side follows Learn how I ty
     the word that goes in there next and stands, if the swipe was read as that word among
     its readings, whether it comes from swiping again or from tapping it in. The same
     goes for a word that had stood: often a wrong word is seen only once the next one is
-    swiped, and both are deleted. When a delete reaches into the word learned last, the map
+    swiped, and both are deleted. A swiped word made into another by hand where it stands,
+    some of its letters deleted and others tapped, is put right the same way ("tip" made
+    "top"; letters added to it are an ending and say nothing against it,
+    `SwipeLessons.rewritten`). When a delete reaches into the word learned last, the map
     takes that lesson back, and its swipe waits for the word that goes in there instead
     (`SwipeLessons.erasing`). Only the word learned last is followed, and not once the
-    cursor moves. Delete followed by nothing, by another place, or by a word the path was
-    never read as teaches nothing; so does a word edited afterwards, and the last word of a
-    message, which nothing follows. Smart context autocorrect rewriting a swiped word after the
-    next one takes its lesson back (`swipeLessonRewritten`).
+    cursor moves. The last word of a message has no word after it: it stands once the
+    message is sent with it in place, which the keyboard sees as the app emptying a field
+    that had text, at once or as the keyboard comes back (`Ending.sent`,
+    `textTheHostTookAway`), and nothing that message taught is taken back by a delete in
+    the next one. Of 1,105 swipes in nine days of Record typing logs 467 had taught
+    nothing, 287 of them only because the message was sent before another word followed:
+    246 words kept, 29 readings picked in the strip and 11 swipes made again. Delete
+    followed by nothing or by another place teaches nothing; so does a word edited
+    afterwards. A word tapped in that the path was never read as teaches the map nothing
+    either, but counts as a swipe put right (below). Smart context autocorrect rewriting a
+    swiped word after the next one takes its lesson back (`swipeLessonRewritten`).
   - **What a swipe teaches:** where it went down for the word's first key, where it lifted
     for the last, and where the path turned for each key between that the word turns at
     by 60° or more: the path's own change of direction of 45° or more nearest that key
@@ -1105,9 +1115,11 @@ off, nothing is counted and the keys read as without it.
   clearly which word it is stays that word.
 - **Swipes you put right (`WordUseStore.noteCorrection`, `WordLeans.correctionNats`):** a
   swipe that typed one word and stood as another, because you picked another reading in the
-  strip, took it back and swiped again, or tapped the word in there, counts for the word
-  it meant and against the word it typed, once the word that replaced it stood
-  (`SwipeLessons`, the same lesson the swipe map learns from). Both counts are kept beside
+  strip, took it back and swiped again, tapped the word in there or changed its letters by
+  hand, counts for the word it meant and against the word it typed, once the word that
+  replaced it stood or its message was sent (`SwipeLessons`, the same lesson the swipe map
+  learns from). A word tapped in counts even when the swipe was never read as it, which is
+  when the lean is needed most: the map learns nothing from that path. Both counts are kept beside
   the uses and halve every 30 days as they do. The word you put swipes right to gains
   ln(1 + corrections), the larger of that and its gain as a word you use (a correction is a
   use too); a word swipes typed and you took back oftener than you ever kept it loses
@@ -1216,7 +1228,14 @@ and fourth. Each language keeps its own `SwipeDecoder` on the same keys (an acce
 letter or ñ without a key of its own is read on its base letter's, as ever), each list
 is ranked as it is alone, and `SwipeLanguageMix` merges them: a reading pays up to 2.2
 nats (times the language weight) for being in a less likely language, -ln of its
-language's share of a softmax over the languages. The words before the cursor decide
+language's share of a softmax over the languages, and up to 5 once the language is
+settled (`settledLean`: a lean of 5.5 nats or more, which the six words before the cursor
+can't reach alone, so the message before was in that language too). There a near tie
+between a word of that language and one of another goes to the language you are writing
+in, and a word only the other language has is still read: its path says so by more than
+5 nats. Nine days of Record typing logs, 1,213 swipes read again by the decoders: 171
+were that deep in one language, two went right that had gone wrong and none the other
+way; the same cap everywhere put one or two right and one to seven wrong. The words before the cursor decide
 that (each word says up to 1.5 nats for each other language against the leading one, by
 which list has it and how often, the nearest counting most, six back at most); the
 leading language starts half a nat ahead; and with no words to go on (a new message),

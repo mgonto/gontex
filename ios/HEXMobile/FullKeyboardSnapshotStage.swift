@@ -849,6 +849,14 @@ class FixtureTextTarget: KeyboardTextTarget {
     func adjustTextPosition(byCharacterOffset offset: Int) {
         cursorIndex = max(0, min(text.count, cursorIndex + offset))
     }
+
+    /// The host empties the field, as most apps do when a message is sent.
+    func send() {
+        text = ""
+        cursorIndex = 0
+        selectedText = nil
+        onTextDidChange?()
+    }
 }
 /// Per-frame samples of the recording strip (`--motion-trace`), written as
 /// NDJSON to Documents/motion-trace.ndjson; `t` is scene time (real time over `--motion-slow`).

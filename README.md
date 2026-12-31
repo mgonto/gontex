@@ -25,6 +25,9 @@ Labs that is off until you turn it on:
   naming a language; a language that cannot join (another script, or no swipe
   model) keeps its own stop on the space bar. The first language in Settings ›
   Keyboard › Languages gives the keys and leads autocorrect; reorder them there.
+  Deep in a stretch of one language (this message and the one before), a
+  swipe that could be a word of either goes to that language; a word only the
+  other has is still read.
   French, Polish, Italian, Portuguese and Norwegian join while Labs › Swipe
   typing in more languages is on, as it is until you turn it off. See
   [`ios/docs/keyboard.md`](ios/docs/keyboard.md#swipe-typing-settings--keyboard--swipe-typing).
@@ -63,7 +66,9 @@ Labs that is off until you turn it on:
   suggestions while you type do too. A word typed right is never changed by it.
   It learns from the swipes you put right as well: the word you keep correcting
   a swipe to gains, and the word swipes keep typing and you keep taking back
-  loses ("si" where a swipe wrote "su").
+  loses ("si" where a swipe wrote "su"). A word you tap in where a swipe was
+  wrong counts even when the swipe was never read as it, and so does one you
+  fix by hand letter by letter.
   Settings › Privacy lists them under Learn how I type as "Words you use most";
   "Delete what Hex learned" erases the count, and turning Learn how I type off
   stops it. See
@@ -87,8 +92,20 @@ Labs that is off until you turn it on:
   don't have, or one written with a capital that is no everyday word; slips
   between everyday words are left alone. The words the keys learn go to
   dictation too (Keyboard words in dictation, below), so both share one set
-  of your words. Typing insights lists the names, each with a switch. See
+  of your words. Typing insights lists the names, each with a switch. A later
+  dictation that hears the name as something that is no word ("Zorvex" as
+  "Sorbex", or as two words that spell it) is written as the name, on the
+  iPhone, whichever speech model heard it; a word any of your languages has
+  is never rewritten that way. See
   [`ios/docs/dictation.md`](ios/docs/dictation.md#names-you-corrected-with-learn-how-i-type).
+- **In-keyboard dictation asks for the microphone before it reads its
+  settings** (always on). A dictation read its settings and your learned words
+  first; now the microphone is asked for at once and they are read meanwhile.
+  That is a small part of the half second between the tap and the first audio
+  (3 ms in the simulator, 26 ms the first time a keyboard dictates; not yet
+  measured on an iPhone), and the microphone still opens only when you tap or
+  hold. Record typing logs writes the new step (`settings`), so a log says what
+  it costs on yours. See [`ios/docs/dictation.md`](ios/docs/dictation.md).
 - **Keyboard words in dictation** (always on). The words
   the keyboard learned from you (a name you kept over an autocorrection, a word
   of your own you keep typing) are handed to dictation as words to listen for.
@@ -174,7 +191,9 @@ Labs that is off until you turn it on:
   from swipes alone, and reads your next swipes against that instead of the
   keys as drawn; taps teach it nothing and it teaches taps nothing. It learns
   from what happens to a swiped word: left alone, replaced by another reading
-  from the strip, or deleted and swiped or typed again. A map is read only
+  from the strip, or deleted and swiped or typed again. The last word of a
+  message counts once the message is sent, where before it taught nothing
+  because no word followed it (a quarter of all swipes). A map is read only
   after about 25 swipes on a keyboard and only while swipes read better with
   it. A foldable iPhone has four maps: taps and swipes, folded and unfolded.
   Reset touch learning clears it. In tests that swipe the way a thumb does it
