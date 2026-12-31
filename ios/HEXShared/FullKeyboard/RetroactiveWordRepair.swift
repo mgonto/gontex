@@ -18,6 +18,8 @@ enum RetroactiveWordRepair {
         var word: String
         var deltaTouch: Double
         var kind: Kind
+        /// Full decoder cost behind the winner, only for a swipe's original second choice.
+        var swipeGap: Double? = nil
     }
 
     struct UndoUnit: Equatable {

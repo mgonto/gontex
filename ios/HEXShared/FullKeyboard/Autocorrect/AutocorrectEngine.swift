@@ -710,6 +710,15 @@ final class AutocorrectEngine {
             let lean = languageLean(partner, token: token)
             let ordered = lean < 0 ? [mine] : lean > 0 ? [theirs]
                 : (0..<max(mine.count, theirs.count)).map { i in [mine, theirs].compactMap { i < $0.count ? $0[i] : nil } }
+            // Prefer just restoring an accent to completing a longer word. Leave
+            // learned spellings, the literal and what space puts in alone.
+            if autoFix == nil, allowAuto, isEnabled, token.count >= 3,
+               let first = ordered.joined().first, first.count > token.count, first.lowercased().hasPrefix(lower),
+               let accent = ordered.joined().first(where: {
+                   $0.count == token.count && $0.lowercased() != lower && TypingDecoder.withoutAccents($0.lowercased()) == lower
+               }), !isOwnSpelling(first), !isVocabularySpelling(first) {
+                pool.append(accent)
+            }
             for item in ordered.joined()
             where pool.count < 2 && !pool.contains(where: { $0.caseInsensitiveCompare(item) == .orderedSame }) {
                 pool.append(item)
@@ -941,6 +950,13 @@ final class AutocorrectEngine {
             return ownReplacement(for: token)
         }
         let lean = languageLean(partner, token: token)
+        // A common short word of the other language is stronger evidence than a
+        // transposition at the start of a sentence ("ni idea" on English keys).
+        if token.count == 2, partner.language.commonTwoLetterWords.contains(token.lowercased()),
+           lean == 0 || Self.startsSentence(before: beforeInput ?? "", token: token) {
+            lastFixLanguage = nil
+            return nil
+        }
         // One-letter words are left to the keyboard's own language: `UITextChecker` takes
         // every letter as a word, so English "i" would never become "I" beside French.
         if token.count >= 2, partner.knowsAsTyped(token), Self.hasVowel(token) {

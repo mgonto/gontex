@@ -1035,11 +1035,21 @@ not be there.
   and the model prefers the reading by 5.5 nats, or 3.2 for the same letters, with the
   taps' count against it taken off (`NeuralRepairPolicy`). Delete or the strip takes it back
   in one tap and it is left alone for the session, as the keyboard's own repairs.
+- **A close swipe** gets one earlier check when the next word is finished by
+  tapping or swiping. The original second reading has to be within 5 decoder
+  points of the winner. Each active typing model (the main language and its
+  bilingual partner) scores how much more likely the new word becomes after
+  each reading. The best gain for the second reading must beat the best gain
+  for the winner by 1.5 nats after accounting for the original lead. This can
+  turn "bien trabajo" into "buen trabajo" even at the beginning of a line.
+  It skips retries, picked words, personal spellings, a winner changed by
+  personalization and pairs differing only in accents. The field, cursor,
+  five-second limit and undo checks are the same as for the neural model.
 - **Never read:** a secure, password, one-time code, card, address or username field, or one
   that turns autocorrection off (`FullKeyboardEngine.allowsTypingLM`, the fields Learn how I
-  type stays out of): there nothing is handed over and what was held is dropped. The first
-  word of a text or a line stays with the typing model both ways: a model that reads left
-  to right has nothing to read there.
+  type stays out of): there nothing is handed over and what was held is dropped. The
+  first word of a text or line uses only the bundled typing models, including
+  their word pairs once a second word follows.
 
 ## Words fix themselves as you type (Settings › Labs › Words fix themselves as you type)
 
@@ -1443,7 +1453,13 @@ count for a language when only its dictionary knows them, or, from three letters
 both do but only its typing model has them among its commonest (iOS's French and German
 dictionaries take "the", "you", "your" and "please"). Once they are the keyboard's own
 language, a word the other dictionary knows still gets its sure fixes (a missing
-apostrophe or common slip from `unambiguousFixes`, a two-letter slip); a word without
+apostrophe or common slip from `unambiguousFixes`, a two-letter slip).
+At the start of a sentence or with no clear language, a common two-letter
+word in the other language stays as typed ("ni idea" on English keys).
+The strip favors an accent-only reading over a longer completion, leaving
+what Space inserts alone. Near a letter border after a space within a sentence,
+the words before it weight each language's first-letter frequencies. Inside
+the word, both languages count equally when both know the prefix. A word without
 a vowel never counts as the other's ("dk", "tkm" are abbreviations there); the other's
 name guesses ("Zuri" for "Ziri") are never fixes; Spatial autocorrect may still read the
 taps as another word, counting the other's word as one it changes only on its valid-word
