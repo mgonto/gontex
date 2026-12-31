@@ -257,6 +257,21 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(stands("oh hello ... big", "big", .typed), false, "too much between them")
         XCTAssertEqual(stands("so oh hello big", "big", .typed), false, "the text before it changed")
 
+        // The message sent with it in place: nothing will follow its last word.
+        XCTAssertEqual(stands("oh hello", "hello", .sent), true, "the last word of the message")
+        XCTAssertEqual(stands("oh hello?", nil, .sent), true)
+        XCTAssertEqual(stands("oh hello big", "big", .sent), true, "a tapped word after it, never finished")
+        XCTAssertEqual(stands("oh hell", "hell", .sent), false)
+        XCTAssertEqual(stands("oh", "oh", .sent), false, "it was taken out before the message went")
+
+        // Made into another word by hand where it went in: the swipe meant that word.
+        XCTAssertEqual(SwipeLessons.rewritten(staged, as: "help", in: "oh help")?.word, "help")
+        XCTAssertEqual(SwipeLessons.rewritten(staged, as: "help", in: "oh help")?.rejected, ["hello"])
+        XCTAssertEqual(SwipeLessons.rewritten(staged, as: "help", in: "oh help")?.quality, .retried)
+        XCTAssertNil(SwipeLessons.rewritten(staged, as: "hellos", in: "oh hellos"), "letters added: the swipe did type it")
+        XCTAssertNil(SwipeLessons.rewritten(staged, as: "help", in: "so oh help"), "somewhere else")
+        XCTAssertNil(SwipeLessons.rewritten(staged, as: "big", in: "oh hello big"))
+
         // Long text is known by its end.
         let long = lesson(after: String(repeating: "word ", count: 20) + "hello")
         XCTAssertFalse(long.whole)
@@ -266,7 +281,7 @@ extension FullKeyboardEngineTests {
     }
 
     /// The whole of it on the keys: a swipe teaches nothing until the next word shows its
-    /// word stood, and the last word of a message, which nothing follows, teaches nothing.
+    /// word stood.
     func testASwipeIsLearnedOnceItsWordStood() throws {
         let (field, plane, map) = try learningSwipeKeyboard()
         swipe("hello", on: plane)
@@ -299,9 +314,90 @@ extension FullKeyboardEngineTests {
         XCTAssertNil(plane.engine.swipeMapProfile, "two swipes are far from enough to read the map")
     }
 
+    /// The last word of a message has no word after it to show it stood: the message being
+    /// sent with it in place does, when the app empties its field. A reading picked in the
+    /// strip, a swipe made again and a word tapped in right before sending are learned too.
+    func testAMessageSentWithTheSwipedWordInPlaceShowsItStood() throws {
+        var (field, plane, map) = try learningSwipeKeyboard()
+        swipe("hello", on: plane)
+        XCTAssertTrue(map.model.planes.isEmpty)
+        field.send()
+        plane.engine.textDidChange()
+        XCTAssertEqual(map.model.planes.first?.swipes, 1)
+        XCTAssertEqual(map.model.planes.first?.keys["h"]?.n, 1)
+        XCTAssertNil(plane.engine.swipeRetries.lessons.staged)
+
+        // Deleting in the next message takes nothing back from the one that went.
+        swipe("hello", on: plane)
+        tap(.delete, on: plane)
+        XCTAssertEqual(field.text, "")
+        XCTAssertEqual(map.model.planes.first?.swipes, 1)
+        swipe("world", on: plane)
+        field.send()
+        plane.engine.textDidChange()
+        XCTAssertEqual(map.model.planes.first?.swipes, 2, "only the word that went: the one taken back was never read as it")
+        XCTAssertEqual(map.model.planes.first?.keys["h"]?.n, 1)
+
+        // An app that swaps its field for an empty one instead.
+        (field, plane, map) = try learningSwipeKeyboard()
+        swipe("hello", on: plane)
+        tap(.space, on: plane)
+        field.send()
+        plane.engine.configureForField()
+        XCTAssertEqual(map.model.planes.first?.swipes, 1)
+
+        // A reading picked in the strip, then sent.
+        (field, plane, map) = try learningSwipeKeyboard("so")
+        swipe(["two", "yep", "tip"], through: "yep", on: plane)
+        plane.engine.acceptSuggestion(try XCTUnwrap(plane.engine.suggestions.first { $0.replacement == "yep" }))
+        field.send()
+        plane.engine.textDidChange()
+        XCTAssertEqual(map.model.planes.first?.swipes, 1)
+        XCTAssertEqual(map.model.planes.first?.keys["y"]?.n, 2)
+
+        // Taken back and swiped again, then sent.
+        (field, plane, map) = try learningSwipeKeyboard("so")
+        swipe(["two", "yep", "tip"], through: "yep", on: plane)
+        tap(.delete, on: plane)
+        swipe(["two", "yep", "tip"], through: "yep", on: plane)
+        XCTAssertEqual(field.text, "so yep")
+        field.send()
+        plane.engine.textDidChange()
+        XCTAssertEqual(map.model.planes.first?.swipes, 2)
+        XCTAssertEqual(map.model.planes.first?.keys["y"]?.n, 2.5)
+
+        // Taken back and tapped in, then sent with no space after it.
+        (field, plane, map) = try learningSwipeKeyboard("so")
+        swipe(["the", "they", "then"], through: "they", on: plane)
+        tap(.delete, on: plane)
+        tap(.space, on: plane)
+        for letter in "they" { tap(.character(String(letter)), on: plane) }
+        XCTAssertTrue(map.model.planes.isEmpty)
+        field.send()
+        plane.engine.textDidChange()
+        XCTAssertEqual(map.model.planes.first?.swipes, 1)
+        XCTAssertEqual(map.model.planes.first?.keys["y"]?.n, 1.5)
+
+        // The cursor moved, or the word was taken out before the message went: nothing.
+        (field, plane, map) = try learningSwipeKeyboard("so")
+        swipe("hello", on: plane)
+        field.adjustTextPosition(byCharacterOffset: -3)
+        plane.engine.textDidChange()
+        XCTAssertTrue(map.model.planes.isEmpty)
+        field.send()
+        plane.engine.textDidChange()
+        XCTAssertTrue(map.model.planes.isEmpty, "the keys no longer know what the text was")
+        (field, plane, map) = try learningSwipeKeyboard("so")
+        swipe("hello", on: plane)
+        tap(.delete, on: plane)
+        field.send()
+        plane.engine.textDidChange()
+        XCTAssertTrue(map.model.planes.isEmpty)
+    }
+
     /// Delete takes a swiped word back: its swipe did not mean it. The swipe meant the word
     /// that goes in there next and stands, if it was read as that word among others: the
-    /// next swipe's, or one tapped in. Anything else, and the swipe teaches nothing.
+    /// next swipe's, or one tapped in. Anything else, and the swipe teaches the map nothing.
     func testASwipeTakenBackMeantTheWordThatReplacedIt() throws {
         // Swiped again there: both swipes meant the word that stood.
         var (field, plane, map) = try learningSwipeKeyboard("so")
@@ -420,6 +516,37 @@ extension FullKeyboardEngineTests {
         tap(.space, on: plane)
         XCTAssertEqual(field.text, "so they ")
         XCTAssertEqual(counts(store), ["they": [1, 0], "the": [0, 1]])
+
+        // A word tapped in that the swipe was never read as: nothing for the map, and counted.
+        (field, plane, store) = try keyboard()
+        swipe(["the", "they", "then"], through: "they", on: plane)
+        tap(.delete, on: plane)
+        tap(.space, on: plane)
+        for letter in "what" { tap(.character(String(letter)), on: plane) }
+        tap(.space, on: plane)
+        XCTAssertEqual(field.text, "so what ")
+        XCTAssertEqual(counts(store), ["what": [1, 0], "the": [0, 1]])
+        XCTAssertTrue(try XCTUnwrap(plane.engine.swipeMap).model.planes.isEmpty)
+
+        // Made into another word by hand: its last letters deleted and tapped again.
+        (field, plane, store) = try keyboard()
+        swipe(["tip", "top", "to"], through: "top", on: plane)
+        tap(.character("q"), on: plane)
+        while field.text != "so t" { tap(.delete, on: plane) }
+        for letter in "op" { tap(.character(String(letter)), on: plane) }
+        XCTAssertEqual(counts(store), [:], "until the word ends")
+        tap(.space, on: plane)
+        XCTAssertEqual(field.text, "so top ")
+        XCTAssertEqual(counts(store), ["top": [1, 0], "tip": [0, 1]])
+        XCTAssertEqual(try XCTUnwrap(plane.engine.swipeMap).model.planes.first?.keys["p"]?.n, 1.5, "the swipe had read it too")
+
+        // Put right, then sent.
+        (field, plane, store) = try keyboard()
+        swipe(["two", "yep", "tip"], through: "yep", on: plane)
+        plane.engine.acceptSuggestion(try XCTUnwrap(plane.engine.suggestions.first { $0.replacement == "yep" }))
+        field.send()
+        plane.engine.textDidChange()
+        XCTAssertEqual(counts(store), ["yep": [1, 0], "two": [0, 1]])
 
         // A swipe that stood as it was read counts neither way, and nothing does without the list.
         (field, plane, store) = try keyboard()

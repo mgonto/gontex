@@ -174,11 +174,18 @@ nonisolated struct SwipeMapTrace: Sendable {
 /// - another reading was picked for it in the strip, and that one stood;
 /// - delete took it back and the next swipe there typed a word that stood, or the word
 ///   was tapped in instead: the swipe taken back meant that word too, if the decoder had
-///   read it as that word among others.
-/// A word taken back with nothing after it, or with something its path never read as, and
-/// the last word of a message, which nothing follows, teach nothing. A word that stood and
-/// is deleted right after, with the word that followed it, did not: what its swipe taught
-/// is taken back (`erasing`), and the swipe waits for the word that goes in there instead.
+///   read it as that word among others;
+/// - some of its letters were deleted and others tapped in their place: the same, with the
+///   word it was made into (`rewritten`);
+/// - the message was sent with it in place (`Ending.sent`): nothing follows the last word
+///   of a message, and a correction made right before sending is as much a correction.
+///   Nine days of Record typing logs: of 1,105 swipes 287 were followed by nothing but the
+///   send, 29 of them readings picked in the strip and 11 swipes made again.
+/// A word taken back with nothing after it teaches nothing. One its path was never read
+/// as teaches the map nothing, and still counts as a swipe put right (`Lesson.rejected`).
+/// A word that stood and is deleted right after, with the word that followed it, did not:
+/// what its swipe taught is taken back (`erasing`), and the swipe waits for the word that
+/// goes in there instead.
 @MainActor
 final class SwipeLessons {
     enum Quality: String {
@@ -195,7 +202,8 @@ final class SwipeLessons {
 
     struct Lesson {
         /// The swipe that typed the word, then the swipes before it at the same place whose
-        /// words were taken back.
+        /// words were taken back. For a word tapped in there, only the swipes read as it
+        /// among others, which may be none: the lesson then only counts (`rejected`).
         var traces: [SwipeMapTrace]
         var word: String
         /// How the first trace's word came to be: the others are always `retried`.
@@ -295,35 +303,69 @@ final class SwipeLessons {
         case corrected
         /// A swipe is going in after it.
         case swipe
+        /// The host emptied the field with the word in it, as most apps do when a message
+        /// is sent: the last word ends there, and nothing will follow it.
+        case sent
     }
 
     /// A word ended at the cursor (`FullKeyboardEngine.ownWordEnded`): `before` is the text
     /// up to its end, or with `corrected` up to its start, and `token` the word when it
     /// stays as typed. Returns what can be learned now: the staged word once a word after
-    /// it is finished with it still in place, and the swipes taken back here if `token`,
-    /// tapped where they went in, is a word they were read as.
+    /// it is finished with it still in place, or the message is sent with it in place; the
+    /// word it was rewritten into by hand; and the swipes taken back here, put right to
+    /// `token` tapped where they went in.
     func wordEnded(before: String, token: String?, ending: Ending) -> [Lesson] {
         var out: [Lesson] = []
         let token = token.flatMap { $0.isEmpty ? nil : $0 }
+        let byHand = ending == .typed || ending == .sent
         if let lesson = staged, let stood = Self.stands(lesson, in: before, token: token, ending: ending) {
-            if stood { out.append(lesson) }
+            if stood {
+                out.append(lesson)
+            } else if byHand, let token, let fixed = Self.rewritten(lesson, as: token, in: before) {
+                out.append(fixed)
+            }
             staged = nil
         }
         // A swipe going in is `typed`'s to match with the swipes taken back.
         guard ending != .swipe, let taken = takenBack else { return out }
-        guard ending == .typed else {
+        guard byHand else {
             takenBack = nil
             return out
         }
         guard let token, before.hasSuffix(token) else { return out }
         // Back where the swipe went in, the word before it ends again: a space, say.
         if Self.trimmed(Substring(before)) == taken.place { return out }
-        let fits = taken.traces.filter { $0.candidates.contains(token.lowercased()) }
-        if Self.trimmed(before.dropLast(token.count)) == taken.place, !fits.isEmpty {
-            out.append(Self.lesson(fits, word: token, quality: .retried, before: before, rejected: taken.words))
+        if Self.trimmed(before.dropLast(token.count)) == taken.place {
+            out.append(Self.putRight(taken.traces, to: token, before: before, rejected: taken.words))
         }
         takenBack = nil
         return out
+    }
+
+    /// The lesson of swipes whose words (`rejected`) gave way to `token`, tapped where they
+    /// went in: the swipes read as `token` among others meant it, and teach the map; the
+    /// others only count as swipes put right to it.
+    private static func putRight(_ traces: [SwipeMapTrace], to token: String, before: String, rejected: [String]) -> Lesson {
+        lesson(
+            traces.filter { $0.candidates.contains(token.lowercased()) }, word: token, quality: .retried, before: before,
+            rejected: rejected
+        )
+    }
+
+    /// `lesson`'s word made into `token` by hand where it went in, some of its letters
+    /// deleted and others tapped: the swipe meant `token`, as when delete takes the whole
+    /// word back and it is tapped in (Record typing logs: a two-letter word swiped one key
+    /// off, its last letter deleted and tapped again). Nil when `token` is somewhere else,
+    /// and when it is the swiped word with letters added, a plural or an ending tapped on,
+    /// which the swipe did type.
+    static func rewritten(_ lesson: Lesson, as token: String, in before: String) -> Lesson? {
+        let word = lesson.word.lowercased()
+        guard before.hasSuffix(token), !token.lowercased().hasPrefix(word), lesson.tail.lowercased().hasSuffix(word) else {
+            return nil
+        }
+        let start = before.dropLast(token.count), was = lesson.tail.dropLast(word.count)
+        guard lesson.whole ? start == was : !was.isEmpty && start.hasSuffix(was) else { return nil }
+        return putRight(lesson.traces, to: token, before: before, rejected: [lesson.word] + lesson.rejected)
     }
 
     func forget() {
@@ -333,9 +375,9 @@ final class SwipeLessons {
     }
 
     /// Whether `lesson`'s word is shown to have stood by the word ending now: true when a
-    /// later word ends with it still where it went in, false when it is no longer there,
-    /// nil when it is the swiped word itself that ends (a space or a mark after it), which
-    /// shows nothing yet.
+    /// later word ends with it still where it went in, or the message is sent with it
+    /// there, false when it is no longer there, nil when it is the swiped word itself that
+    /// ends (a space or a mark after it), which shows nothing yet.
     static func stands(_ lesson: Lesson, in before: String, token: String?, ending: Ending) -> Bool? {
         /// Whether `text`, less the space and marks it ends in, ends as the text did right
         /// after the swiped word.
@@ -352,7 +394,7 @@ final class SwipeLessons {
         let text = Substring(before)
         let later = token.map { before.hasSuffix($0) && follows(before.dropLast($0.count), separated: true) } ?? false
         switch ending {
-        case .swipe: return follows(text, separated: false) || later
+        case .swipe, .sent: return follows(text, separated: false) || later
         case .corrected: return follows(text, separated: true)
         case .typed:
             if lesson.whole ? before == lesson.tail : before.hasSuffix(lesson.tail) { return nil }

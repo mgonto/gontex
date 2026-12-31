@@ -589,30 +589,15 @@ final class KeyboardLocalDictation {
         let jobID = UUID().uuidString
         let requestedAt = Date()
         let requestedTime = requestedAt.timeIntervalSince1970
-        let preferences = DictationPipeline.Preferences.current(
-            style: KeyboardBridge().style,
-            corrections: corrections(),
-            names: names()
-        )
-        let job = Job(id: jobID, document: currentDocument(), preferences: preferences)
-        let timeline = CaptureTimeline(
-            pressedAt: min(pressedAt ?? requestedTime, requestedTime),
-            requestedAt: requestedTime
-        )
-        let state = CapturingState(
-            job: job,
-            requestedAt: requestedTime,
-            watch: KeyboardCaptureWatch(startedAt: requestedTime),
-            resources: .awaitingAudioSession(timeline: timeline)
-        )
         guard let capture = acquireCaptureForStart(in: host) else {
             fail(UserFacingError.Context.microphone.fallback, detail: "No memory or slot for secondary capture web view")
             return nil
         }
-        setSession(armed ? .armed(.capturing(state)) : .active(state))
-        capture.onEvent = { [weak self] event in
-            self?.handle(event, jobID: jobID, requestedAt: requestedAt)
-        }
+        // The microphone is chosen first, off the main thread, while the job's settings are
+        // read here: read first, they stood between the tap and the microphone (the keys'
+        // learned words are looked up in every typing model: 3 ms for a list of 700 in the
+        // simulator, 26 ms the first time a keyboard dictates). The page is asked to start
+        // back on the main thread, so after this function has set the session.
         let voiceIsolationEnabled = VoiceIsolationSettings().isEnabled
         let label = armed ? ", touch-down" : ""
         Self.audioSessionQueue.async { [weak self, weak capture] in
@@ -631,6 +616,27 @@ final class KeyboardLocalDictation {
                     )
                 }
             }
+        }
+        let preferences = DictationPipeline.Preferences.current(
+            style: KeyboardBridge().style,
+            corrections: corrections(),
+            names: names()
+        )
+        let job = Job(id: jobID, document: currentDocument(), preferences: preferences)
+        let timeline = CaptureTimeline(
+            pressedAt: min(pressedAt ?? requestedTime, requestedTime),
+            requestedAt: requestedTime,
+            settingsAt: Date().timeIntervalSince1970
+        )
+        let state = CapturingState(
+            job: job,
+            requestedAt: requestedTime,
+            watch: KeyboardCaptureWatch(startedAt: requestedTime),
+            resources: .awaitingAudioSession(timeline: timeline)
+        )
+        setSession(armed ? .armed(.capturing(state)) : .active(state))
+        capture.onEvent = { [weak self] event in
+            self?.handle(event, jobID: jobID, requestedAt: requestedAt)
         }
         return jobID
     }

@@ -19,18 +19,23 @@ struct CaptureSteps {
 struct CaptureTimeline {
     let pressedAt: TimeInterval
     let requestedAt: TimeInterval
+    /// When the job had read its settings (styles, fixes, names, the keys' words), which it
+    /// does on the main thread while the microphone is chosen off it.
+    let settingsAt: TimeInterval?
     private var stages: [(String, TimeInterval?)] = []
     private var bufferSeconds: TimeInterval = 4096.0 / 48_000
 
-    init(pressedAt: TimeInterval, requestedAt: TimeInterval) {
+    init(pressedAt: TimeInterval, requestedAt: TimeInterval, settingsAt: TimeInterval? = nil) {
         self.pressedAt = pressedAt
         self.requestedAt = requestedAt
+        self.settingsAt = settingsAt
     }
 
     mutating func noteStarted(capture: KeyboardWebCapture, steps: CaptureSteps, sampleRate: Double, bufferFrames: Double = 1024) {
         bufferSeconds = bufferFrames / max(8_000, sampleRate)
         stages = [
             ("start", requestedAt),
+            ("settings", settingsAt),
             ("web view", capture.createdAt),
             ("page", capture.loadedAt),
             ("script", capture.scriptAt),

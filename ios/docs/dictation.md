@@ -40,7 +40,12 @@ it. Three days of Record typing logs, 170 in-keyboard dictations: 572 ms from th
 the first audio at the median, 394 at the tenth and 671 at the ninetieth, 861 at most,
 so a word or two said right at the tap is not recorded. The typing log now has each
 step of a start (`dictation_audio`, [`typing-logs.md`](typing-logs.md)), to say where
-that time goes before any of it is cut. iOS ends a keyboard that passes
+that time goes before any more of it is cut. One part needed no log: a start read the
+dictation's settings (styles, fixes, names, and the keys' learned words, each looked up
+in every typing model) before it asked for the microphone; now the microphone is chosen
+first, off the main thread, while they are read (`settings` in the log's steps: 3 ms for
+700 learned words in the simulator, 26 ms the first time a keyboard dictates). The
+microphone still opens only once the tap or hold commits. iOS ends a keyboard that passes
 its memory limit (about 60–90 MB depending on the model), so while less is left
 than starting needs (`os_proc_available_memory`: 32 MB for the first
 dictation, 24 MB once the capture web view is loaded) Dictate and the Hex key
@@ -741,7 +746,29 @@ it is a word of your dictionary, for dictation and for the keys:
   where the speech model wrote a name its commonest way (`SoundAlikeSpelling`), whether
   or not Custom vocabulary is on. A name kept in lower case (you wrote it so, or
   corrected it where a sentence starts) is no spelling, and changes nothing in a
-  transcript.
+  transcript that heard it right.
+- **Written again when it is misheard as no word** (`HeardNameSpelling`, after the
+  spellings above, in every language, on every engine, on the iPhone). The next
+  dictation hears the name another way, so neither a learned fix nor a spelling catches
+  it. What was heard is rewritten as the name only where nothing is lost: one word that
+  no word list of your languages has, when it sounds as the name does or is one sound off
+  a name of five sounds or more, two off one of seven ("Zorvex" heard as "Sorbex" or
+  "Sorvek"); or two words in a row, with a space, a full stop or a hyphen between, that
+  together spell it, within the same edits when neither is a word and exactly when one
+  is ("Zorvexio" heard as "Zorvex io"). Sounds are compared as a speech service confuses
+  them whatever the language (`HeardNameSpelling.sounds`: b and v, s and z and a soft c,
+  k and a hard c and q, the hushing j, sh, ch and y before a vowel, no h, doubled letters
+  single). An everyday word is never rewritten by itself, however near the name ("cloud"
+  stays "cloud": only the speech service, which has the name as a hint, can tell those
+  apart), nor a word that is another name, a vocabulary term or a word the keys learned,
+  nor anything with a digit; two names equally near leave the words as heard. The name
+  goes in as you wrote it, and one kept in lower case takes the capital of what was
+  heard. Nine days of Record typing logs, 312 dictations and 4,466 words, each name known
+  only from its first correction on: three later mishearings put right and nothing else
+  rewritten. With every name known from the start, 13 of the 23 mishearings and one word
+  that had been left alone; the other ten were heard as everyday words or with a digit.
+  Without the sound classes the same edits caught 7, and a looser rule that also took
+  rare capitalised words rewrote four that were right.
 - **Known to the keys.** Its words reach the keys with the learned fixes' own
   (`TypingLearning.dictationWords`): never autocorrected away, spelled your way on
   space, completed in the strip and read by Swipe typing. The other way round is
