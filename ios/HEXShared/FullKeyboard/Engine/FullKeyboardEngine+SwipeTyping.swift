@@ -391,7 +391,9 @@ extension FullKeyboardEngine {
         let repairCandidates: [RetroactiveWordRepair.Candidate] = if autocorrect.typingLMReadsField,
             autocorrect.typingLM != nil, let repairModel, !scoredCandidates.isEmpty {
             SwipeNeuralBlend.repairCandidates(
-                from: scoredCandidates, chosen: first, model: repairModel, rejected: retryRejected
+                from: scoredCandidates, chosen: first,
+                runnerUp: wordUse.leanedFrom == nil ? readings.dropFirst().first : nil,
+                model: repairModel, rejected: retryRejected
             )
         } else {
             []

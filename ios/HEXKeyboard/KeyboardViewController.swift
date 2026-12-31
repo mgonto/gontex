@@ -396,6 +396,7 @@ final class KeyboardViewController: UIInputViewController {
             return
         }
         typingLog = log
+        localDictation.typingLog = log
         log.contextSource = { [weak self] in
             self?.typingLogContext ?? TypingLogContext(before: nil, after: nil, hasText: false)
         }
@@ -415,6 +416,7 @@ final class KeyboardViewController: UIInputViewController {
         TypingLogger.observeTypingModel(nil, on: .shared)
         if logDictationEdits.isTracking { logDictationEdits.finish(context) }
         fullKeyboard?.typingLog = nil
+        localDictation.typingLog = nil
         log.endSession(reason: reason)
         typingLogTraits = nil
     }
@@ -708,9 +710,6 @@ final class KeyboardViewController: UIInputViewController {
             return TypingJournal.sharedIfEnabled()?.dictationCorrections(language: language) ?? []
         }
         localDictation.names = { TypingJournal.sharedIfEnabled()?.dictationNames() ?? [] }
-        localDictation.onFirstAudio = { [weak self] steps in
-            self?.typingLog?.ui("dictation_audio", steps.map { TypingLogField($0.0, .int($0.1)) })
-        }
         localDictation.currentDocument = { [weak self] in self?.currentDocument }
         localDictation.liveText = viewModel.liveText
         localDictation.onPhaseChange = { [weak self] in

@@ -74,6 +74,7 @@ nonisolated enum RemoteTranscription {
         languages: RemoteTranscriptionLanguages,
         settings: RemoteTranscriptionSettings = RemoteTranscriptionSettings(),
         transport: Transport? = nil,
+        onFallback: (@Sendable (Failure) async -> Void)? = nil,
         log: @Sendable (String) -> Void = { _ in }
     ) async throws -> Heard? {
         guard let plan = settings.active else { return nil }
@@ -100,10 +101,12 @@ nonisolated enum RemoteTranscription {
             // Nothing to insert either way: the iPhone's model says so in its own words.
             settings.note(nil)
             log("remote: \(plan.vendor.rawValue) heard no words")
+            await onFallback?(.noWords)
             return nil
         } catch Failure.languageNotRead(let code) {
             // Nothing was sent and nothing went wrong: Settings keeps what it said.
             log("remote: \(plan.vendor.rawValue) doesn't read \(code), transcribing on this iPhone")
+            await onFallback?(.languageNotRead(code))
             return nil
         } catch {
             let problem = Self.problem(for: error)
@@ -112,6 +115,7 @@ nonisolated enum RemoteTranscription {
                 format: "remote: %@ failed after %.2f s (%@), transcribing on this iPhone",
                 plan.vendor.rawValue, Date().timeIntervalSince(started), problem.rawValue
             ))
+            await onFallback?(.problem(problem))
             return nil
         }
     }

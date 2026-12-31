@@ -321,6 +321,50 @@ final class TypingLogger {
         emit("ui", [TypingLogField("action", .string(action))] + fields)
     }
 
+    /// From the first audio through to a result or failure. A transcription
+    /// can outlive its field, so its events belong only to the session it started in.
+    @MainActor
+    final class DictationTrace {
+        private weak var logger: TypingLogger?
+        private let sessionID: String
+
+        init?(_ logger: TypingLogger?) {
+            guard let logger, logger.isRecording, let id = logger.sessionID else { return nil }
+            self.logger = logger
+            sessionID = id
+        }
+
+        enum Step: String {
+            case captureFailed, tooShort, transcribing, noSpeech, cancelled, timedOut
+            case transcriptionFailed, emptyResult, ready, hidden
+        }
+
+        func firstAudio(_ steps: [(String, Int)]) {
+            guard let logger, logger.sessionID == sessionID else { return }
+            logger.ui("dictation_audio", steps.map { TypingLogField($0.0, .int($0.1)) })
+        }
+
+        func step(_ step: Step, audioMS: Int? = nil) {
+            guard let logger, logger.sessionID == sessionID else { return }
+            var fields = [TypingLogField("step", .string(step.rawValue))]
+            if let audioMS { fields.append(TypingLogField("audioMS", .int(audioMS))) }
+            logger.ui("dictation_step", fields)
+        }
+
+        /// Only fixed categories. Never pass a service response or error message through.
+        func fallback(_ failure: RemoteTranscription.Failure) {
+            guard let logger, logger.sessionID == sessionID else { return }
+            let reason = switch failure {
+            case .noWords: "noWords"
+            case .languageNotRead: "languageNotRead"
+            case .problem(let problem): problem.rawValue
+            }
+            logger.ui("dictation_step", [
+                TypingLogField("step", .string("fallback")), TypingLogField("reason", .string(reason)),
+            ])
+        }
+    }
+
     /// Subscribes `logger` to `typing_model` lifecycle events while recording, or clears the
     /// observer when nil or skipped. Runs synchronously when already on the main thread so a
     /// `memory_warning` event lands before an immediate `flush()`.

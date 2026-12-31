@@ -27,7 +27,9 @@ Labs that is off until you turn it on:
   Keyboard › Languages gives the keys and leads autocorrect; reorder them there.
   Deep in a stretch of one language (this message and the one before), a
   swipe that could be a word of either goes to that language; a word only the
-  other has is still read.
+  other has is still read. With Smart context, a close swipe can switch to its
+  second reading when the next word strongly favors it, even at the start of
+  a line. Delete takes the change back.
   French, Polish, Italian, Portuguese and Norwegian join while Labs › Swipe
   typing in more languages is on, as it is until you turn it off. See
   [`ios/docs/keyboard.md`](ios/docs/keyboard.md#swipe-typing-settings--keyboard--swipe-typing).
@@ -58,7 +60,10 @@ Labs that is off until you turn it on:
   known as an abbreviation. Two words typed in your second language are not
   joined into a word of the first ("con que" stays, where English made
   "connie" of it), and deleting a word you selected no longer leaves a letter
-  of the next one you type stuck to the one before. See
+  of the next one you type stuck to the one before. On bilingual keys a
+  common two-letter word like "ni" can start a sentence. The strip prefers
+  "ahí" to "ahijado" for "ahi", and a tap on the border between Q and W
+  takes the language of the preceding words into account. See
   [`ios/docs/keyboard.md`](ios/docs/keyboard.md#words-autocorrect-leaves-alone).
 - **Lean towards the words you use most** (always on). The keyboard counts the
   everyday words you tap and swipe, on the iPhone only, and when a swipe or a
@@ -105,7 +110,10 @@ Labs that is off until you turn it on:
   (3 ms in the simulator, 26 ms the first time a keyboard dictates; not yet
   measured on an iPhone), and the microphone still opens only when you tap or
   hold. Record typing logs writes the new step (`settings`), so a log says what
-  it costs on yours. See [`ios/docs/dictation.md`](ios/docs/dictation.md).
+  it costs on yours. While logging is on, it also records how much audio
+  arrived, why a service fell back to the phone and whether a transcript was
+  ready to insert. See [`ios/docs/typing-logs.md`](ios/docs/typing-logs.md)
+  and [`ios/docs/dictation.md`](ios/docs/dictation.md).
 - **Keyboard words in dictation** (always on). The words
   the keyboard learned from you (a name you kept over an autocorrection, a word
   of your own you keep typing) are handed to dictation as words to listen for.

@@ -910,6 +910,88 @@ extension FullKeyboardEngineTests {
         XCTAssertFalse(p4.engine.swipedWord?.repairCandidates.contains { $0.word.lowercased() == "two" } == true)
     }
 
+    func testCloseSwipeReconsidersOnlyItsRunnerUpWithStrongNextWordEvidence() throws {
+        let english = try XCTUnwrap(TypingDecoderModel.bundled("en"))
+        let spanish = try XCTUnwrap(TypingDecoderModel.bundled("es-vos"))
+        func keyboard() throws -> (FixtureTextTarget, KeyboardKeyPlaneView) {
+            let (field, plane) = try swipeKeyboard()
+            field.documentIdentifier = UUID()
+            let engine = plane.engine
+            engine.autocorrect.setPartner(.spanish)
+            engine.autocorrect.decoder = TypingDecoder(model: english)
+            engine.autocorrect.partner?.decoder = TypingDecoder(model: spanish)
+            engine.autocorrect.typingLM = SwipeTestLM()
+            engine.configureForField()
+            return (field, plane)
+        }
+        func commit(_ readings: [String], on plane: KeyboardKeyPlaneView, gap: Double = 0.5) throws {
+            let engine = plane.engine
+            let key = try XCTUnwrap(engine.layout.key(.character("s")))
+            engine.touchBegan(id: 70, at: CGPoint(x: key.frame.midX, y: key.frame.midY))
+            engine.beginSwipe(touchID: 70)
+            let scored = readings.enumerated().map {
+                SwipeDecoder.Candidate(text: $1, cost: Double($0) * gap, geo: 1, lmWeight: 1.18)
+            }
+            engine.endSwipe(typing: readings, points: 30, decodeTime: 0.001, scoredCandidates: scored)
+        }
+        let (field, plane) = try keyboard()
+        try commit(["su", "si"], on: plane)
+        XCTAssertEqual(field.text, "su")
+        try commit(["quieres"], on: plane)
+        XCTAssertEqual(field.text, "si quieres")
+        XCTAssertEqual(plane.engine.activeRetroactiveUndo?.language, .spanish)
+        tap(.delete, on: plane)
+        XCTAssertEqual(field.text, "su quieres")
+        XCTAssertTrue(plane.engine.retroactiveRepair.isSuppressed(wrong: "su", right: "si"))
+
+        let (typed, keys) = try keyboard()
+        try commit(["bien", "buen"], on: keys)
+        for ch in "trabajo" { tap(.character(String(ch)), on: keys) }
+        tap(.space, on: keys)
+        XCTAssertEqual(typed.text, "buen trabajo ")
+
+        let (englishText, englishKeys) = try keyboard()
+        try commit(["your", "you"], on: englishKeys)
+        try commit(["are"], on: englishKeys)
+        XCTAssertEqual(englishText.text, "you are")
+
+        let (capitalized, capsKeys) = try keyboard()
+        capitalized.autocapitalizationType = .sentences
+        capsKeys.engine.configureForField()
+        capsKeys.engine.refreshAutoCapitalization()
+        try commit(["su", "si"], on: capsKeys)
+        try commit(["quieres"], on: capsKeys)
+        XCTAssertEqual(capitalized.text, "Si quieres")
+
+        let (personal, personalKeys) = try keyboard()
+        personalKeys.engine.wordUse.leanedFrom = "si"
+        try commit(["su", "si"], on: personalKeys)
+        try commit(["quieres"], on: personalKeys)
+        XCTAssertEqual(personal.text, "su quieres")
+
+        let (disabled, disabledKeys) = try keyboard()
+        disabled.autocorrectionType = .no
+        try commit(["su", "si"], on: disabledKeys)
+        try commit(["quieres"], on: disabledKeys)
+        XCTAssertEqual(disabled.text, "su quieres")
+
+        for (readings, gap, next) in [(["su", "si"], 5.0, "quieres"), (["su", "si"], 0.5, "casa"),
+                                     (["bien", "buen"], 4.0, "trabajo"),
+                                     (["su", "sus", "si"], 0.2, "quieres"), (["como", "cómo"], 0.1, "estás")] {
+            let (text, board) = try keyboard()
+            try commit(readings, on: board, gap: gap)
+            let original = text.text
+            try commit([next], on: board)
+            XCTAssertEqual(text.text, original + " " + next)
+        }
+
+        let (picked, board) = try keyboard()
+        try commit(["sus", "su", "si"], on: board)
+        board.engine.acceptSuggestion(try XCTUnwrap(board.engine.suggestions.first { $0.replacement == "su" }))
+        try commit(["quieres"], on: board)
+        XCTAssertEqual(picked.text, "su quieres")
+    }
+
     func testSwipeProperNounsCapitalizeWithAutoCapAndLondon() throws {
         let model = try XCTUnwrap(TypingDecoderModel.bundled("en"))
         let (field, plane) = try swipeKeyboard("see you on")

@@ -45,6 +45,8 @@ extension FullKeyboardEngine {
         var word: String
         var ending: String
         var candidates: [Candidate]
+        /// A close swipe already decided by the next word's odds in a bundled model.
+        var swipePair: (text: String, language: KeyboardLanguage)? = nil
     }
 
     /// How sure the model must be, in nats of the whole clause's odds.
@@ -53,6 +55,9 @@ extension FullKeyboardEngine {
         static let wordMargin = 5.5
         /// The same letters with an apostrophe or other accents.
         static let sameLettersMargin = 3.2
+        /// Maximum decoder lead to reopen, and minimum net gain in nats from a word pair.
+        static let swipeLeadLimit = 5.0
+        static let swipePairMargin = 1.5
         /// How long the cursor rests before a boundary the host moved it to is handed over.
         static let debounce: TimeInterval = 0.04
     }
@@ -146,17 +151,56 @@ extension FullKeyboardEngine {
 
     // MARK: - The word before, once the next one follows
 
+    /// The swipe score already includes the path and the words to the left. Only
+    /// the word to the right is new. Compare how much likelier it is after each
+    /// reading than on its own, taking the best evidence in either language.
+    private func swipePairRepair(
+        _ finished: FinishedWord, next: String, model: TypingDecoderModel
+    ) -> (text: String, language: KeyboardLanguage)? {
+        guard finished.isSwipe, let second = finished.candidates.first,
+              let gap = second.swipeGap, gap >= 0, gap < NeuralRepairPolicy.swipeLeadLimit,
+              let weight = finished.swipeLmWeight, weight > 0 else { return nil }
+        let first = finished.text.lowercased(), other = second.word.lowercased(), right = next.lowercased()
+        guard other.count >= 2, first.allSatisfy(\.isLetter), other.allSatisfy(\.isLetter), right.allSatisfy(\.isLetter),
+              finished.swipeCapital || first == finished.text,
+              model.index(of: first) != nil || autocorrect.workingPartner?.decoder?.model.index(of: first) != nil,
+              TypingDecoder.withoutAccents(first) != TypingDecoder.withoutAccents(other),
+              !retroactiveRepair.isSuppressed(wrong: first, right: other) else { return nil }
+        var best = 0.0, original = 0.0
+        var winner: AutocorrectEngine?
+        for rules in [autocorrect, autocorrect.workingPartner].compactMap({ $0 }) {
+            guard let words = rules === autocorrect ? model : rules.decoder?.model,
+                  words.language == rules.language.rawValue else { continue }
+            let base = words.calibratedPairCost(of: right, after: nil)
+            original = max(original, base - words.calibratedPairCost(of: right, after: first))
+            let gain = base - words.calibratedPairCost(of: right, after: other)
+            if gain > best { best = gain; winner = rules }
+        }
+        // The new pair must still be over four times as likely after paying
+        // the swipe's lead in language-model units.
+        guard let winner, best - original >= NeuralRepairPolicy.swipePairMargin + gap / weight,
+              winner.mayOffer(other, after: finished.previous), winner.mayOffer(right, after: other),
+              autocorrect.mayOffer(other, after: finished.previous), autocorrect.mayOffer(right, after: other) else { return nil }
+        return (AutocorrectEngine.matchCase(of: finished.text, onto: other), winner.language)
+    }
+
     /// Notes `finished` (the word before the one being finished as `next`) for the model,
     /// when it is a real word with something to ask about: other readings of its own taps,
     /// or an apostrophe its letters leave out. `RetroactiveWordRepair`'s checks have passed,
     /// and none of its own fixes took the word.
     func stageNeuralRepair(of finished: FinishedWord, next: String, ending: String) {
         neuralTyping.staged = nil
-        // The first word of a text or a line stays with the typing model, as it does going forward.
         guard autocorrect.typingLM != nil, autocorrect.typingLMReadsField, finished.text.count >= 2,
-              !TypingLMContext.key(String(finished.before.dropLast(finished.text.count + 1))).isEmpty,
               let model = autocorrect.decoder?.model ?? autocorrect.contextModel,
               model.language == autocorrect.language.rawValue else { return }
+        if let pair = swipePairRepair(finished, next: next, model: model) {
+            neuralTyping.staged = NeuralRepairRequest(
+                finished: finished, word: next, ending: ending, candidates: [], swipePair: pair
+            )
+            return
+        }
+        // With no left context only the bundled word pairs above can decide.
+        guard !TypingLMContext.key(String(finished.before.dropLast(finished.text.count + 1))).isEmpty else { return }
         let activeWeight = finished.swipeLmWeight
             ?? (autocorrect.decoder?.parameters ?? TypingDecoder.Parameters.tuned(for: model.language)).lmWeight
         let perNat = 1 / max(0.01, activeWeight)
@@ -202,6 +246,10 @@ extension FullKeyboardEngine {
         guard let model = autocorrect.typingLM, autocorrect.typingLMReadsField,
               retroactiveRepair.selectionEpoch == finished.selectionEpoch,
               typingContext == finished.before + request.word + request.ending else { return }
+        if let pair = request.swipePair {
+            applyNeuralRepair(request, to: pair.text)
+            return
+        }
         let left = String(finished.before.dropLast(finished.text.count + 1))
         let started = typingLog != nil ? DispatchTime.now().uptimeNanoseconds : 0
         model.scoreClause(
@@ -265,6 +313,7 @@ extension FullKeyboardEngine {
                 TypingLogField("src", .string("context_model")),
             ]
             if let lmMS { fields.append(TypingLogField("lm_ms", .number(lmMS, places: 2))) }
+            if request.swipePair != nil { fields.append(TypingLogField("via", .string("swipe_pair"))) }
             if let lmDelta { fields.append(TypingLogField("lm_delta", .number(lmDelta, places: 2))) }
             fields += correctionFeatures(from: original, to: correctedPlain)
             typingLog.edit("autocorrect", fields)
@@ -274,7 +323,7 @@ extension FullKeyboardEngine {
             plainInserted: correctedPlain + ending, prefixPlain: prefixPlain,
             prefixCap: min(finished.text.count, replacement.count)
         )
-        let language = autocorrect.language
+        let language = request.swipePair?.language ?? autocorrect.language
         autocorrect.lastRevisionLanguage = language
         learning?.record(.autocorrected, typed: finished.text, final: replacement, language: language.rawValue)
         if finished.isSwipe { swipeLessonRewritten(finished.text) }

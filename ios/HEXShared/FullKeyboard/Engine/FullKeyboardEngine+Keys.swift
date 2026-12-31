@@ -252,15 +252,31 @@ extension FullKeyboardEngine {
                 && letterDistance(from: point, to: $0, under: stock, read: key) < reach
         }
         guard !near.isEmpty else { return key }
-        // With a bilingual partner, each language's shares count half: the keys' own alone
-        // moved letters out of the other's words (Record typing logs: "malo" typed "mako",
-        // "onda" "inda"). Of a word only one has begun, that one's shares are the odds.
+        // Inside a word, count both languages equally where both know the prefix.
+        // Otherwise use just the language that knows it.
+        let partnerOdds = self.partnerOdds
         let theirs = partnerOdds.flatMap { partner in partnerContinuationMass(partner).map { nextLetterShares($0, of: partner) } }
-        let shares = [continuationMass(model, computeIfMissing: true).map { nextLetterShares($0, of: model) }, theirs].compactMap { $0 }
-        guard !shares.isEmpty else { return key }
+        let mine = continuationMass(model, computeIfMissing: true).map { nextLetterShares($0, of: model) }
+        guard mine != nil || theirs != nil else { return key }
+        // Only at a word boundary, let the preceding words break a tie between
+        // the languages. Even in a long run keep some odds for a language switch.
+        let partnerShare: Double
+        if mine == nil {
+            partnerShare = 1
+        } else if theirs == nil {
+            partnerShare = 0
+        } else if let partnerOdds, let before = typingContext, before.last == " ",
+                  !AutocorrectEngine.startsSentence(before: before, token: ""),
+                  let lean = SwipeLanguageMix.leans(before: before, own: model, others: [partnerOdds])?.first {
+            partnerShare = 1 / (1 + exp(-min(3, max(-3, lean))))
+        } else {
+            partnerShare = 0.5
+        }
         func odds(_ k: KeyboardKey) -> Double? {
             guard let c = k.character, c.count == 1, model.codes[Character(c)] != nil else { return nil }
-            return log(shares.reduce(0) { $0 + ($1[Character(c)] ?? 0) } / Double(shares.count) + 1e-4)
+            let own = mine?[Character(c)] ?? 0, other = theirs?[Character(c)] ?? 0
+            let share = own * (1 - partnerShare) + other * partnerShare
+            return log(share + 1e-4)
         }
         guard let own = odds(key) else { return key }
         var best = key

@@ -74,6 +74,59 @@ final class SpanishBesideEnglishTests: XCTestCase {
 
     // MARK: Corrections
 
+    func testShortPartnerWordsSurviveAnEmptyFieldAndASentenceBreak() throws {
+        XCTAssertEqual(try typed("ni idea "), "ni idea ")
+        XCTAssertEqual(try typed("ni ", off: [0: 0.25, 1: 0.1], after: "I know. "), "ni ")
+        XCTAssertEqual(try typed("ni ", after: "I live "), "in ", "English context still fixes a transposition")
+        XCTAssertEqual(try typed("in "), "in ")
+    }
+
+    func testStripPrefersTheAccentedWordOverALongerCompletion() throws {
+        clear("voy para ")
+        try type("ahi")
+        XCTAssertEqual(engine.suggestions.dropFirst().first?.replacement, "ahí")
+        XCTAssertEqual(engine.suggestions.first?.replacement, "ahi")
+        try type(" ")
+        XCTAssertEqual(target.text, "voy para ahi ")
+        engine.autocorrect.setVocabulary(["ahijado"])
+        clear("voy para ")
+        try type("ahi")
+        XCTAssertEqual(engine.suggestions.dropFirst().first?.replacement, "ahijado")
+        engine.autocorrect.setVocabulary([])
+        clear("voy para ")
+        engine.autocorrect.isEnabled = false
+        try type("ahi")
+        XCTAssertFalse(engine.suggestions.contains(where: \.willAutoReplace))
+    }
+
+    func testTheLanguageBeforeABorderTapHelpsStartTheNextWord() throws {
+        engine.posture = .unfoldedTall
+        engine.width = 655
+        let w = try XCTUnwrap(engine.layout.key(.character("w")))
+        let edge = CGPoint(x: w.hitFrame.minX + 1, y: w.frame.midY)
+        clear("tengo ganas de decirte ")
+        press(edge)
+        XCTAssertTrue(target.text.hasSuffix(" q"))
+        try type("ue ")
+        XCTAssertTrue(target.text.hasSuffix(" que "))
+        clear("no se ")
+        press(edge)
+        try type("ue ")
+        XCTAssertTrue(target.text.hasSuffix(" que "))
+        clear()
+        press(edge)
+        try type("ue ")
+        XCTAssertTrue(target.text.hasSuffix("que "))
+        clear("we know that ")
+        press(edge)
+        try type("e ")
+        XCTAssertTrue(target.text.hasSuffix(" we "))
+        clear("tengo ganas de decirte ")
+        XCTAssertEqual(engine.key(at: CGPoint(x: w.frame.midX, y: w.frame.midY))?.character, "w")
+        target.autocorrectionType = .no
+        XCTAssertEqual(engine.key(at: edge)?.character, "w")
+    }
+
     /// Where nothing before says which language, the likelier reading of the taps goes in, not
     /// English's whenever neither fix is one letter away.
     func testTheLikelierFixOfTheTwoLanguagesGoesIn() throws {

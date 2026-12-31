@@ -166,6 +166,7 @@ nonisolated enum SwipeNeuralBlend {
     static func repairCandidates(
         from scored: [SwipeDecoder.Candidate],
         chosen: String,
+        runnerUp: String?,
         model: TypingDecoderModel,
         rejected: Set<String>
     ) -> [RetroactiveWordRepair.Candidate] {
@@ -175,18 +176,23 @@ nonisolated enum SwipeNeuralBlend {
         var seen: Set<String> = [chosenLower]
         var out: [RetroactiveWordRepair.Candidate] = []
         out.reserveCapacity(RetroactiveWordRepair.State.maxCandidates)
-        for item in scored {
+        for (rank, item) in scored.enumerated() {
             let lower = item.text.lowercased()
             guard !rejected.contains(lower), seen.insert(lower).inserted else { continue }
             let wordIndex = model.index(of: lower).map(Int32.init) ?? -1
             let deltaGeo = max(0, item.geo - chosenGeo)
             // Keep only geometrically plausible runner-ups so `scoreClause` stays focused and fast.
             guard deltaGeo <= 8.0 else { continue }
+            // A retry, a filtered first choice or a personal spelling is not a close call.
+            let closeCall = rank == 1 && rejected.isEmpty && scored[0].text.lowercased() == chosenLower
+                && lower == runnerUp?.lowercased()
+                && !scored[0].isOwnWord && !item.isOwnWord
             out.append(RetroactiveWordRepair.Candidate(
                 wordIndex: wordIndex,
                 word: item.text,
                 deltaTouch: deltaGeo,
-                kind: .substitution
+                kind: .substitution,
+                swipeGap: closeCall ? item.cost - scored[0].cost : nil
             ))
             if out.count >= RetroactiveWordRepair.State.maxCandidates { break }
         }
