@@ -471,6 +471,7 @@ enum SettingsSnapshotFixture {
         keyboard.noCommaKey = on
         keyboard.liveWords = on
         keyboard.barTools = on
+        keyboard.deleteSlider = on
         keyboard.holdSpaceDictates = on
         keyboard.spaceSwipeDeletesWord = on
         keyboard.quickAccents = on
@@ -516,6 +517,7 @@ enum SettingsSnapshotFixture {
         ShowWhatGoesInSettings().isEnabled = on
         ParakeetLiveWordsSettings().isEnabled = on
         VoiceIsolationSettings().isEnabled = on
+        MeetingSettings().isEnabled = on
         keyboard.trackpadHaptics = on
         keyboard.coreHapticsKeyTicks = on
         // Settings scenes skip preparing a model, so this only draws the switch.

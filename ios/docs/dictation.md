@@ -653,8 +653,8 @@ model, a new process reloaded it in 0.3 s, and Ultra peaked at 66 MB (607 MB on 
 Neural Engine). A probe keyboard
 put 60 s of audio at 0.25–0.5 s; on the CPU, four chunks at once passed the limit
 there, so the keyboard never runs that. On 0.15.5, linking FluidAudio into the keyboard grew its binary from
-5.9 to 12.6 MB (`project.yml` passes `traits: []` on 0.18.5 so TTS, G2P, diarizer and
-`NemoTextProcessing` stay out) and, with the switch off, its footprint at launch by about 0.2 MB
+5.9 to 12.6 MB (`project.yml` passes `traits: [Diarizer]` on 0.18.5, for
+[Meetings](meetings.md), so TTS, G2P and `NemoTextProcessing` stay out) and, with the switch off, its footprint at launch by about 0.2 MB
 (writable data dyld fixes up), with no change to its first frame.
 
 ## Clean up what I say (Settings › Dictation › Clean up what I say)
@@ -863,11 +863,12 @@ these hints.
 
 ## Remote transcription (Settings › Dictation › Model: Remote)
 
-The one thing in Hex that sends audio off the iPhone (`RemoteTranscriptionSettings`, App
-Group). With a service picked in Settings › Dictation › Model and its key saved under that
+Remote transcription applies only to dictation. [Meetings](meetings.md) always uses the
+local model and has its own optional sync folder. With a service picked in Settings ›
+Dictation › Model and its key saved under that
 menu, a finished dictation's recording goes to that service and the transcript it sends back
 is what Hex formats and types. With a model on the iPhone picked there, as it is until
-someone picks a service, or without a key, nothing leaves the iPhone:
+someone picks a service, or without a key, dictation audio stays on the iPhone:
 `RemoteTranscriptionSettings.active` is the only place that decides, and it is nil unless
 both hold.
 

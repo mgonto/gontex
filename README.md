@@ -131,15 +131,15 @@ Labs that is off until you turn it on:
   [Jex](https://github.com/joelhooks/jex), another fork of this keyboard. See
   [`ios/docs/keyboard.md`](ios/docs/keyboard.md#pull-down-to-undo-autocorrect-settings--labs--typing-off-by-default).
 - **Export and import** (Settings › Labs › Your data; nothing to switch on).
-  Everything Hex keeps on the iPhone, in one file (`.hexbackup`) to put away or
-  bring to another iPhone: keyboard and dictation settings with their Labs
+  Save your keyboard and dictation data in one file (`.hexbackup`) to keep or
+  bring to another iPhone. It includes your settings with their Labs
   switches, the dictation dictionary, the words Hex learned and the ones you
   use most, your typing and dictation corrections, the tap map, the swipe map
   and your emoji. Each has a switch, so you choose what goes in; clipboard
   history and API keys are left out until you turn them on, because the file
   isn't encrypted. Importing shows what the file has beside what this iPhone
-  has, replaces only what you leave on, and can be undone for a week. Typing
-  logs and downloaded models are never in it. See
+  has, replaces only what you leave on, and can be undone for a week. Meetings,
+  typing logs and downloaded models stay out of the file. See
   [`ios/docs/settings-and-home.md`](ios/docs/settings-and-home.md#export-and-import-settings--labs--your-data).
 - **Remote transcription** (Settings › Dictation › Model). Dictation can be
   transcribed by a speech service instead of the model on the iPhone, with an
@@ -224,6 +224,18 @@ Open Hex until it is. English, once picked, stays picked. See
 
 Swipe in all languages is also on a branch of its own on top of upstream's
 `dev`: `labs-swipe-all-languages`.
+
+Gontex also includes two experiments from Hex for iPhone. Both are off by
+default in Settings › Labs.
+
+- **[Meetings](ios/docs/meetings.md)** adds a recorder to Home. Mark moments
+  in your notes, search the transcript and tap a timestamp to listen back.
+  Transcription runs on your iPhone even if you picked a remote service for
+  dictation. Speaker labels and copying meetings to a folder are optional.
+- **[Delete slider](ios/docs/keyboard.md#hold-delete-and-slide-full-keyboard)**
+  shows a ruler when you hold delete and slide left. The suggestion bar
+  crosses out the words you remove. Slide all the way back before lifting
+  your finger to restore the original text.
 
 To run it on your own iPhone, sign it with your own Apple team:
 `ios/scripts/personal-signing.py <TEAM_ID> <bundle prefix>`, then

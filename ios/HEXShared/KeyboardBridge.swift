@@ -156,11 +156,16 @@ nonisolated enum KeyboardLaunchRequest: Equatable, Sendable {
         return now - requestedAt > Self.handoffWindow
     }
 
-    var url: URL {
+    /// Fork builds register their own scheme. The meeting Live Activity uses it too.
+    static func appURLComponents(host: String) -> URLComponents {
         var components = URLComponents()
         components.scheme = "hex-dictation"
-        components.host = "keyboard"
+        components.host = host
+        return components
+    }
 
+    var url: URL {
+        var components = Self.appURLComponents(host: "keyboard")
         var items: [URLQueryItem] = []
         switch self {
         case .setup:
