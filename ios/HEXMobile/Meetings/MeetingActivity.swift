@@ -5,6 +5,8 @@ import Foundation
 /// activity's clean-up (`LiveActivityCoordinator.endImmediately`) never ends it.
 @MainActor
 final class MeetingActivity {
+    static let url = KeyboardLaunchRequest.appURLComponents(host: "meeting").url!
+
     private var id: String?
     /// Changes go out one after another, so an old one never lands last.
     private var last: Task<Void, Never>?
@@ -19,7 +21,7 @@ final class MeetingActivity {
         }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         id = try? Activity.request(
-            attributes: HexMeetingActivityAttributes(),
+            attributes: HexMeetingActivityAttributes(url: Self.url),
             content: ActivityContent(state: state, staleDate: nil),
             pushType: nil
         ).id

@@ -1746,12 +1746,12 @@
         }
       }
     },
-    "Everything stays on this iPhone" : {
+    "Typing and dictation stay on this iPhone" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "所有内容都保留在这台 iPhone 上"
+            "value" : "键入和听写的内容都保留在这台 iPhone 上"
           }
         }
       }
@@ -4601,12 +4601,22 @@
         }
       }
     },
-    "What you dictate and the words Hex listens for go to %@ while a Remote model is picked in Dictation. Everything else stays on this iPhone." : {
+    "What you dictate and the words Hex listens for go to %@ while a Remote model is picked in Dictation." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在“听写”中选择远程模型时，你听写的内容和 Hex 留意的词语会发送到 %@。其他所有内容都保留在这台 iPhone 上。"
+            "value" : "在“听写”中选择远程模型时，你听写的内容和 Hex 留意的词语会发送到 %@。"
+          }
+        }
+      }
+    },
+    "Meetings are transcribed on this iPhone. If you choose a sync folder, Hex copies transcripts there. Recordings are copied only with Include audio on." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会议在这台 iPhone 上转录。如果你选择同步文件夹，Hex 会将转录文本拷贝到该文件夹。仅当打开“包含音频”时才会拷贝录音。"
           }
         }
       }

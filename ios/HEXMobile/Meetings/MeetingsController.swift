@@ -140,6 +140,7 @@ final class MeetingsController {
     @discardableResult
     func start() async -> String? {
         guard activeID == nil, !starting else { return activeID }
+        guard settings.isEnabled else { return nil }
         starting = true
         defer { starting = false }
         problems[""] = nil
@@ -147,6 +148,7 @@ final class MeetingsController {
             problems[""] = String(localized: "Allow microphone access in Settings.")
             return nil
         }
+        guard settings.isEnabled else { return nil }
         guard dictation?.yieldsMicrophoneToMeeting() ?? true else {
             problems[""] = String(localized: "Finish your dictation first.")
             return nil

@@ -44,6 +44,30 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(field.text, "hell", "from l's lower edge")
     }
 
+    func testDeleteSliderRestoresThePressThatStartedOnTheNextKey() throws {
+        let (field, plane) = try swipeKeyboard("hello world")
+        plane.deleteSliderEnabled = true
+        let layout = plane.engine.layout
+        let delete = try XCTUnwrap(layout.key(.delete))
+        let m = try XCTUnwrap(layout.key(.character("m")))
+        let start = CGPoint(x: m.hitFrame.maxX - 2, y: m.frame.midY)
+        let center = CGPoint(x: delete.frame.midX, y: delete.frame.midY)
+        func sample(_ point: CGPoint) -> TypingLogTouchSample {
+            TypingLogTouchSample(point: point, timestamp: 0)
+        }
+        plane.began(id: 1, sample: sample(start))
+        for point in line(from: start, to: center).dropFirst() {
+            plane.moved(id: 1, sample: sample(point))
+        }
+        XCTAssertEqual(field.text, "hello worl")
+        plane.moved(id: 1, sample: sample(CGPoint(x: center.x - 1.8 * layout.letterWidth, y: center.y)))
+        XCTAssertNotNil(plane.deleteSlider)
+        XCTAssertEqual(field.text, "hello ")
+        plane.moved(id: 1, sample: sample(center))
+        plane.ended(id: 1, sample: sample(center))
+        XCTAssertEqual(field.text, "hello world")
+    }
+
     /// The letters beside delete still type and still start and end swipes.
     func testLettersBesideDeleteStillTypeAndSwipe() throws {
         var (field, plane) = try swipeKeyboard("hello ")

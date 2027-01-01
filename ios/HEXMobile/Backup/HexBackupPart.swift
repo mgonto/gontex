@@ -36,7 +36,7 @@ nonisolated extension HexBackup.Part {
                 "experiments.koreanKeyboard", "experiments.emoji", "experiments.emojiLettersUnderEmojiKey",
                 "experiments.emojiFavourites", "experiments.emojiShortcodes", "experiments.keyboardThemes",
                 "experiments.swipeTyping", "experiments.swipeMoreLanguages", "experiments.spanishWithVos",
-                "experiments.swipeDeleteLetterByLetter", "experiments.twoThumbSelection",
+                "experiments.deleteSlider", "experiments.swipeDeleteLetterByLetter", "experiments.twoThumbSelection",
                 "experiments.trackpadHaptics", "experiments.coreHapticsKeyTicks",
                 "experiments.hideWordSuggestions", "experiments.joinKeyboardWhenUnfolded",
                 "experiments.dvorakPunctuation", "experiments.commaPeriodKeys", "experiments.noCommaKey",
@@ -137,6 +137,9 @@ nonisolated extension HexBackup {
     /// Saved by Hex and never in a file, with why. A name ending in "." stands for every key
     /// that starts with it.
     static let notExported: [(why: String, keys: [String])] = [
+        ("Meetings has its own sync folder. Importing a keyboard or dictation backup must leave recording and sync choices alone.", [
+            "experiments.meetings", "meetings.", "meeting.microphoneLeaseUntil",
+        ]),
         ("Record typing logs has a consent screen of its own, which an import must not answer. Its recordings have Share all in Settings › Privacy.", [
             "experiments.typingLogs", "migrations.typingLogsOff.v1",
         ]),

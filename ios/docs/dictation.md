@@ -863,11 +863,12 @@ these hints.
 
 ## Remote transcription (Settings › Dictation › Model: Remote)
 
-The one thing in Hex that sends audio off the iPhone (`RemoteTranscriptionSettings`, App
-Group). With a service picked in Settings › Dictation › Model and its key saved under that
+Remote transcription applies only to dictation. [Meetings](meetings.md) always uses the
+local model and has its own optional sync folder. With a service picked in Settings ›
+Dictation › Model and its key saved under that
 menu, a finished dictation's recording goes to that service and the transcript it sends back
 is what Hex formats and types. With a model on the iPhone picked there, as it is until
-someone picks a service, or without a key, nothing leaves the iPhone:
+someone picks a service, or without a key, dictation audio stays on the iPhone:
 `RemoteTranscriptionSettings.active` is the only place that decides, and it is nil unless
 both hold.
 

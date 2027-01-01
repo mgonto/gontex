@@ -774,25 +774,21 @@ final class KeyboardKeyPlaneView: UIView {
         // The key's tick and click go first, on touch-down as Apple's do: the press's own work
         // (a rollover's commit, autocorrect, suggestions) used to run before them and could
         // delay them by tens of milliseconds while typing fast.
-        if !restarted, let kind = engine.keyKind(at: sample.point) {
+        let downKind = engine.keyKind(at: sample.point)
+        if !restarted, let kind = downKind {
             onKeyDown?(kind)
         }
         if !restarted, let log = typingLog {
             log.touch(.began, id: id, sample: sample, key: engine.key(at: sample.point), under: engine.layout.hitTest(sample.point))
         }
-        let textBeforePress = deleteSliderEnabled ? engine.target.documentContextBeforeInput : nil
+        let textBeforePress = deleteSliderEnabled && downKind == .delete ? engine.target.documentContextBeforeInput : nil
         engine.touchBegan(id: id, at: sample.point)
         if var active = engine.touches[id] {
             active.downTime = sample.timestamp
             engine.touches[id] = active
             let kind = active.key.kind
             if kind == .delete {
-                startDeleteRepeat()
-                deleteSwipe?.finish()
-                deleteSwipe = DeleteWordSwipe(
-                    engine: engine, touchID: id, startX: sample.point.x,
-                    showsSlider: deleteSliderEnabled && engine.layout.deleteSliderKeys != nil, textBeforePress: textBeforePress
-                )
+                startDeleteSwipe(id: id, x: sample.point.x, textBeforePress: textBeforePress)
             }
             if case .character = kind { armAccentTimer(for: id) }
             if kind == .space { armTrackpadHold(for: id) }
@@ -829,10 +825,9 @@ final class KeyboardKeyPlaneView: UIView {
             swipe?.forget(id)
             cancelAccentTimer(for: id)
             onKeyDown?(.delete)
+            let textBeforePress = deleteSliderEnabled ? engine.target.documentContextBeforeInput : nil
             engine.retargetToDelete(id: id, delete)
-            startDeleteRepeat()
-            deleteSwipe?.finish()
-            deleteSwipe = DeleteWordSwipe(engine: engine, touchID: id, startX: sample.point.x)
+            startDeleteSwipe(id: id, x: sample.point.x, textBeforePress: textBeforePress)
             typingLog?.touch(.moved, id: id, sample: sample, key: delete.key, under: engine.layout.hitTest(sample.point))
             return
         }
@@ -1054,6 +1049,15 @@ final class KeyboardKeyPlaneView: UIView {
         swipe?.cancelAll()
         endFunctionLingers()
         engine.cancelAllTouches()
+    }
+
+    private func startDeleteSwipe(id: Int, x: CGFloat, textBeforePress: String?) {
+        startDeleteRepeat()
+        deleteSwipe?.finish()
+        deleteSwipe = DeleteWordSwipe(
+            engine: engine, touchID: id, startX: x,
+            showsSlider: deleteSliderEnabled && engine.layout.deleteSliderKeys != nil, textBeforePress: textBeforePress
+        )
     }
 
     private func finishDeleteSwipe(for id: Int) {

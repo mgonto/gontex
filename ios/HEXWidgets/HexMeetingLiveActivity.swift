@@ -10,7 +10,7 @@ struct HexMeetingLiveActivity: Widget {
             MeetingBanner(state: context.state)
                 .activityBackgroundTint(HexTheme.bgDeep)
                 .activitySystemActionForegroundColor(HexTheme.textBase)
-                .widgetURL(HexMeetingActivityAttributes.url)
+                .widgetURL(context.attributes.url)
         } dynamicIsland: { context in
             let state = context.state
             return DynamicIsland {
@@ -47,7 +47,7 @@ struct HexMeetingLiveActivity: Widget {
                 MeetingGlyph(isRecording: state.isRecording, bars: 3, hasDot: false)
             }
             .keylineTint(state.isRecording ? HexTheme.meetingLive : HexTheme.meetingHold)
-            .widgetURL(HexMeetingActivityAttributes.url)
+            .widgetURL(context.attributes.url)
         }
     }
 }

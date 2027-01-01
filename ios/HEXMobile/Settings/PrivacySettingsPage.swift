@@ -20,8 +20,8 @@ struct PrivacySettingsPage: View {
                     .font(.caption.weight(.medium))
                 Text(
                     remoteCompany.map {
-                        String(localized: "What you dictate and the words Hex listens for go to \($0) while a Remote model is picked in Dictation. Everything else stays on this iPhone.")
-                    } ?? String(localized: "Everything stays on this iPhone")
+                        String(localized: "What you dictate and the words Hex listens for go to \($0) while a Remote model is picked in Dictation.")
+                    } ?? String(localized: "Typing and dictation stay on this iPhone")
                 )
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
@@ -29,6 +29,14 @@ struct PrivacySettingsPage: View {
             .foregroundStyle(HexTheme.textMuted)
             .padding(.horizontal, 16)
             .padding(.bottom, 2)
+
+            if MeetingSettings().isEnabled {
+                Text("Meetings are transcribed on this iPhone. If you choose a sync folder, Hex copies transcripts there. Recordings are copied only with Include audio on.")
+                    .font(.footnote)
+                    .foregroundStyle(HexTheme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 16)
+            }
 
             SettingsCard {
                 // Not only for the full keyboard: it also learns from dictations the

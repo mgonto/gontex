@@ -35,6 +35,9 @@ notes show it as a chip; once there is a recording to go back to, pressing it pl
 
 ## Transcript
 
+Meetings uses the local speech model even when you select a remote service in
+Settings › Dictation. Meeting audio never goes to ElevenLabs or AssemblyAI.
+
 `MeetingChunker` cuts at the quietest moment between 14 and 28 seconds and leaves silent
 stretches out. A piece that fails is noted in the manifest's `warnings` and doesn't cost the
 rest. Parakeet, Ultra and Apple Speech give each word its time; for the others the words are
@@ -62,6 +65,8 @@ the strip. It opens nothing and leaves the audio session alone until Play is pre
 while a meeting has the microphone, and pauses for a call or unplugged headphones.
 
 ## Files and sync
+
+Keyboard and dictation backups exclude meetings, their settings and the sync folder.
 
 `Application Support/meetings/<created_at_ms>-<hex>/`, in the shape desktop Hex reads
 (`src/meeting.rs`): everyone but **You** is written on the `system` track, because desktop

@@ -352,6 +352,27 @@ final class HexBackupTests: XCTestCase {
         XCTAssertEqual(read.count(of: .tapMap), 4)
     }
 
+    func testBackupRestoresDeleteSliderAndLeavesMeetingChoicesOnThisPhone() throws {
+        let from = try phone()
+        let to = try phone()
+        let keyboard = FullKeyboardSettings(defaults: to.defaults)
+        XCTAssertFalse(keyboard.deleteSlider)
+        FullKeyboardSettings(defaults: from.defaults).deleteSlider = true
+        let meetings = MeetingSettings(defaults: from.defaults)
+        meetings.isEnabled = true
+        meetings.keepsAudio = false
+        meetings.syncsAudio = true
+        MeetingMicrophoneLease.refresh(defaults: from.defaults)
+        let backup = try roundTrip(from.store.current())
+        XCTAssertEqual(to.importer.run(backup), [])
+        XCTAssertTrue(keyboard.deleteSlider)
+        let local = MeetingSettings(defaults: to.defaults)
+        XCTAssertFalse(local.isEnabled)
+        XCTAssertTrue(local.keepsAudio)
+        XCTAssertFalse(local.syncsAudio)
+        XCTAssertFalse(MeetingMicrophoneLease.isActive(defaults: to.defaults))
+    }
+
     // MARK: What the dictation settings send
 
     func testTheReviewKnowsWhenDictationWouldLeaveTheIPhone() throws {
@@ -372,7 +393,7 @@ final class HexBackupTests: XCTestCase {
     func testEverythingHexSavesIsExportedOrSaysWhyNot() throws {
         let ios = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let prefixes = [
-            "experiments", "settings", "keyboard", "emoji", "typingJournal", "adaptiveTouch", "customVocabulary",
+            "experiments", "settings", "keyboard", "emoji", "typingJournal", "adaptiveTouch", "customVocabulary", "meeting", "meetings",
             "wordReplacements", "hexWords", "typingLM", "model", "home", "onboarding", "whatsNew", "reviewPrompt",
             "feedback", "migrations", "import", "cohereNano", "parakeet", "parakeetUltra", "liveDictation", "simulator",
         ]

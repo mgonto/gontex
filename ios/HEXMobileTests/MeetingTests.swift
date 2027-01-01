@@ -24,6 +24,16 @@ final class MeetingTests: XCTestCase {
 
     // MARK: - Labs
 
+    func testLiveActivityOpensMeetingsInTheSameAppAsTheKeyboard() throws {
+        let types = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]])
+        let schemes = types.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
+        let url = MeetingActivity.url
+        XCTAssertTrue(schemes.contains(try XCTUnwrap(url.scheme)))
+        XCTAssertEqual(url.scheme, KeyboardLaunchRequest.home.url.scheme)
+        XCTAssertEqual(url.host(), "meeting")
+        XCTAssertNil(KeyboardLaunchRequest(url: url))
+    }
+
     func testMeetingsIsOffUntilTurnedOn() {
         let settings = MeetingSettings(defaults: defaults)
         XCTAssertFalse(settings.isEnabled)
@@ -32,6 +42,16 @@ final class MeetingTests: XCTestCase {
         XCTAssertFalse(settings.syncsAudio, "Audio stays on the iPhone unless asked for")
         settings.isEnabled = true
         XCTAssertTrue(MeetingSettings(defaults: defaults).isEnabled)
+    }
+
+    func testDisablingMeetingsPreventsNewMicrophoneRequests() async {
+        let (controller, microphone, _) = make()
+        controller.settings.isEnabled = false
+        let started = await controller.start()
+        XCTAssertNil(started)
+        XCTAssertEqual(microphone.permissionRequests, 0)
+        XCTAssertEqual(microphone.starts, 0)
+        XCTAssertTrue(controller.meetings.isEmpty)
     }
 
     // MARK: - Bundle
@@ -772,6 +792,7 @@ final class MeetingTests: XCTestCase {
         let turns = [turn("B", 0, 950), turn("A", 960, 2_200)]
         let folder = MeetingFolder(root: scratch.appendingPathComponent(root))
         let microphone = FakeMicrophone()
+        MeetingSettings(defaults: defaults).isEnabled = true
         var runner = MeetingDiarizerStore.Runner()
         runner.isInstalled = { labels }
         let controller = MeetingsController(
@@ -889,12 +910,16 @@ private nonisolated final class Counter: @unchecked Sendable {
 @MainActor
 private final class FakeMicrophone: MeetingMicrophone {
     var onEvent: ((AudioSystemEvent) -> Void)?
+    private(set) var permissionRequests = 0
     private(set) var starts = 0
     private(set) var isReleased = false
     private var sink: (@Sendable (UnsafeBufferPointer<Int16>) -> Void)?
     var isRunning: Bool { sink != nil }
 
-    func requestPermission() async -> Bool { true }
+    func requestPermission() async -> Bool {
+        permissionRequests += 1
+        return true
+    }
 
     func start(_ sink: @escaping @Sendable (UnsafeBufferPointer<Int16>) -> Void) throws {
         starts += 1

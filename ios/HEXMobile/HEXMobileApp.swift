@@ -119,8 +119,7 @@ struct HEXMobileApp: App {
             // review sheet.
             if HexInbox.open(url) { return }
             // The meeting's Live Activity.
-            if url.scheme == HexMeetingActivityAttributes.url.scheme,
-               url.host() == HexMeetingActivityAttributes.url.host() {
+            if url == MeetingActivity.url {
                 guard MeetingSettings().isEnabled || meetings.activeID != nil else { return }
                 openedFromKeyboard = false
                 meetings.open()

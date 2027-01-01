@@ -2010,7 +2010,8 @@ default) shows it as it happens. Off, the slide works and looks as before.
   moving the rest; when they don't all fit the oldest run out under the bar's end. A keyboard can't
   mark text in the app's own field. Password fields show none.
 - **All the way back is as it was:** pressing delete takes a letter at once, and holding takes more;
-  the slider first types those back, then takes whole words. It starts a third of a key width in,
+  the slider first types those back, then takes whole words. This also works if a thumb lands
+  beside delete and slides onto it. The slider starts a third of a key width in,
   where hold-to-repeat stops; without it that is a whole key width.
 - **Other fingers** type nothing while the ruler is up.
 

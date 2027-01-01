@@ -38,6 +38,7 @@ enum MeetingsFixture {
         let suite = UserDefaults(suiteName: "hex.meetings.fixture")!
         suite.removePersistentDomain(forName: "hex.meetings.fixture")
         MeetingSettings().isEnabled = true
+        MeetingSettings(defaults: suite).isEnabled = true
         let folder = MeetingFolder(root: FileManager.default.temporaryDirectory.appendingPathComponent("meetings-fixture"))
         try? FileManager.default.removeItem(at: folder.root)
         let installed = !["unlabeled", "settings", "settings-download"].contains(scene)

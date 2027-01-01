@@ -368,7 +368,7 @@ struct ContentView: View {
             // Once that download is on the iPhone: that it is, and what the keyboard does with it.
             MultilingualModelHomeCard(download: dictation.multilingualDownload, open: {
                 dictationOpensAtSpeechModel = true
-                settingsPath = [.dictation]
+                settingsPath = [.settings(.dictation)]
             })
 
             SpeechModelHomeCard(download: KeyboardParakeetDownload.shared, open: {

@@ -70,12 +70,11 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   default until you choose, Medium or Strong; choosing one plays a key tick at it), Emoji key,
   Emoji suggestions (Full only; the strip's emoji, with or without the key) and Clear emoji
   history while either is on, which asks first; and a field to try the keyboard in.
-- **Privacy:** "Everything stays on this iPhone" (while a Remote model with a key is picked in
-  Dictation: "What you dictate and the words Hex listens for go to ElevenLabs while a Remote
-  model is picked in Dictation. Everything else stays on this iPhone", naming the service), Learn how I type (what it
-  learned below the switch), and under **Advanced**, Record typing logs (off
-  by default) with its Typing logs viewer while it's on; last, under **Feedback**, what
-  Send feedback sends and when (only in a build with a report key).
+- **Privacy** says where typing and dictation go, naming the service when you pick a Remote
+  model and save a key. With Meetings on, it also explains local transcription and what
+  goes to the optional sync folder. Learn how I type shows what it learned below the
+  switch. Under **Advanced**, Record typing logs is off by default and shows the log
+  viewer when enabled. Builds with a report key also explain what Send feedback sends.
 - **Labs** starts with **Meetings** (off by default). Turning it on adds a row to Home
   for recording and reviewing [meetings](meetings.md). Six groups follow.
   **Dictation**: While dictating, Show what goes in,
@@ -149,9 +148,8 @@ look.
 
 ## Export and import (Settings › Labs › Your data)
 
-`HEXMobile/Backup/`. Writes what you choose of everything Hex saves on the iPhone to one file,
-and puts such a file's parts in place of what an iPhone has. A page and not a switch: it does
-nothing until something in it is tapped.
+`HEXMobile/Backup/` writes the keyboard and dictation data you choose to one file.
+Importing replaces only the parts you select.
 
 **The parts** (`HexBackup.Part`), each with a switch when exporting and again when importing:
 
@@ -174,8 +172,10 @@ The last two are off until turned on. Clipboard history's switch travels with it
 the keyboard deletes the clips where the switch is off. What Hex saves and never exports is in
 `HexBackup.notExported`, each with why: Record typing logs (its consent screen must not be
 answered by an import) and its recordings, downloaded models, what the keyboard and the app tell
-each other, what this iPhone has been shown. **A new setting or file has to go in one of the
-two**: `HexBackupTests` reads the sources and fails on a key in neither.
+each other, what this iPhone has been shown. Meetings has its own [sync folder](meetings.md#files-and-sync).
+An import leaves meetings, recording preferences and sync settings alone.
+**Every new setting or file needs an entry.** `HexBackupTests` checks the sources for
+keys missing from both lists.
 
 **The file** (`HexBackup`, extension `hexbackup`, type `anomaly.hex.backup`) is a binary property
 list: the format's name, a version, the app's version, the date, and each part's `settings` (by

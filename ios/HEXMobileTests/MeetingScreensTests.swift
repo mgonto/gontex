@@ -39,6 +39,7 @@ final class MeetingScreensTests: XCTestCase {
             defaults.removePersistentDomain(forName: suite)
             MeetingMicrophoneHold.isHeld = false
         }
+        MeetingSettings(defaults: defaults).isEnabled = true
         let controller = MeetingsController(
             dictation: nil, microphone: SilentMicrophone(), folder: MeetingFolder(root: folder),
             settings: MeetingSettings(defaults: defaults), sync: MeetingSyncFolder(defaults: defaults),
